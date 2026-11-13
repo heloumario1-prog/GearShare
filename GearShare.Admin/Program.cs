@@ -6,23 +6,42 @@ namespace GearShare.Admin
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Add services to the container.
-            var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+            // Configure the Admin application's database.
+            var connectionString =
+                builder.Configuration.GetConnectionString("DefaultConnection")
+                ?? throw new InvalidOperationException(
+                    "Connection string 'DefaultConnection' not found.");
+
             builder.Services.AddDbContext<ApplicationDbContext>(options =>
                 options.UseSqlServer(connectionString));
+
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-            builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
+            // Configure Identity with support for user roles.
+            builder.Services.AddDefaultIdentity<IdentityUser>(options =>
+                options.SignIn.RequireConfirmedAccount = true)
+                .AddRoles<IdentityRole>()
                 .AddEntityFrameworkStores<ApplicationDbContext>();
+
             builder.Services.AddControllersWithViews();
 
             var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
+            // Create the initial Identity roles.
+            using (var scope = app.Services.CreateScope())
+            {
+                await IdentitySeeder.SeedRolesAsync(scope.ServiceProvider);
+
+                await IdentitySeeder.SeedAdminAsync(
+                    scope.ServiceProvider,
+                    app.Configuration);
+            }
+
+            // Configure error handling.
             if (app.Environment.IsDevelopment())
             {
                 app.UseMigrationsEndPoint();
@@ -30,22 +49,39 @@ namespace GearShare.Admin
             else
             {
                 app.UseExceptionHandler("/Home/Error");
-                // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
                 app.UseHsts();
             }
 
             app.UseHttpsRedirection();
+            // Block public registration in the staff application.
+            app.Use(async (context, next) =>
+            {
+                if (context.Request.Path.StartsWithSegments(
+                    "/Identity/Account/Register"))
+                {
+                    context.Response.StatusCode =
+                        StatusCodes.Status404NotFound;
+
+                    return;
+                }
+
+                await next();
+            });
             app.UseRouting();
 
+            // Identify the signed-in user before checking permissions.
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapStaticAssets();
+
             app.MapControllerRoute(
                 name: "default",
                 pattern: "{controller=Home}/{action=Index}/{id?}")
                 .WithStaticAssets();
+
             app.MapRazorPages()
-               .WithStaticAssets();
+                .WithStaticAssets();
 
             app.Run();
         }

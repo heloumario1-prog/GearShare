@@ -1,0 +1,129 @@
+@model IEnumerable<GearShare.Admin.Models.EquipmentCategory>
+
+@{
+    ViewData["Title"] = "Categories";
+    var items = Model.ToList();
+    var search = ViewData["Search"] as string;
+    var status = ViewData["SelectedIsActive"] is bool active
+        ? (active ? "true" : "false")
+        : "";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h2 mb-1">Equipment categories</h1>
+        <p class="text-muted mb-0">
+            Keep your rental catalogue organized.
+        </p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">
+        + Add category
+    </a>
+</div>
+
+@if (TempData["Success"] is string message)
+{
+    <div class="alert alert-success" role="status">@message</div>
+}
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form asp-action="Index"
+              method="get"
+              class="row g-3 align-items-end">
+
+            <div class="col-md-6">
+                <label for="search" class="form-label">Search</label>
+                <input id="search"
+                       name="search"
+                       value="@search"
+                       class="form-control"
+                       placeholder="Category name or description" />
+            </div>
+
+            <div class="col-md-3">
+                <label for="isActive" class="form-label">Status</label>
+                <select id="isActive" name="isActive" class="form-select">
+                    <option value="" selected="@(status == "")">All statuses</option>
+                    <option value="true" selected="@(status == "true")">Active</option>
+                    <option value="false" selected="@(status == "false")">Inactive</option>
+                </select>
+            </div>
+
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 fw-semibold">
+        @items.Count category record(s) matching your filters
+    </div>
+
+    @if (items.Count == 0)
+    {
+        <div class="card-body text-center py-5">
+            <h2 class="h5">No categories found</h2>
+            <p class="text-muted mb-0">
+                Add a category or adjust your filters.
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th scope="col" class="ps-3">Name</th>
+                        <th scope="col">Description</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="text-end pe-3">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in items)
+                    {
+                        <tr>
+                            <td class="ps-3 fw-semibold">@item.Name</td>
+                            <td class="text-break">
+                                @(string.IsNullOrWhiteSpace(item.Description)
+                                    ? "—"
+                                    : item.Description)
+                            </td>
+                            <td>
+                                <span class="badge @(item.IsActive ? "bg-success" : "bg-secondary")">
+                                    @(item.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                            <td class="text-end pe-3">
+                                <div class="d-flex flex-wrap justify-content-end gap-2">
+                                    <a asp-action="Details"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-outline-secondary">
+                                        View
+                                    </a>
+                                    <a asp-action="Edit"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-outline-primary">
+                                        Edit
+                                    </a>
+                                    <a asp-action="Delete"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-outline-danger">
+                                        Delete
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -1,0 +1,93 @@
+@model GearShare.Admin.Models.Equipment
+
+@{
+    ViewData["Title"] = "Delete equipment";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h2 mb-1">Delete equipment</h1>
+        <p class="text-muted mb-0">
+            Review the equipment before confirming removal.
+        </p>
+    </div>
+
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        Back to equipment
+    </a>
+</div>
+
+<div asp-validation-summary="All"
+     class="text-danger mb-3"
+     role="alert">
+</div>
+
+<div class="alert alert-warning" role="alert">
+    Deleting this equipment permanently removes its inventory record.
+    To temporarily stop offering it, edit the equipment and turn off
+    <strong>Active</strong> instead.
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+            <div>
+                <h2 class="h4 mb-1">@Model.Name</h2>
+                <span class="text-muted">SKU: @Model.SKU</span>
+            </div>
+
+            @if (Model.IsActive)
+            {
+                <span class="badge bg-success">Active</span>
+            }
+            else
+            {
+                <span class="badge bg-secondary">Inactive</span>
+            }
+        </div>
+
+        <dl class="row mb-0">
+            <dt class="col-sm-4 mb-2">Category</dt>
+            <dd class="col-sm-8 mb-3">
+                @(Model.Category?.Name ?? "Unavailable")
+            </dd>
+
+            <dt class="col-sm-4 mb-2">Description</dt>
+            <dd class="col-sm-8 mb-3 text-break">
+                @(string.IsNullOrWhiteSpace(Model.Description)
+                    ? "No description provided."
+                    : Model.Description)
+            </dd>
+
+            <dt class="col-sm-4 mb-2">Daily rental price</dt>
+            <dd class="col-sm-8 mb-3">
+                @Model.DailyPrice.ToString("N2") @Model.Currency
+            </dd>
+
+            <dt class="col-sm-4 mb-2">Total units owned</dt>
+            <dd class="col-sm-8 mb-3">
+                @Model.TotalQuantity
+            </dd>
+        </dl>
+
+        <hr />
+
+        <form asp-controller="Equipments"
+              asp-action="Delete"
+              asp-route-id="@Model.Id"
+              method="post"
+              class="d-flex flex-wrap gap-2 mt-3">
+
+            <input type="hidden" asp-for="Id" />
+
+            <button type="submit" class="btn btn-danger px-4">
+                Delete equipment
+            </button>
+
+            <a asp-action="Index"
+               class="btn btn-outline-secondary px-4">
+                Cancel
+            </a>
+        </form>
+    </div>
+</div>

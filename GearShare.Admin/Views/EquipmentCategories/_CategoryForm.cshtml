@@ -1,0 +1,40 @@
+﻿@model GearShare.Admin.Models.EquipmentCategory
+
+<div asp-validation-summary="All"
+     class="text-danger mb-3"
+     role="alert"></div>
+
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name"
+           class="form-control"
+           maxlength="100"
+           placeholder="e.g. Cameras" />
+    <span asp-validation-for="Name"
+          class="text-danger small"></span>
+</div>
+
+<div class="mb-4">
+    <label asp-for="Description" class="form-label"></label>
+    <textarea asp-for="Description"
+              class="form-control"
+              rows="4"
+              maxlength="1000"
+              placeholder="Describe the equipment belonging to this category."></textarea>
+    <span asp-validation-for="Description"
+          class="text-danger small"></span>
+</div>
+
+<div class="form-check form-switch">
+    <input asp-for="IsActive"
+           class="form-check-input"
+           role="switch" />
+    <label asp-for="IsActive" class="form-check-label">
+        Active category
+    </label>
+</div>
+
+<p class="text-muted small mt-2 mb-4">
+    Only active categories can be selected for new equipment.
+    Existing equipment records remain linked when a category is deactivated.
+</p>

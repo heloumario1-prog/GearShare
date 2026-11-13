@@ -1,0 +1,64 @@
+@model GearShare.Admin.Models.EquipmentCategory
+
+@{
+    ViewData["Title"] = "Delete category";
+    var hasEquipment = Model.EquipmentItems.Count > 0;
+}
+
+<h1 class="h2 mb-4">Delete category</h1>
+
+<div asp-validation-summary="All"
+     class="text-danger mb-3"
+     role="alert"></div>
+
+@if (hasEquipment)
+{
+    <div class="alert alert-warning" role="alert">
+        This category contains @Model.EquipmentItems.Count equipment record(s).
+        Move them to another category before deleting it.
+        You can also edit this category and deactivate it.
+    </div>
+}
+else
+{
+    <div class="alert alert-warning" role="alert">
+        Deleting this category permanently removes its record.
+    </div>
+}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <h2 class="h4">@Model.Name</h2>
+        <p class="text-muted text-break">
+            @(string.IsNullOrWhiteSpace(Model.Description)
+                ? "No description provided."
+                : Model.Description)
+        </p>
+
+        <form asp-controller="EquipmentCategories"
+              asp-action="Delete"
+              asp-route-id="@Model.Id"
+              method="post"
+              class="d-flex flex-wrap gap-2 mt-4">
+
+            <input type="hidden" asp-for="Id" />
+
+            @if (!hasEquipment)
+            {
+                <button type="submit" class="btn btn-danger">
+                    Delete category
+                </button>
+            }
+
+            <a asp-action="Edit"
+               asp-route-id="@Model.Id"
+               class="btn btn-outline-primary">
+                Edit category
+            </a>
+
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                Cancel
+            </a>
+        </form>
+    </div>
+</div>
