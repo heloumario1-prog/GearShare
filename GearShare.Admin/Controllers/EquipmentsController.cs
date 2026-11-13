@@ -11,10 +11,14 @@ namespace GearShare.Admin.Controllers
     public class EquipmentsController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly ILogger<EquipmentsController> _logger;
 
-        public EquipmentsController(ApplicationDbContext context)
+        public EquipmentsController(
+            ApplicationDbContext context,
+            ILogger<EquipmentsController> logger)
         {
             _context = context;
+            _logger = logger;
         }
 
         // GET: Equipments
@@ -89,6 +93,7 @@ namespace GearShare.Admin.Controllers
         }
 
         // GET: Equipments/Create
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Create()
         {
             await LoadCategoryOptionsAsync();
@@ -101,6 +106,7 @@ namespace GearShare.Admin.Controllers
         }
 
         // POST: Equipments/Create
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
@@ -125,6 +131,7 @@ namespace GearShare.Admin.Controllers
         }
 
         // GET: Equipments/Edit/{id}
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Edit(Guid? id)
         {
             if (!id.HasValue)
@@ -146,6 +153,7 @@ namespace GearShare.Admin.Controllers
         }
 
         // POST: Equipments/Edit/{id}
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
@@ -194,6 +202,7 @@ namespace GearShare.Admin.Controllers
         }
 
         // GET: Equipments/Delete/{id}
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(Guid? id)
         {
             if (!id.HasValue)
@@ -215,6 +224,7 @@ namespace GearShare.Admin.Controllers
         }
 
         // POST: Equipments/Delete/{id}
+        [Authorize(Roles = "Admin")]
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(Guid? id)
@@ -246,7 +256,7 @@ namespace GearShare.Admin.Controllers
         private async Task LoadCategoryOptionsAsync(
             Guid? selectedCategoryId = null)
         {
-            // Include the existing selection even when it is inactive.
+            // Keep an existing inactive category selectable when editing.
             var categories = await _context.EquipmentCategories
                 .AsNoTracking()
                 .Where(c =>
@@ -274,8 +284,8 @@ namespace GearShare.Admin.Controllers
                 .Trim()
                 .ToUpperInvariant();
 
-            equipment.Name = (equipment.Name ?? string.Empty)
-                .Trim();
+            equipment.Name = (equipment.Name ?? string.Empty).Trim();
+            equipment.Description = equipment.Description?.Trim();
 
             if (string.IsNullOrWhiteSpace(equipment.SKU))
             {
@@ -304,8 +314,8 @@ namespace GearShare.Admin.Controllers
                     "This SKU already exists.");
             }
 
-            // New selections must be active. Editing can retain
-            // the equipment's existing inactive category.
+            // New selections must be active. Editing may retain
+            // the equipment's original inactive category.
             var validCategory = await _context.EquipmentCategories
                 .AnyAsync(c =>
                     c.Id == equipment.CategoryId &&
@@ -327,14 +337,22 @@ namespace GearShare.Admin.Controllers
                 await _context.SaveChangesAsync();
                 return true;
             }
-            catch (DbUpdateConcurrencyException)
+            catch (DbUpdateConcurrencyException ex)
             {
+                _logger.LogWarning(
+                    ex,
+                    "Equipment update could not complete.");
+
                 ModelState.AddModelError(
                     string.Empty,
-                    "This record changed or was removed. Reload the page and try again.");
+                    "The record changed or was removed. Reload the page and try again.");
             }
-            catch (DbUpdateException)
+            catch (DbUpdateException ex)
             {
+                _logger.LogError(
+                    ex,
+                    "Could not save equipment changes.");
+
                 ModelState.AddModelError(
                     string.Empty,
                     "The change could not be saved. The SKU may already exist, or related records may prevent this operation.");

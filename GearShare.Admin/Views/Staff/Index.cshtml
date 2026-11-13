@@ -1,0 +1,103 @@
+﻿@model IEnumerable<GearShare.Admin.Models.StaffAccountViewModel>
+
+@{
+    ViewData["Title"] = "Staff accounts";
+    var accounts = Model.ToList();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h2 mb-1">Staff accounts</h1>
+        <p class="text-muted mb-0">
+            Manage access to your operations workspace.
+        </p>
+    </div>
+
+    <a asp-action="Create" class="btn btn-primary">
+        + Add staff member
+    </a>
+</div>
+
+@if (TempData["Success"] is string message)
+{
+    <div class="alert alert-success" role="status">@message</div>
+}
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form asp-action="Index"
+              method="get"
+              class="row g-3 align-items-end">
+
+            <div class="col-md-8">
+                <label for="search" class="form-label">
+                    Find a team member
+                </label>
+                <input id="search"
+                       name="search"
+                       value="@ViewData["Search"]"
+                       class="form-control"
+                       placeholder="Search by email address" />
+            </div>
+
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Search</button>
+                <a asp-action="Index"
+                   class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white fw-semibold">
+        @accounts.Count account(s) matching your search
+    </div>
+
+    @if (accounts.Count == 0)
+    {
+        <div class="card-body text-center py-5">
+            <h2 class="h5">No accounts found</h2>
+            <p class="text-muted mb-0">
+                Adjust your search or add a staff member.
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Email address</th>
+                        <th scope="col">Role</th>
+                        <th scope="col">Email confirmation</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var account in accounts)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@account.Email</td>
+                            <td>
+                                <span class="badge @(account.Role == "Admin" ? "bg-success" : "bg-secondary")">
+                                    @account.Role
+                                </span>
+                            </td>
+                            <td>
+                                @(account.EmailConfirmed
+                                    ? "Confirmed"
+                                    : "Not confirmed")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<p class="text-muted small mt-3">
+    Only administrators can access this page.
+    New accounts created here receive the Staff role.
+</p>

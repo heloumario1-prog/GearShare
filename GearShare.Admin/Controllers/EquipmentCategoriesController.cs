@@ -20,6 +20,7 @@ namespace GearShare.Admin.Controllers
             _logger = logger;
         }
 
+        // GET: EquipmentCategories
         public async Task<IActionResult> Index(
             string? search,
             bool? isActive)
@@ -52,6 +53,7 @@ namespace GearShare.Admin.Controllers
                 .ToListAsync());
         }
 
+        // GET: EquipmentCategories/Details/{id}
         public async Task<IActionResult> Details(Guid? id)
         {
             var category = await FindCategoryAsync(id);
@@ -64,6 +66,8 @@ namespace GearShare.Admin.Controllers
             return View(category);
         }
 
+        // GET: EquipmentCategories/Create
+        [Authorize(Roles = "Admin")]
         public IActionResult Create()
         {
             return View(new EquipmentCategory
@@ -72,6 +76,8 @@ namespace GearShare.Admin.Controllers
             });
         }
 
+        // POST: EquipmentCategories/Create
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
@@ -95,6 +101,8 @@ namespace GearShare.Admin.Controllers
             return View(category);
         }
 
+        // GET: EquipmentCategories/Edit/{id}
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Edit(Guid? id)
         {
             if (!id.HasValue)
@@ -114,6 +122,8 @@ namespace GearShare.Admin.Controllers
             return View(category);
         }
 
+        // POST: EquipmentCategories/Edit/{id}
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
@@ -152,6 +162,8 @@ namespace GearShare.Admin.Controllers
             return View(category);
         }
 
+        // GET: EquipmentCategories/Delete/{id}
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(Guid? id)
         {
             var category = await FindCategoryAsync(id);
@@ -164,6 +176,8 @@ namespace GearShare.Admin.Controllers
             return View(category);
         }
 
+        // POST: EquipmentCategories/Delete/{id}
+        [Authorize(Roles = "Admin")]
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(Guid? id)
@@ -182,7 +196,6 @@ namespace GearShare.Admin.Controllers
                 return NotFound();
             }
 
-            // Check again on POST, even if the button was disabled.
             if (category.EquipmentItems.Count > 0)
             {
                 ModelState.AddModelError(
@@ -257,7 +270,9 @@ namespace GearShare.Admin.Controllers
             }
             catch (DbUpdateConcurrencyException ex)
             {
-                _logger.LogWarning(ex, "Category update could not complete.");
+                _logger.LogWarning(
+                    ex,
+                    "Category update could not complete.");
 
                 ModelState.AddModelError(
                     string.Empty,
@@ -265,7 +280,9 @@ namespace GearShare.Admin.Controllers
             }
             catch (DbUpdateException ex)
             {
-                _logger.LogError(ex, "Could not save category changes.");
+                _logger.LogError(
+                    ex,
+                    "Could not save category changes.");
 
                 ModelState.AddModelError(
                     string.Empty,
