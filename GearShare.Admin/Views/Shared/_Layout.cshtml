@@ -84,6 +84,13 @@
                         Maintenance
                     </a>
 
+                    <a asp-area=""
+                       asp-controller="Reservations"
+                       asp-action="Index"
+                       class="gs-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reservations" ? "active" : "")">
+                        Reservations
+                    </a>
+
                     @if (User.IsInRole("Admin"))
                     {
                         <a asp-area=""

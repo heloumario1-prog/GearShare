@@ -1,10 +1,10 @@
 using System.Data;
 using GearShare.Admin.Data;
 using GearShare.Admin.Models;
+using GearShare.Admin.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace GearShare.Admin.Controllers
@@ -13,13 +13,16 @@ namespace GearShare.Admin.Controllers
     public class EquipmentsController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly EquipmentAvailabilityService _availability;
         private readonly ILogger<EquipmentsController> _logger;
 
         public EquipmentsController(
             ApplicationDbContext context,
+            EquipmentAvailabilityService availability,
             ILogger<EquipmentsController> logger)
         {
             _context = context;
+            _availability = availability;
             _logger = logger;
         }
 
@@ -175,8 +178,6 @@ namespace GearShare.Admin.Controllers
 
             try
             {
-                // Keep the maintenance check and stock update together.
-                // Maintenance scheduling also uses Serializable isolation.
                 await using var transaction =
                     await _context.Database.BeginTransactionAsync(
                         IsolationLevel.Serializable);
@@ -196,18 +197,27 @@ namespace GearShare.Admin.Controllers
 
                 if (ModelState.IsValid)
                 {
+                    var today = DateOnly.FromDateTime(DateTime.Today);
+
+                    // Inspect every ongoing and future commitment.
+                    // This reads date boundaries; it does not loop
+                    // through every day up to DateOnly.MaxValue.
+                    var availability = await _availability.GetAsync(
+                        existing.Id,
+                        today,
+                        DateOnly.MaxValue);
+
                     var requiredQuantity =
-                        await GetRequiredMaintenanceQuantityAsync(
-                            existing.Id);
+                        availability.PeakUnavailableQuantity;
 
                     if (equipment.TotalQuantity < requiredQuantity)
                     {
                         ModelState.AddModelError(
                             nameof(Equipment.TotalQuantity),
                             $"Total quantity cannot be below {requiredQuantity}. " +
-                            "That many units are simultaneously scheduled for " +
-                            "ongoing or future maintenance. Adjust those " +
-                            "maintenance records before reducing stock.");
+                            "That many units are simultaneously committed " +
+                            "to approved reservations and maintenance. " +
+                            "Resolve those commitments before reducing stock.");
                     }
                 }
 
@@ -233,20 +243,18 @@ namespace GearShare.Admin.Controllers
                         return RedirectToAction(nameof(Index));
                     }
                 }
-
-                // Without a commit, disposal rolls back the transaction.
             }
-            catch (SqlException ex) when (ex.Number == 1205)
+            catch (Exception ex) when (SqlServerErrors.IsDeadlock(ex))
             {
                 _logger.LogWarning(
                     ex,
-                    "Concurrent equipment or maintenance change for {EquipmentId}.",
+                    "Concurrent stock or reservation change for {EquipmentId}.",
                     equipment.Id);
 
                 ModelState.AddModelError(
                     string.Empty,
-                    "Another change happened at the same time. " +
-                    "Submit the form again.");
+                    "Another stock or reservation change happened " +
+                    "at the same time. Submit the form again.");
             }
 
             await LoadCategoryOptionsAsync(equipment.CategoryId);
@@ -273,9 +281,9 @@ namespace GearShare.Admin.Controllers
                 return NotFound();
             }
 
-            if (await HasMaintenanceHistoryAsync(equipment.Id))
+            if (await HasProtectedHistoryAsync(equipment.Id))
             {
-                AddMaintenanceDeletionError();
+                AddHistoryDeletionError();
             }
 
             return View(equipment);
@@ -301,14 +309,16 @@ namespace GearShare.Admin.Controllers
                 return NotFound();
             }
 
-            // Always check again on POST.
-            if (await HasMaintenanceHistoryAsync(equipment.Id))
+            // Recheck on POST, regardless of what the page displayed.
+            if (await HasProtectedHistoryAsync(equipment.Id))
             {
-                AddMaintenanceDeletionError();
+                AddHistoryDeletionError();
 
                 return View("Delete", equipment);
             }
 
+            // Restrict foreign keys also protect against a related
+            // record being inserted after the check above.
             _context.Equipment.Remove(equipment);
 
             if (await TrySaveAsync())
@@ -325,7 +335,6 @@ namespace GearShare.Admin.Controllers
         private async Task LoadCategoryOptionsAsync(
             Guid? selectedCategoryId = null)
         {
-            // Keep an existing inactive category selectable when editing.
             var categories = await _context.EquipmentCategories
                 .AsNoTracking()
                 .Where(c =>
@@ -385,8 +394,6 @@ namespace GearShare.Admin.Controllers
                     "This SKU already exists.");
             }
 
-            // New selections must be active. Editing may retain
-            // the equipment's original inactive category.
             var validCategory = await _context.EquipmentCategories
                 .AnyAsync(c =>
                     c.Id == equipment.CategoryId &&
@@ -401,73 +408,31 @@ namespace GearShare.Admin.Controllers
             }
         }
 
-        private async Task<long> GetRequiredMaintenanceQuantityAsync(
+        private async Task<bool> HasProtectedHistoryAsync(
             Guid equipmentId)
         {
-            var today = DateOnly.FromDateTime(DateTime.Today);
-
-            // Finished and cancelled maintenance does not block stock.
-            var records = await _context.EquipmentMaintenances
-                .AsNoTracking()
-                .Where(m =>
-                    m.EquipmentId == equipmentId &&
-                    !m.IsCancelled &&
-                    m.EndDate > today)
-                .Select(m => new
-                {
-                    m.StartDate,
-                    m.EndDate,
-                    m.Quantity
-                })
-                .ToListAsync();
-
-            var changes = new SortedDictionary<DateOnly, long>();
-
-            foreach (var record in records)
-            {
-                // Only ongoing and future dates matter.
-                var start = record.StartDate < today
-                    ? today
-                    : record.StartDate;
-
-                changes[start] =
-                    changes.GetValueOrDefault(start) + record.Quantity;
-
-                // End dates are excluded from maintenance.
-                changes[record.EndDate] =
-                    changes.GetValueOrDefault(record.EndDate) -
-                    record.Quantity;
-            }
-
-            long currentQuantity = 0;
-            long peakQuantity = 0;
-
-            foreach (var change in changes.Values)
-            {
-                currentQuantity += change;
-
-                peakQuantity = Math.Max(
-                    peakQuantity,
-                    currentQuantity);
-            }
-
-            return peakQuantity;
-        }
-
-        private Task<bool> HasMaintenanceHistoryAsync(Guid equipmentId)
-        {
-            // Include finished and cancelled records to preserve history.
-            return _context.EquipmentMaintenances
+            var hasMaintenance = await _context.EquipmentMaintenances
                 .AnyAsync(m => m.EquipmentId == equipmentId);
+
+            if (hasMaintenance)
+            {
+                return true;
+            }
+
+            // All reservation statuses preserve history,
+            // including rejected and cancelled requests.
+            return await _context.ReservationItems
+                .AnyAsync(item => item.EquipmentId == equipmentId);
         }
 
-        private void AddMaintenanceDeletionError()
+        private void AddHistoryDeletionError()
         {
             ModelState.AddModelError(
                 string.Empty,
-                "This equipment has maintenance history and cannot be deleted. " +
-                "To stop offering it for rental, edit the equipment and " +
-                "turn off Active instead.");
+                "This equipment has reservation or maintenance history " +
+                "and cannot be deleted. To stop offering it for new rentals, " +
+                "edit the equipment and turn off Active instead. " +
+                "Existing approved reservations remain in place.");
         }
 
         private async Task<bool> TrySaveAsync()
@@ -497,8 +462,8 @@ namespace GearShare.Admin.Controllers
                 ModelState.AddModelError(
                     string.Empty,
                     "The change could not be saved. " +
-                    "The SKU may already exist, or related records " +
-                    "such as maintenance history may prevent this operation.");
+                    "The SKU may already exist, or reservation " +
+                    "or maintenance history may prevent this operation.");
             }
 
             return false;
