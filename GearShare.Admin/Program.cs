@@ -1,6 +1,7 @@
 using GearShare.Admin.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using GearShare.Admin.Services;
 
 namespace GearShare.Admin
 {
@@ -28,6 +29,7 @@ namespace GearShare.Admin
                 .AddEntityFrameworkStores<ApplicationDbContext>();
 
             builder.Services.AddControllersWithViews();
+            builder.Services.AddScoped<EquipmentAvailabilityService>();
             // Recheck Identity security stamps on each authenticated request.
             // This makes disabled/deleted accounts lose existing access promptly.
             builder.Services.Configure<SecurityStampValidatorOptions>(options =>

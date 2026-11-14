@@ -1,10 +1,10 @@
 ﻿using System.Data;
 using GearShare.Admin.Data;
 using GearShare.Admin.Models;
+using GearShare.Admin.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace GearShare.Admin.Controllers
@@ -13,13 +13,16 @@ namespace GearShare.Admin.Controllers
     public class MaintenanceController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly EquipmentAvailabilityService _availability;
         private readonly ILogger<MaintenanceController> _logger;
 
         public MaintenanceController(
             ApplicationDbContext context,
+            EquipmentAvailabilityService availability,
             ILogger<MaintenanceController> logger)
         {
             _context = context;
+            _availability = availability;
             _logger = logger;
         }
 
@@ -125,54 +128,41 @@ namespace GearShare.Admin.Controllers
             {
                 try
                 {
-                    // Keep the stock check and insert in one transaction.
+                    // The availability check and insert must succeed
+                    // together, without another transaction taking stock.
                     await using var transaction =
                         await _context.Database.BeginTransactionAsync(
                             IsolationLevel.Serializable);
 
-                    var equipment = await _context.Equipment
-                        .AsNoTracking()
-                        .FirstOrDefaultAsync(e =>
-                            e.Id == maintenance.EquipmentId);
+                    var availability = await _availability.GetAsync(
+                        maintenance.EquipmentId,
+                        maintenance.StartDate,
+                        maintenance.EndDate);
 
-                    if (equipment == null)
+                    if (!availability.Exists)
                     {
                         ModelState.AddModelError(
                             nameof(EquipmentMaintenance.EquipmentId),
                             "The selected equipment no longer exists.");
                     }
-                    else if (maintenance.Quantity > equipment.TotalQuantity)
-                    {
-                        ModelState.AddModelError(
-                            nameof(EquipmentMaintenance.Quantity),
-                            $"This equipment has only {equipment.TotalQuantity} units.");
-                    }
                     else
                     {
-                        var overlapping = await _context
-                            .EquipmentMaintenances
-                            .AsNoTracking()
-                            .Where(m =>
-                                m.EquipmentId == maintenance.EquipmentId &&
-                                !m.IsCancelled &&
-                                m.StartDate < maintenance.EndDate &&
-                                m.EndDate > maintenance.StartDate)
-                            .ToListAsync();
-
-                        var peakExistingQuantity = GetPeakQuantity(
-                            overlapping,
-                            maintenance.StartDate,
-                            maintenance.EndDate);
-
-                        var remaining =
-                            equipment.TotalQuantity - peakExistingQuantity;
+                        // Maintenance is allowed for inactive equipment.
+                        // Use physical stock and combined commitments,
+                        // rather than whether equipment can be rented.
+                        var remaining = Math.Max(
+                            0L,
+                            (long)availability.TotalQuantity -
+                            availability.PeakUnavailableQuantity);
 
                         if (maintenance.Quantity > remaining)
                         {
                             ModelState.AddModelError(
                                 nameof(EquipmentMaintenance.Quantity),
-                                $"Other maintenance overlaps these dates. " +
-                                $"You can schedule at most {Math.Max(0, remaining)} additional units.");
+                                $"Only {remaining} units can be scheduled " +
+                                "for maintenance throughout these dates. " +
+                                "Approved reservations and existing " +
+                                "maintenance already use the remaining stock.");
                         }
                     }
 
@@ -202,17 +192,19 @@ namespace GearShare.Admin.Controllers
 
                     ModelState.AddModelError(
                         string.Empty,
-                        "Maintenance could not be saved. Reload the page and try again.");
+                        "Maintenance could not be saved. " +
+                        "Reload the page and try again.");
                 }
-                catch (SqlException ex) when (ex.Number == 1205)
+                catch (Exception ex) when (SqlServerErrors.IsDeadlock(ex))
                 {
                     _logger.LogWarning(
                         ex,
-                        "Concurrent maintenance scheduling conflict.");
+                        "Concurrent maintenance or reservation change.");
 
                     ModelState.AddModelError(
                         string.Empty,
-                        "Another change happened at the same time. Submit the form again.");
+                        "Another stock or reservation change happened " +
+                        "at the same time. Submit the form again.");
                 }
             }
 
@@ -247,7 +239,8 @@ namespace GearShare.Admin.Controllers
             if (maintenance.EndDate <= today)
             {
                 TempData["Error"] =
-                    "Finished maintenance is kept as history and cannot be cancelled.";
+                    "Finished maintenance is kept as history " +
+                    "and cannot be cancelled.";
 
                 return RedirectToAction(nameof(Index));
             }
@@ -270,7 +263,8 @@ namespace GearShare.Admin.Controllers
                     id);
 
                 TempData["Error"] =
-                    "Maintenance could not be cancelled. Reload and try again.";
+                    "Maintenance could not be cancelled. " +
+                    "Reload and try again.";
             }
 
             return RedirectToAction(nameof(Index));
@@ -296,42 +290,6 @@ namespace GearShare.Admin.Controllers
                 selectedId);
 
             ViewData["HasEquipment"] = equipment.Count > 0;
-        }
-
-        private static long GetPeakQuantity(
-            IEnumerable<EquipmentMaintenance> records,
-            DateOnly startDate,
-            DateOnly endDate)
-        {
-            var changes = new SortedDictionary<DateOnly, long>();
-
-            foreach (var record in records)
-            {
-                var start = record.StartDate < startDate
-                    ? startDate
-                    : record.StartDate;
-
-                var end = record.EndDate > endDate
-                    ? endDate
-                    : record.EndDate;
-
-                changes[start] =
-                    changes.GetValueOrDefault(start) + record.Quantity;
-
-                changes[end] =
-                    changes.GetValueOrDefault(end) - record.Quantity;
-            }
-
-            long current = 0;
-            long peak = 0;
-
-            foreach (var change in changes.Values)
-            {
-                current += change;
-                peak = Math.Max(peak, current);
-            }
-
-            return peak;
         }
     }
 }

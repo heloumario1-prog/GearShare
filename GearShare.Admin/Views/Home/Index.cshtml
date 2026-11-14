@@ -227,6 +227,13 @@
                        class="btn btn-outline-primary w-100 text-start">
                         @(User.IsInRole("Admin") ? "Manage maintenance" : "View maintenance")
                     </a>
+
+                    <a asp-controller="Reservations"
+                       asp-action="Index"
+                       class="btn btn-outline-primary w-100 text-start">
+                        Review reservations
+                    </a>
+
                 </div>
             </div>
         </div>

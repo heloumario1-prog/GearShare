@@ -1,0 +1,167 @@
+﻿@using GearShare.Admin.Models
+@model IEnumerable<Reservation>
+
+@{
+    ViewData["Title"] = "Reservations";
+
+    var records = Model.ToList();
+    var search = ViewData["Search"] as string;
+    var selectedStatus = ViewData["SelectedStatus"] as string;
+    var canCreateTest = ViewData["CanCreateTest"] is true;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h2 mb-2">Reservations</h1>
+        <p class="text-muted mb-0">
+            Review requests, check availability and manage booking decisions.
+        </p>
+    </div>
+
+    @if (canCreateTest)
+    {
+        <a asp-action="CreateTest" class="btn btn-outline-primary">
+            + Create test request
+        </a>
+    }
+</div>
+
+<div class="card mb-4">
+    <div class="card-body p-4">
+        <form asp-action="Index"
+              method="get"
+              class="row g-3 align-items-end">
+
+            <div class="col-lg-6">
+                <label for="search" class="form-label">Search</label>
+                <input id="search"
+                       name="search"
+                       value="@search"
+                       class="form-control"
+                       placeholder="Customer, equipment name or SKU" />
+            </div>
+
+            <div class="col-lg-3">
+                <label for="status" class="form-label">Status</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">All statuses</option>
+
+                    @foreach (var status in Enum.GetValues<ReservationStatus>())
+                    {
+                        if (selectedStatus == status.ToString())
+                        {
+                            <option value="@status" selected>@status</option>
+                        }
+                        else
+                        {
+                            <option value="@status">@status</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="col-lg-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-white p-4">
+        <strong>@records.Count reservation(s)</strong>
+    </div>
+
+    @if (records.Count == 0)
+    {
+        <div class="card-body text-center p-5">
+            <h2 class="h5">No reservations found</h2>
+            <p class="text-muted mb-0">
+                New requests will appear here.
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Equipment</th>
+                        <th>Rental dates</th>
+                        <th>Status</th>
+                        <th>Approved total</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in records)
+                    {
+                        var badgeClass = item.Status switch
+                        {
+                            ReservationStatus.Approved => "bg-success",
+                            ReservationStatus.Rejected => "bg-danger",
+                            ReservationStatus.Cancelled => "bg-secondary",
+                            _ => "bg-warning text-dark"
+                        };
+
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@item.CustomerName</div>
+                                <div class="small text-muted">
+                                    @item.CustomerEmail
+                                </div>
+                            </td>
+                            <td>
+                                @foreach (var line in item.Items)
+                                {
+                                    <div>
+                                        @line.EquipmentName
+                                        <span class="text-muted">
+                                            × @line.Quantity
+                                        </span>
+                                    </div>
+                                }
+                            </td>
+                            <td class="text-nowrap">
+                                <div>@item.StartDate.ToString("dd MMM yyyy")</div>
+                                <div class="small text-muted">
+                                    Returns @item.EndDate.ToString("dd MMM yyyy")
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge @badgeClass">
+                                    @item.Status
+                                </span>
+                            </td>
+                            <td class="text-nowrap">
+                                @if (item.ApprovedTotal.HasValue)
+                                {
+                                    <span>
+                                        @item.ApprovedTotal.Value.ToString("N2")
+                                        @item.Currency
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Not approved</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Details"
+                                   asp-route-id="@item.Id"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Review
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
