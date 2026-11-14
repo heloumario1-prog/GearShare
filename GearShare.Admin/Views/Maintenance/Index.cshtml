@@ -1,0 +1,203 @@
+﻿@model IEnumerable<GearShare.Admin.Models.EquipmentMaintenance>
+
+@{
+    ViewData["Title"] = "Maintenance";
+
+    var isAdmin = User.IsInRole("Admin");
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    var records = Model.ToList();
+
+    var search = ViewData["Search"] as string;
+    var selectedStatus = ViewData["SelectedStatus"] as string;
+
+    var statusOptions = new[]
+    {
+        new { Value = "scheduled", Text = "Scheduled" },
+        new { Value = "ongoing", Text = "Ongoing" },
+        new { Value = "finished", Text = "Finished" },
+        new { Value = "cancelled", Text = "Cancelled" }
+    };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="mb-2">Equipment maintenance</h1>
+        <p class="text-muted mb-0">
+            Plan maintenance and track units temporarily out of service.
+        </p>
+    </div>
+
+    @if (isAdmin)
+    {
+        <a asp-action="Create" class="btn btn-primary">
+            + Schedule maintenance
+        </a>
+    }
+</div>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<div class="card mb-4">
+    <div class="card-body p-4">
+        <form asp-action="Index" method="get" class="row g-3 align-items-end">
+            <div class="col-lg-6">
+                <label for="search" class="form-label">Search equipment</label>
+                <input id="search"
+                       name="search"
+                       value="@search"
+                       class="form-control"
+                       placeholder="Equipment name or SKU" />
+            </div>
+
+            <div class="col-lg-3">
+                <label for="status" class="form-label">Status</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">All statuses</option>
+
+                    @foreach (var option in statusOptions)
+                    {
+                        if (selectedStatus == option.Value)
+                        {
+                            <option value="@option.Value" selected>
+                                @option.Text
+                            </option>
+                        }
+                        else
+                        {
+                            <option value="@option.Value">
+                                @option.Text
+                            </option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="col-lg-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-white p-4">
+        <strong>@records.Count maintenance record(s)</strong>
+    </div>
+
+    @if (records.Count == 0)
+    {
+        <div class="card-body text-center p-5">
+            <h2 class="h5">No maintenance records found</h2>
+            <p class="text-muted mb-0">
+                Schedule maintenance or adjust your filters.
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Equipment</th>
+                        <th>Period</th>
+                        <th>Units</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+
+                        @if (isAdmin)
+                        {
+                            <th class="text-end">Actions</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in records)
+                    {
+                        var status = item.IsCancelled
+                            ? "Cancelled"
+                            : item.EndDate <= today
+                                ? "Finished"
+                                : item.StartDate > today
+                                    ? "Scheduled"
+                                    : "Ongoing";
+
+                        var badgeClass = status switch
+                        {
+                            "Ongoing" => "bg-warning text-dark",
+                            "Scheduled" => "bg-primary",
+                            "Finished" => "bg-success",
+                            _ => "bg-secondary"
+                        };
+
+                        <tr>
+                            <td>
+                                <a asp-controller="Equipments"
+                                   asp-action="Details"
+                                   asp-route-id="@item.EquipmentId"
+                                   class="fw-semibold text-decoration-none">
+                                    @item.Equipment?.Name
+                                </a>
+                                <div class="small text-muted">
+                                    @item.Equipment?.SKU
+                                </div>
+                            </td>
+                            <td class="text-nowrap">
+                                <div>@item.StartDate.ToString("dd MMM yyyy")</div>
+                                <div class="small text-muted">
+                                    Returns @item.EndDate.ToString("dd MMM yyyy")
+                                </div>
+                            </td>
+                            <td>@item.Quantity</td>
+                            <td style="min-width: 180px; max-width: 340px; overflow-wrap: anywhere;">
+                                @item.Reason
+                            </td>
+                            <td>
+                                <span class="badge @badgeClass">@status</span>
+                            </td>
+
+                            @if (isAdmin)
+                            {
+                                <td class="text-end">
+                                    @if (!item.IsCancelled && item.EndDate > today)
+                                    {
+                                        <form asp-action="Cancel"
+                                              asp-route-id="@item.Id"
+                                              method="post">
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger">
+                                                Cancel maintenance
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="small text-muted">
+                                            History
+                                        </span>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<p class="small text-muted mt-3">
+    The return-to-service date is excluded from maintenance.
+    Cancelling releases the entire maintenance period and preserves its record.
+</p>

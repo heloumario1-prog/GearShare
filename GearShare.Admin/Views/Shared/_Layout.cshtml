@@ -77,6 +77,13 @@
                         Categories
                     </a>
 
+                    <a asp-area=""
+                       asp-controller="Maintenance"
+                       asp-action="Index"
+                       class="gs-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Maintenance" ? "active" : "")">
+                        Maintenance
+                    </a>
+
                     @if (User.IsInRole("Admin"))
                     {
                         <a asp-area=""
