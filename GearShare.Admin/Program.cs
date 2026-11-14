@@ -28,7 +28,12 @@ namespace GearShare.Admin
                 .AddEntityFrameworkStores<ApplicationDbContext>();
 
             builder.Services.AddControllersWithViews();
-
+            // Recheck Identity security stamps on each authenticated request.
+            // This makes disabled/deleted accounts lose existing access promptly.
+            builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+            {
+                options.ValidationInterval = TimeSpan.Zero;
+            });
             var app = builder.Build();
 
             // Create the initial Identity roles.

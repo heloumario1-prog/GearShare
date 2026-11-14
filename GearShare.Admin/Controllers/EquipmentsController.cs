@@ -1,8 +1,10 @@
+using System.Data;
 using GearShare.Admin.Data;
 using GearShare.Admin.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace GearShare.Admin.Controllers
@@ -122,11 +124,15 @@ namespace GearShare.Admin.Controllers
 
                 if (await TrySaveAsync())
                 {
+                    TempData["Success"] =
+                        "Equipment created successfully.";
+
                     return RedirectToAction(nameof(Index));
                 }
             }
 
             await LoadCategoryOptionsAsync(equipment.CategoryId);
+
             return View(equipment);
         }
 
@@ -149,6 +155,7 @@ namespace GearShare.Admin.Controllers
             }
 
             await LoadCategoryOptionsAsync(equipment.CategoryId);
+
             return View(equipment);
         }
 
@@ -166,38 +173,84 @@ namespace GearShare.Admin.Controllers
                 return NotFound();
             }
 
-            var existing = await _context.Equipment
-                .FirstOrDefaultAsync(e => e.Id == id.Value);
-
-            if (existing == null)
+            try
             {
-                return NotFound();
-            }
+                // Keep the maintenance check and stock update together.
+                // Maintenance scheduling also uses Serializable isolation.
+                await using var transaction =
+                    await _context.Database.BeginTransactionAsync(
+                        IsolationLevel.Serializable);
 
-            await ValidateEquipmentAsync(
-                equipment,
-                existing.Id,
-                existing.CategoryId);
+                var existing = await _context.Equipment
+                    .FirstOrDefaultAsync(e => e.Id == id.Value);
 
-            if (ModelState.IsValid)
-            {
-                existing.SKU = equipment.SKU;
-                existing.Name = equipment.Name;
-                existing.Description = equipment.Description;
-                existing.CategoryId = equipment.CategoryId;
-                existing.DailyPrice = equipment.DailyPrice;
-                existing.Currency = equipment.Currency;
-                existing.ImageUrl = equipment.ImageUrl;
-                existing.TotalQuantity = equipment.TotalQuantity;
-                existing.IsActive = equipment.IsActive;
-
-                if (await TrySaveAsync())
+                if (existing == null)
                 {
-                    return RedirectToAction(nameof(Index));
+                    return NotFound();
                 }
+
+                await ValidateEquipmentAsync(
+                    equipment,
+                    existing.Id,
+                    existing.CategoryId);
+
+                if (ModelState.IsValid)
+                {
+                    var requiredQuantity =
+                        await GetRequiredMaintenanceQuantityAsync(
+                            existing.Id);
+
+                    if (equipment.TotalQuantity < requiredQuantity)
+                    {
+                        ModelState.AddModelError(
+                            nameof(Equipment.TotalQuantity),
+                            $"Total quantity cannot be below {requiredQuantity}. " +
+                            "That many units are simultaneously scheduled for " +
+                            "ongoing or future maintenance. Adjust those " +
+                            "maintenance records before reducing stock.");
+                    }
+                }
+
+                if (ModelState.IsValid)
+                {
+                    existing.SKU = equipment.SKU;
+                    existing.Name = equipment.Name;
+                    existing.Description = equipment.Description;
+                    existing.CategoryId = equipment.CategoryId;
+                    existing.DailyPrice = equipment.DailyPrice;
+                    existing.Currency = equipment.Currency;
+                    existing.ImageUrl = equipment.ImageUrl;
+                    existing.TotalQuantity = equipment.TotalQuantity;
+                    existing.IsActive = equipment.IsActive;
+
+                    if (await TrySaveAsync())
+                    {
+                        await transaction.CommitAsync();
+
+                        TempData["Success"] =
+                            "Equipment updated successfully.";
+
+                        return RedirectToAction(nameof(Index));
+                    }
+                }
+
+                // Without a commit, disposal rolls back the transaction.
+            }
+            catch (SqlException ex) when (ex.Number == 1205)
+            {
+                _logger.LogWarning(
+                    ex,
+                    "Concurrent equipment or maintenance change for {EquipmentId}.",
+                    equipment.Id);
+
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Another change happened at the same time. " +
+                    "Submit the form again.");
             }
 
             await LoadCategoryOptionsAsync(equipment.CategoryId);
+
             return View(equipment);
         }
 
@@ -218,6 +271,11 @@ namespace GearShare.Admin.Controllers
             if (equipment == null)
             {
                 return NotFound();
+            }
+
+            if (await HasMaintenanceHistoryAsync(equipment.Id))
+            {
+                AddMaintenanceDeletionError();
             }
 
             return View(equipment);
@@ -243,10 +301,21 @@ namespace GearShare.Admin.Controllers
                 return NotFound();
             }
 
+            // Always check again on POST.
+            if (await HasMaintenanceHistoryAsync(equipment.Id))
+            {
+                AddMaintenanceDeletionError();
+
+                return View("Delete", equipment);
+            }
+
             _context.Equipment.Remove(equipment);
 
             if (await TrySaveAsync())
             {
+                TempData["Success"] =
+                    "Equipment deleted successfully.";
+
                 return RedirectToAction(nameof(Index));
             }
 
@@ -284,7 +353,9 @@ namespace GearShare.Admin.Controllers
                 .Trim()
                 .ToUpperInvariant();
 
-            equipment.Name = (equipment.Name ?? string.Empty).Trim();
+            equipment.Name =
+                (equipment.Name ?? string.Empty).Trim();
+
             equipment.Description = equipment.Description?.Trim();
 
             if (string.IsNullOrWhiteSpace(equipment.SKU))
@@ -330,6 +401,75 @@ namespace GearShare.Admin.Controllers
             }
         }
 
+        private async Task<long> GetRequiredMaintenanceQuantityAsync(
+            Guid equipmentId)
+        {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+
+            // Finished and cancelled maintenance does not block stock.
+            var records = await _context.EquipmentMaintenances
+                .AsNoTracking()
+                .Where(m =>
+                    m.EquipmentId == equipmentId &&
+                    !m.IsCancelled &&
+                    m.EndDate > today)
+                .Select(m => new
+                {
+                    m.StartDate,
+                    m.EndDate,
+                    m.Quantity
+                })
+                .ToListAsync();
+
+            var changes = new SortedDictionary<DateOnly, long>();
+
+            foreach (var record in records)
+            {
+                // Only ongoing and future dates matter.
+                var start = record.StartDate < today
+                    ? today
+                    : record.StartDate;
+
+                changes[start] =
+                    changes.GetValueOrDefault(start) + record.Quantity;
+
+                // End dates are excluded from maintenance.
+                changes[record.EndDate] =
+                    changes.GetValueOrDefault(record.EndDate) -
+                    record.Quantity;
+            }
+
+            long currentQuantity = 0;
+            long peakQuantity = 0;
+
+            foreach (var change in changes.Values)
+            {
+                currentQuantity += change;
+
+                peakQuantity = Math.Max(
+                    peakQuantity,
+                    currentQuantity);
+            }
+
+            return peakQuantity;
+        }
+
+        private Task<bool> HasMaintenanceHistoryAsync(Guid equipmentId)
+        {
+            // Include finished and cancelled records to preserve history.
+            return _context.EquipmentMaintenances
+                .AnyAsync(m => m.EquipmentId == equipmentId);
+        }
+
+        private void AddMaintenanceDeletionError()
+        {
+            ModelState.AddModelError(
+                string.Empty,
+                "This equipment has maintenance history and cannot be deleted. " +
+                "To stop offering it for rental, edit the equipment and " +
+                "turn off Active instead.");
+        }
+
         private async Task<bool> TrySaveAsync()
         {
             try
@@ -345,7 +485,8 @@ namespace GearShare.Admin.Controllers
 
                 ModelState.AddModelError(
                     string.Empty,
-                    "The record changed or was removed. Reload the page and try again.");
+                    "The record changed or was removed. " +
+                    "Reload the page and try again.");
             }
             catch (DbUpdateException ex)
             {
@@ -355,7 +496,9 @@ namespace GearShare.Admin.Controllers
 
                 ModelState.AddModelError(
                     string.Empty,
-                    "The change could not be saved. The SKU may already exist, or related records may prevent this operation.");
+                    "The change could not be saved. " +
+                    "The SKU may already exist, or related records " +
+                    "such as maintenance history may prevent this operation.");
             }
 
             return false;

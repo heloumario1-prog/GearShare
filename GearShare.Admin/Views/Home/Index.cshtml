@@ -222,6 +222,11 @@
                             Manage staff accounts
                         </a>
                     }
+                    <a asp-controller="Maintenance"
+                       asp-action="Index"
+                       class="btn btn-outline-primary w-100 text-start">
+                        @(User.IsInRole("Admin") ? "Manage maintenance" : "View maintenance")
+                    </a>
                 </div>
             </div>
         </div>
