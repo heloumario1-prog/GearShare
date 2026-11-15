@@ -144,6 +144,190 @@ namespace GearShare.Admin.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GearShare.Admin.Models.Rental", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("LastChangedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("PickedUpAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("PickedUpByName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("PickedUpByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid>("PickupOperationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PickupRequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("ReservationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ReturnedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PickupOperationId")
+                        .IsUnique();
+
+                    b.HasIndex("ReservationId")
+                        .IsUnique();
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("Rentals", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Rentals_LastChanged", "[LastChangedAtUtc] >= [PickedUpAtUtc]");
+
+                            t.HasCheckConstraint("CK_Rentals_ReturnedAt", "([Status] = 'Returned' AND [ReturnedAtUtc] IS NOT NULL AND [ReturnedAtUtc] >= [PickedUpAtUtc]) OR ([Status] <> 'Returned' AND [ReturnedAtUtc] IS NULL)");
+
+                            t.HasCheckConstraint("CK_Rentals_Status", "[Status] IN ('PickedUp', 'PartiallyReturned', 'Returned')");
+                        });
+                });
+
+            modelBuilder.Entity("GearShare.Admin.Models.RentalItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DamagedQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PickedUpQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("RentalId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ReservationItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ReturnedQuantity")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RentalId");
+
+                    b.HasIndex("ReservationItemId")
+                        .IsUnique();
+
+                    b.ToTable("RentalItems", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RentalItems_DamagedQuantity", "[DamagedQuantity] >= 0 AND [DamagedQuantity] <= [ReturnedQuantity]");
+
+                            t.HasCheckConstraint("CK_RentalItems_PickedUpQuantity", "[PickedUpQuantity] BETWEEN 1 AND 100000");
+
+                            t.HasCheckConstraint("CK_RentalItems_ReturnedQuantity", "[ReturnedQuantity] >= 0 AND [ReturnedQuantity] <= [PickedUpQuantity]");
+                        });
+                });
+
+            modelBuilder.Entity("GearShare.Admin.Models.RentalReturn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReceivedByName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("ReceivedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid>("RentalId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTimeOffset>("ReturnedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OperationId")
+                        .IsUnique();
+
+                    b.HasIndex("RentalId", "ReturnedAtUtc");
+
+                    b.ToTable("RentalReturns");
+                });
+
+            modelBuilder.Entity("GearShare.Admin.Models.RentalReturnItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DamagedQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("InspectionNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<Guid>("RentalItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("RentalReturnId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ReturnedQuantity")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RentalItemId");
+
+                    b.HasIndex("RentalReturnId", "RentalItemId")
+                        .IsUnique();
+
+                    b.ToTable("RentalReturnItems", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RentalReturnItems_DamageNotes", "[DamagedQuantity] = 0 OR ([InspectionNotes] IS NOT NULL AND LEN(LTRIM(RTRIM([InspectionNotes]))) > 0)");
+
+                            t.HasCheckConstraint("CK_RentalReturnItems_DamagedQuantity", "[DamagedQuantity] >= 0 AND [DamagedQuantity] <= [ReturnedQuantity]");
+
+                            t.HasCheckConstraint("CK_RentalReturnItems_ReturnedQuantity", "[ReturnedQuantity] BETWEEN 1 AND 100000");
+                        });
+                });
+
             modelBuilder.Entity("GearShare.Admin.Models.Reservation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -500,6 +684,66 @@ namespace GearShare.Admin.Data.Migrations
                     b.Navigation("Equipment");
                 });
 
+            modelBuilder.Entity("GearShare.Admin.Models.Rental", b =>
+                {
+                    b.HasOne("GearShare.Admin.Models.Reservation", "Reservation")
+                        .WithOne()
+                        .HasForeignKey("GearShare.Admin.Models.Rental", "ReservationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Reservation");
+                });
+
+            modelBuilder.Entity("GearShare.Admin.Models.RentalItem", b =>
+                {
+                    b.HasOne("GearShare.Admin.Models.Rental", "Rental")
+                        .WithMany("Items")
+                        .HasForeignKey("RentalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GearShare.Admin.Models.ReservationItem", "ReservationItem")
+                        .WithMany()
+                        .HasForeignKey("ReservationItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Rental");
+
+                    b.Navigation("ReservationItem");
+                });
+
+            modelBuilder.Entity("GearShare.Admin.Models.RentalReturn", b =>
+                {
+                    b.HasOne("GearShare.Admin.Models.Rental", "Rental")
+                        .WithMany()
+                        .HasForeignKey("RentalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Rental");
+                });
+
+            modelBuilder.Entity("GearShare.Admin.Models.RentalReturnItem", b =>
+                {
+                    b.HasOne("GearShare.Admin.Models.RentalItem", "RentalItem")
+                        .WithMany()
+                        .HasForeignKey("RentalItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GearShare.Admin.Models.RentalReturn", "RentalReturn")
+                        .WithMany("Items")
+                        .HasForeignKey("RentalReturnId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("RentalItem");
+
+                    b.Navigation("RentalReturn");
+                });
+
             modelBuilder.Entity("GearShare.Admin.Models.ReservationItem", b =>
                 {
                     b.HasOne("GearShare.Admin.Models.Equipment", "Equipment")
@@ -573,6 +817,16 @@ namespace GearShare.Admin.Data.Migrations
             modelBuilder.Entity("GearShare.Admin.Models.EquipmentCategory", b =>
                 {
                     b.Navigation("EquipmentItems");
+                });
+
+            modelBuilder.Entity("GearShare.Admin.Models.Rental", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("GearShare.Admin.Models.RentalReturn", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("GearShare.Admin.Models.Reservation", b =>

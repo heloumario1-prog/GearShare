@@ -23,9 +23,25 @@ namespace GearShare.Admin.Data
         public DbSet<ReservationItem> ReservationItems
             => Set<ReservationItem>();
 
+        public DbSet<Rental> Rentals
+            => Set<Rental>();
+
+        public DbSet<RentalItem> RentalItems
+            => Set<RentalItem>();
+
+        public DbSet<RentalReturn> RentalReturns
+            => Set<RentalReturn>();
+
+        public DbSet<RentalReturnItem> RentalReturnItems
+            => Set<RentalReturnItem>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
+            // Preserve Identity's configuration.
             base.OnModelCreating(builder);
+
+            // Configure return events and their equipment lines.
+            builder.ConfigureRentalReturns();
 
             builder.Entity<EquipmentCategory>(entity =>
             {
@@ -138,7 +154,6 @@ namespace GearShare.Admin.Data
 
             builder.Entity<ReservationItem>(entity =>
             {
-                // One equipment line per reservation.
                 entity.HasIndex(item => new
                 {
                     item.ReservationId,
@@ -165,6 +180,81 @@ namespace GearShare.Admin.Data
                         "CK_ReservationItems_ApprovedDailyPrice",
                         "[ApprovedDailyPrice] IS NULL OR " +
                         "[ApprovedDailyPrice] > 0");
+                });
+            });
+
+            builder.Entity<Rental>(entity =>
+            {
+                entity.HasIndex(rental => rental.ReservationId)
+                    .IsUnique();
+
+                entity.HasIndex(rental => rental.PickupOperationId)
+                    .IsUnique();
+
+                entity.HasIndex(rental => rental.Status);
+
+                entity.Property(rental => rental.Status)
+                    .HasConversion<string>()
+                    .HasMaxLength(20);
+
+                entity.Property(rental => rental.RowVersion)
+                    .IsRowVersion();
+
+                entity.HasOne(rental => rental.Reservation)
+                    .WithOne()
+                    .HasForeignKey<Rental>(rental => rental.ReservationId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasMany(rental => rental.Items)
+                    .WithOne(item => item.Rental)
+                    .HasForeignKey(item => item.RentalId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.ToTable("Rentals", table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_Rentals_Status",
+                        "[Status] IN ('PickedUp', 'PartiallyReturned', 'Returned')");
+
+                    table.HasCheckConstraint(
+                        "CK_Rentals_ReturnedAt",
+                        "([Status] = 'Returned' AND " +
+                        "[ReturnedAtUtc] IS NOT NULL AND " +
+                        "[ReturnedAtUtc] >= [PickedUpAtUtc]) OR " +
+                        "([Status] <> 'Returned' AND " +
+                        "[ReturnedAtUtc] IS NULL)");
+
+                    table.HasCheckConstraint(
+                        "CK_Rentals_LastChanged",
+                        "[LastChangedAtUtc] >= [PickedUpAtUtc]");
+                });
+            });
+
+            builder.Entity<RentalItem>(entity =>
+            {
+                entity.HasIndex(item => item.ReservationItemId)
+                    .IsUnique();
+
+                entity.HasOne(item => item.ReservationItem)
+                    .WithMany()
+                    .HasForeignKey(item => item.ReservationItemId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.ToTable("RentalItems", table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_RentalItems_PickedUpQuantity",
+                        "[PickedUpQuantity] BETWEEN 1 AND 100000");
+
+                    table.HasCheckConstraint(
+                        "CK_RentalItems_ReturnedQuantity",
+                        "[ReturnedQuantity] >= 0 AND " +
+                        "[ReturnedQuantity] <= [PickedUpQuantity]");
+
+                    table.HasCheckConstraint(
+                        "CK_RentalItems_DamagedQuantity",
+                        "[DamagedQuantity] >= 0 AND " +
+                        "[DamagedQuantity] <= [ReturnedQuantity]");
                 });
             });
         }
