@@ -1,0 +1,200 @@
+﻿
+@model GearShare.Client.ViewModels.CatalogDetailsViewModel
+
+@{
+    ViewData["Title"] = Model.Equipment.Name;
+}
+
+<div class="container py-4">
+
+    <a asp-controller="Catalog"
+       asp-action="Index"
+       class="btn btn-outline-secondary mb-4">
+        Back to Catalogue
+    </a>
+
+    <div class="row g-4">
+
+        <!-- Equipment Information -->
+        <div class="col-lg-6">
+
+            @if (!string.IsNullOrWhiteSpace(Model.Equipment.ImageUrl))
+            {
+                <img src="@Model.Equipment.ImageUrl"
+                     alt="@Model.Equipment.Name"
+                     class="img-fluid rounded shadow-sm w-100" />
+            }
+            else
+            {
+                <div class="bg-light rounded d-flex align-items-center justify-content-center"
+                     style="height:350px">
+                    <span class="text-muted">
+                        No image available
+                    </span>
+                </div>
+            }
+
+        </div>
+
+        <!-- Equipment Details and Calculator -->
+        <div class="col-lg-6">
+
+            <span class="badge bg-secondary mb-2">
+                @Model.Equipment.Category.Name
+            </span>
+
+            <h1 class="fw-bold">
+                @Model.Equipment.Name
+            </h1>
+
+            <p class="text-muted">
+                SKU: @Model.Equipment.Sku
+            </p>
+
+            <p>
+                @Model.Equipment.Description
+            </p>
+
+            <h3 class="text-primary">
+                @Model.Equipment.DailyPrice.ToString("0.00")
+                @Model.Equipment.Currency / day
+            </h3>
+
+            <div class="alert alert-info mt-3">
+                Rental availability and final pricing are
+                confirmed by our staff after a reservation request.
+            </div>
+
+            <hr />
+
+            <h4>Calculate Rental Estimate</h4>
+
+            <form method="get"
+                  asp-controller="Catalog"
+                  asp-action="Details"
+                  asp-route-id="@Model.Equipment.Id">
+
+                <input type="hidden"
+                       name="calculate"
+                       value="true" />
+
+                <div asp-validation-summary="All"
+                     class="text-danger mb-3">
+                </div>
+
+                <div class="row g-3">
+
+                    <!-- Start Date -->
+                    <div class="col-md-6">
+                        <label for="startDate"
+                               class="form-label">
+                            Start Date
+                        </label>
+
+                        <input type="date"
+                               id="startDate"
+                               name="startDate"
+                               value="@(Model.StartDate?.ToString("yyyy-MM-dd"))"
+                               class="form-control"
+                               required />
+                    </div>
+
+                    <!-- End Date -->
+                    <div class="col-md-6">
+                        <label for="endDate"
+                               class="form-label">
+                            End Date (Exclusive)
+                        </label>
+
+                        <input type="date"
+                               id="endDate"
+                               name="endDate"
+                               value="@(Model.EndDate?.ToString("yyyy-MM-dd"))"
+                               class="form-control"
+                               required />
+                    </div>
+
+                    <!-- Quantity -->
+                    <div class="col-md-6">
+                        <label for="quantity"
+                               class="form-label">
+                            Quantity
+                        </label>
+
+                        <input type="number"
+                               id="quantity"
+                               name="quantity"
+                               value="@Model.Quantity"
+                               min="1"
+                               step="1"
+                               class="form-control"
+                               required />
+                    </div>
+
+                    <!-- Calculate Button -->
+                    <div class="col-12">
+                        <button type="submit"
+                                class="btn btn-primary w-100">
+                            Calculate Estimate
+                        </button>
+                    </div>
+
+                </div>
+            </form>
+
+            <!-- Display calculated quote -->
+            @if (Model.Quote != null)
+            {
+                <div class="card bg-light border-0 mt-4">
+                    <div class="card-body">
+
+                        <h5>Rental Estimate</h5>
+
+                        <p>
+                            Duration:
+                            <strong>
+                                @Model.Quote.RentalDays days
+                            </strong>
+                        </p>
+
+                        <p>
+                            Quantity:
+                            <strong>
+                                @Model.Quote.Quantity
+                            </strong>
+                        </p>
+
+                        <p>
+                            Daily rate:
+                            <strong>
+                                @Model.Quote.DailyRate.ToString("0.00")
+                                @Model.Quote.Currency
+                            </strong>
+                        </p>
+
+                        <hr />
+
+                        <div class="d-flex justify-content-between">
+                            <strong>
+                                Estimated Total
+                            </strong>
+
+                            <h4 class="text-primary">
+                                @Model.Quote.EstimatedTotal.ToString("0.00")
+                                @Model.Quote.Currency
+                            </h4>
+                        </div>
+
+                        <small class="text-muted">
+                            This is an estimate, not a confirmed
+                            reservation. Reservation requests will
+                            be enabled after RabbitMQ integration.
+                        </small>
+
+                    </div>
+                </div>
+            }
+
+        </div>
+    </div>
+</div>
