@@ -6,7 +6,7 @@ public sealed record PaymentResultRecorded(
     PaymentOutcome Outcome,
     decimal Amount,
     string Currency,
-    string? TransactionReference);
+    string? TransactionReference = null);
 
 // Rental status revisions and booking status revisions are independent streams.
 public sealed record RentalStatusChanged(

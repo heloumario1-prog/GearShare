@@ -6,7 +6,9 @@ This project contains only shared wire contracts, enums, JSON conventions and ro
 
 All events are serialized as `MessageEnvelope<TPayload>` using `System.Text.Json` with `MessagingJson.CreateOptions()`.
 
-- JSON properties: camelCase. Enum values: PascalCase strings; numeric enum values forbidden.
+- JSON properties: camelCase and case-sensitive. Enum values: PascalCase strings; numeric enum values forbidden.
+- Deserialization is strict: missing non-optional constructor parameters are rejected, quoted numeric values are rejected, and explicit null for non-nullable DTO properties/parameters is rejected. Optional constructor parameters have `= null` defaults. A nullable property does not automatically mean an omitted constructor argument is optional.
+- In particular, omitted `PaymentResultRecorded.Outcome` MUST fail deserialization; never interpret a default enum value as a successful payment. Deserialization validates JSON shape and types; business rules such as positive quantities, sums, deadlines, and non-empty identifiers still require explicit validation by each consumer.
 - `messageId` (Guid): unique stable message identifier; reuse across retries.
 - `correlationId` (Guid): common trace identifier for one business workflow, typically InquiryId or SyncRequestId; never empty.
 - `schemaVersion`: integer 1.
@@ -46,19 +48,29 @@ Example:
 - `CatalogSyncCompleted.CategoryCount` and `.EquipmentCount` count **distinct entity IDs emitted for that SyncRequestId**, including inactive records. Repeated delivery must not inflate counts.
 - Client tracks IDs received per sync, can receive completion before earlier messages, and marks complete only after receiving at least the expected distinct IDs of each type. Old entity revisions must not overwrite newer data. An equipment event preceding its category is deferred/retried, not filled with an invented category.
 - `Revision` must be positive, strictly increasing per equipment/category for changes. `UpdatedAtUtc` is UTC. For ordinary updates, `SyncRequestId` is null.
-- Shared limits: category description <= 1000 characters; image URL <= 2048 characters. Inactive equipment disappears from browsing but remains for reservation history. After initial synchronization, avoid hard-deleting mirrored equipment without an agreed tombstone/removal message.
+- Shared limits: category description <= 1000 characters; image URL <= 2048 characters. Equipment AND categories must be deactivated by setting `IsActive = false` and publishing an upsert with a **higher Revision**, not hard-deleted after they have been synchronized. Inactive items disappear from browsing but remain for booking history. Client ignores stale revisions.
 
 ## Inquiry, offer and booking
 
-1. Client sends `RentalInquiryRequested` with at least one unique equipment item and a positive quantity per item.
+1. Client sends `RentalInquiryRequested` with at least one unique equipment item and a positive quantity per item. `CustomerPhone` is optional: it may be omitted or null.
 2. Admin checks its supplier adapter and stock. If none is available, send `RentalInquiryRejected`. Otherwise return `RentalOfferPrepared`: offered quantities, missing quantities, supplier-checked daily rates, line totals, currency and an Admin-generated expiry (15 minutes). Partial offers are allowed.
 3. Client accepts **the exact `OfferId`** with `RentalOfferAccepted`, not modified line items. Admin uses its own clock to enforce expiry and rechecks availability before reserving quantities.
-4. Admin either rejects with `RentalBookingRejected` or reserves stock and sends `RentalBookingConfirmed` with BookingId, total, currency, PaymentDueAtUtc (30 minutes from confirmation) and initial `Revision`. Initial booking status is `AwaitingPayment`.
-5. Successful payment before Admin's deadline => `Paid`. Failed payment => `Cancelled`; unpaid timeout => `Expired`; those closed states release stock. Late successful payment does NOT reopen a closed booking and must be flagged for reconciliation/refund.
-6. `PaymentResultRecorded` validates booking amount and currency, and Admin deduplicates by `(BookingId, PaymentAttemptId)`. Its stable `MessageId` additionally supports transport-level Inbox deduplication.
+4. Admin either rejects with `RentalBookingRejected` or atomically reserves stock and sends `RentalBookingConfirmed` with BookingId, total, currency, PaymentDueAtUtc (30 minutes from confirmation), initial `Revision` and `ConfirmedItems` (EquipmentId, Quantity, DailyRate, LineTotal). **ConfirmedItems must be an immutable snapshot of the exact accepted offer's offered lines**, preserving quantities and daily rates. Do not reprice from the current catalogue. Confirmed Total equals the sum of confirmed line totals and matches the accepted offer. Initial booking status is `AwaitingPayment`. If supplier/stock rechecks cannot honor the exact offer, reject the booking rather than silently changing quantities or prices.
+5. Payment processing and the payment-expiry worker must **compete atomically for the single transition out of `AwaitingPayment`** under a database transaction with concurrency protection (e.g. conditional update or rowversion). Check Admin's UTC clock and PaymentDueAtUtc inside that transition: successful payment applied before the deadline => `Paid`; failed payment => `Cancelled`; unpaid timeout => `Expired`. Cancellation/expiry release stock exactly once. Only one transition can win. A successful payment arriving late or after the booking is closed **must never reopen it**; preserve the closed status and record a reconciliation/refund case. Never report a new Paid status for it.
+6. Admin validates `PaymentResultRecorded` booking amount and currency against the immutable confirmed booking, and deduplicates by `(BookingId, PaymentAttemptId)`. Its stable `MessageId` additionally supports transport-level Inbox deduplication. A duplicate payment attempt must not trigger another state transition or stock change.
 7. `RentalCancellationRequested` can be declined via `RentalCancellationRejected`. Accepted cancellation emits `BookingStatusChanged` with `Cancelled` and an increasing revision.
 8. `BookingStatusChanged` and `RentalStatusChanged` revisions must rise monotonically **within their own respective streams**. A Client must ignore stale status revisions. Rental statuses: NotPickedUp, PickedUp, PartiallyReturned, Returned.
 
 ## Implementation responsibilities (not part of this project)
 
 Admin owns supplier adapters, stock availability, offer creation, reservation confirmation, deadlines, reconciliation, and authoritative booking status. Client owns customer authentication, browsing, inquiry/offer UX, dummy payment initiation, and local read models. Each app owns its Outbox and Inbox transaction boundaries and error handling.
+
+## Contract regression tests
+
+`GearShare.Contracts.Tests` is a standalone .NET 10 xUnit project intentionally not added to `GearShare.slnx`; run it explicitly:
+
+```powershell
+dotnet test GearShare.Contracts.Tests/GearShare.Contracts.Tests.csproj
+```
+
+Tests cover missing payment outcomes, quoted decimal amounts, omitted required booking confirmation fields, numeric enum rejection, and omitted optional customer phone.

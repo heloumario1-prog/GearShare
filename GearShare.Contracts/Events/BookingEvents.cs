@@ -1,5 +1,12 @@
 namespace GearShare.Contracts;
 
+// Admin's immutable confirmation snapshot of the exact accepted offer lines.
+public sealed record ConfirmedBookingItem(
+    Guid EquipmentId,
+    int Quantity,
+    decimal DailyRate,
+    decimal LineTotal);
+
 // Revision is the INITIAL booking status revision; later changes must increase it.
 public sealed record RentalBookingConfirmed(
     Guid InquiryId,
@@ -8,7 +15,8 @@ public sealed record RentalBookingConfirmed(
     decimal Total,
     string Currency,
     DateTimeOffset PaymentDueAtUtc,
-    long Revision);
+    long Revision,
+    IReadOnlyList<ConfirmedBookingItem> ConfirmedItems);
 
 public sealed record RentalBookingRejected(
     Guid InquiryId,
@@ -17,7 +25,7 @@ public sealed record RentalBookingRejected(
 
 public sealed record RentalCancellationRequested(
     Guid BookingId,
-    string? Reason);
+    string? Reason = null);
 
 public sealed record RentalCancellationRejected(
     Guid BookingId,
@@ -27,4 +35,4 @@ public sealed record BookingStatusChanged(
     Guid BookingId,
     BookingStatus Status,
     long Revision,
-    string? Reason);
+    string? Reason = null);

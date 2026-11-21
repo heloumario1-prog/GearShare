@@ -2,16 +2,18 @@ namespace GearShare.Contracts;
 
 public sealed record RentalInquiryItem(Guid EquipmentId, int Quantity);
 
+// CustomerPhone is optional and may be absent from JSON entirely.
+// Optional parameters must come after required constructor parameters.
 public sealed record RentalInquiryRequested(
     Guid InquiryId,
     string CustomerId,
     string CustomerName,
     string CustomerEmail,
-    string CustomerPhone,
     DateOnly StartDate,
     DateOnly EndDate,
     IReadOnlyList<RentalInquiryItem> Items,
-    string? CustomerNotes);
+    string? CustomerNotes = null,
+    string? CustomerPhone = null);
 
 public sealed record RentalOfferItem(
     Guid EquipmentId,
