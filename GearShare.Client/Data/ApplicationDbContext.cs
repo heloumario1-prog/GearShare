@@ -21,6 +21,9 @@ namespace GearShare.Client.Data
         public DbSet<CatalogSyncBatch> CatalogSyncBatches { get; set; } = null!;
         public DbSet<CatalogSyncReceipt> CatalogSyncReceipts { get; set; } = null!;
         public DbSet<DeferredEquipmentUpsert> DeferredEquipmentUpserts { get; set; } = null!;
+        public DbSet<RentalBasketItem> RentalBasketItems { get; set; } = null!;
+        public DbSet<RentalInquiry> RentalInquiries { get; set; } = null!;
+        public DbSet<RentalInquiryLine> RentalInquiryLines { get; set; } = null!;
 
 
 
@@ -200,6 +203,116 @@ namespace GearShare.Client.Data
                     .IsRequired();
 
                 entity.HasIndex(x => x.CategoryId);
+            });
+
+
+            builder.Entity<RentalBasketItem>(entity =>
+            {
+                entity.HasKey(x => new
+                {
+                    x.CustomerId,
+                    x.EquipmentId
+                });
+
+                entity.HasOne<IdentityUser>()
+                    .WithMany()
+                    .HasForeignKey(x => x.CustomerId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(x => x.Equipment)
+                    .WithMany()
+                    .HasForeignKey(x => x.EquipmentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.ToTable(table =>
+                    table.HasCheckConstraint(
+                        "CK_RentalBasketItems_Quantity",
+                        "[Quantity] BETWEEN 1 AND 100"));
+            });
+
+            builder.Entity<RentalInquiry>(entity =>
+            {
+                entity.HasKey(x => x.InquiryId);
+
+                entity.Property(x => x.InquiryId)
+                    .ValueGeneratedNever();
+
+                entity.HasIndex(x => x.SubmissionToken)
+                    .IsUnique();
+
+                entity.HasIndex(x => new
+                {
+                    x.CustomerId,
+                    x.SubmittedAtUtc
+                });
+
+                entity.HasOne<IdentityUser>()
+                    .WithMany()
+                    .HasForeignKey(x => x.CustomerId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.Property(x => x.CustomerName)
+                    .HasMaxLength(150)
+                    .IsRequired();
+
+                entity.Property(x => x.CustomerEmail)
+                    .HasMaxLength(256)
+                    .IsRequired();
+
+                entity.Property(x => x.CustomerPhone)
+                    .HasMaxLength(30);
+
+                entity.Property(x => x.CustomerNotes)
+                    .HasMaxLength(1000);
+
+                entity.Property(x => x.Currency)
+                    .HasMaxLength(3)
+                    .IsRequired();
+
+                entity.Property(x => x.Status)
+                    .HasMaxLength(32)
+                    .IsRequired();
+
+                entity.Property(x => x.EstimatedTotal)
+                    .HasPrecision(18, 2);
+
+                entity.HasMany(x => x.Items)
+                    .WithOne(x => x.Inquiry)
+                    .HasForeignKey(x => x.InquiryId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.ToTable(table =>
+                    table.HasCheckConstraint(
+                        "CK_RentalInquiries_DateRange",
+                        "[EndDate] > [StartDate]"));
+            });
+
+            builder.Entity<RentalInquiryLine>(entity =>
+            {
+                entity.HasKey(x => new
+                {
+                    x.InquiryId,
+                    x.EquipmentId
+                });
+
+                entity.Property(x => x.EquipmentName)
+                    .HasMaxLength(150)
+                    .IsRequired();
+
+                entity.Property(x => x.EquipmentSku)
+                    .HasMaxLength(50)
+                    .IsRequired();
+
+                entity.Property(x => x.EstimatedDailyRate)
+                    .HasPrecision(18, 2);
+
+                entity.Property(x => x.EstimatedLineTotal)
+                    .HasPrecision(18, 2);
+
+                entity.ToTable(table =>
+                    table.HasCheckConstraint(
+                        "CK_RentalInquiryLines_Quantity",
+                        "[Quantity] BETWEEN 1 AND 100"));
             });
 
 

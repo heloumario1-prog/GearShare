@@ -182,6 +182,35 @@
                                     View Details &amp; Price
                                 </a>
 
+                                @if (User.Identity?.IsAuthenticated == true)
+                                {
+                                    <form asp-controller="RentalBasket"
+                                          asp-action="Add"
+                                          method="post"
+                                          class="mt-2">
+
+                                        @Html.AntiForgeryToken()
+
+                                        <input type="hidden"
+                                               name="equipmentId"
+                                               value="@item.Id" />
+
+                                        <div class="input-group">
+                                            <input type="number"
+                                                   name="quantity"
+                                                   value="1"
+                                                   min="1"
+                                                   max="100"
+                                                   class="form-control" />
+
+                                            <button type="submit"
+                                                    class="btn btn-success">
+                                                Add to Basket
+                                            </button>
+                                        </div>
+                                    </form>
+                                }
+
                                 <small class="text-muted">
                                     Preview only — reservations
                                     are not enabled yet.

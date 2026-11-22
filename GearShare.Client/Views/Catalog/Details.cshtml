@@ -142,6 +142,38 @@
                 </div>
             </form>
 
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <hr />
+
+                <h4>Request This Equipment</h4>
+
+                <form asp-controller="RentalBasket"
+                      asp-action="Add"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="equipmentId"
+                           value="@Model.Equipment.Id" />
+
+                    <div class="input-group">
+                        <input type="number"
+                               name="quantity"
+                               value="@Model.Quantity"
+                               min="1"
+                               max="100"
+                               class="form-control" />
+
+                        <button type="submit"
+                                class="btn btn-success">
+                            Add to Rental Basket
+                        </button>
+                    </div>
+                </form>
+            }
+
             <!-- Display calculated quote -->
             @if (Model.Quote != null)
             {
