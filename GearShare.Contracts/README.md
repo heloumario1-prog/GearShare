@@ -4,10 +4,12 @@ This project contains only shared wire contracts, enums, JSON conventions and ro
 
 ## Envelope and serialization
 
-All events are serialized as `MessageEnvelope<TPayload>` using `System.Text.Json` with `MessagingJson.CreateOptions()`.
+All events are serialized as `MessageEnvelope<TPayload>` using `System.Text.Json` with `MessagingJson.CreateOptions()`. **Every consumer MUST deserialize inbound envelopes with `MessagingJson.DeserializeEnvelope<TPayload>(...)`** (string or UTF-8 bytes); do not use `JsonSerializer.Deserialize<MessageEnvelope<TPayload>>` directly, because the generic payload and item-list element null checks are then bypassed.
 
 - JSON properties: camelCase and case-sensitive. Enum values: PascalCase strings; numeric enum values forbidden.
 - Deserialization is strict: missing non-optional constructor parameters are rejected, quoted numeric values are rejected, and explicit null for non-nullable DTO properties/parameters is rejected. Optional constructor parameters have `= null` defaults. A nullable property does not automatically mean an omitted constructor argument is optional.
+- `payload: null` and a `null` root envelope MUST be rejected with `JsonException`. The shared `DeserializeEnvelope<TPayload>` path explicitly checks this because generic `Payload` nullability is not fully covered by `RespectNullableAnnotations`.
+- Item lists MUST be present, non-null arrays with **no null entries**. The shared deserialization helper enforces this for `RentalInquiryRequested.Items`, `RentalOfferPrepared.OfferedItems`, `RentalOfferPrepared.MissingItems`, `RentalInquiryRejected.MissingItems`, and `RentalBookingConfirmed.ConfirmedItems`. Do not process such a message if validation fails.
 - In particular, omitted `PaymentResultRecorded.Outcome` MUST fail deserialization; never interpret a default enum value as a successful payment. Deserialization validates JSON shape and types; business rules such as positive quantities, sums, deadlines, and non-empty identifiers still require explicit validation by each consumer.
 - `messageId` (Guid): unique stable message identifier; reuse across retries.
 - `correlationId` (Guid): common trace identifier for one business workflow, typically InquiryId or SyncRequestId; never empty.
@@ -73,4 +75,4 @@ Admin owns supplier adapters, stock availability, offer creation, reservation co
 dotnet test GearShare.Contracts.Tests/GearShare.Contracts.Tests.csproj
 ```
 
-Tests cover missing payment outcomes, quoted decimal amounts, omitted required booking confirmation fields, numeric enum rejection, and omitted optional customer phone.
+Tests cover missing payment outcomes, quoted decimal amounts, omitted required booking confirmation fields, numeric enum rejection, omitted optional customer phone, null payloads (string and UTF-8 paths), and null list entries in inquiry, offer, and confirmed-booking messages.

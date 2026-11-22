@@ -103,6 +103,95 @@ public sealed class MessagingJsonTests
         Assert.Single(parsed.Payload.Items);
     }
 
+    [Fact]
+    public void Null_payload_is_rejected()
+    {
+        JsonObject json = CreatePaymentJson();
+        json["payload"] = null;
+
+        Assert.Throws<JsonException>(() =>
+            MessagingJson.DeserializeEnvelope<PaymentResultRecorded>(
+                json.ToJsonString()));
+    }
+
+    [Fact]
+    public void Null_payload_is_rejected_from_utf8_rabbitmq_body()
+    {
+        JsonObject json = CreatePaymentJson();
+        json["payload"] = null;
+
+        byte[] body = System.Text.Encoding.UTF8.GetBytes(json.ToJsonString());
+
+        Assert.Throws<JsonException>(() =>
+            MessagingJson.DeserializeEnvelope<PaymentResultRecorded>(
+                body));
+    }
+
+    [Fact]
+    public void Null_inquiry_item_is_rejected()
+    {
+        var inquiry = new RentalInquiryRequested(
+            Guid.NewGuid(), "customer-123", "Example Customer",
+            "customer@example.com", new DateOnly(2026, 12, 1),
+            new DateOnly(2026, 12, 3),
+            new[] { new RentalInquiryItem(Guid.NewGuid(), 1) });
+
+        var envelope = MessageEnvelopes.Create(
+            MessageTypes.RentalInquiryRequested, inquiry, Guid.NewGuid());
+
+        JsonObject json = JsonNode.Parse(
+            JsonSerializer.Serialize(envelope, Options))!.AsObject();
+        json["payload"]!["items"]!.AsArray()[0] = null;
+
+        Assert.Throws<JsonException>(() =>
+            MessagingJson.DeserializeEnvelope<RentalInquiryRequested>(
+                json.ToJsonString()));
+    }
+
+    [Fact]
+    public void Null_offer_missing_item_is_rejected()
+    {
+        var offer = new RentalOfferPrepared(
+            Guid.NewGuid(), Guid.NewGuid(),
+            DateTimeOffset.UtcNow.AddMinutes(15),
+            new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 3),
+            "USD", 75.50m,
+            new[] { new RentalOfferItem(Guid.NewGuid(), 1, 1, 37.75m, 75.50m) },
+            new[] { new RentalMissingItem(Guid.NewGuid(), 1, "Unavailable") });
+
+        var envelope = MessageEnvelopes.Create(
+            MessageTypes.RentalOfferPrepared, offer, Guid.NewGuid());
+
+        JsonObject json = JsonNode.Parse(
+            JsonSerializer.Serialize(envelope, Options))!.AsObject();
+        json["payload"]!["missingItems"]!.AsArray()[0] = null;
+
+        Assert.Throws<JsonException>(() =>
+            MessagingJson.DeserializeEnvelope<RentalOfferPrepared>(
+                json.ToJsonString()));
+    }
+
+    [Fact]
+    public void Null_confirmed_booking_item_is_rejected()
+    {
+        var booking = new RentalBookingConfirmed(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            75.50m, "USD", DateTimeOffset.UtcNow.AddMinutes(30),
+            1,
+            new[] { new ConfirmedBookingItem(Guid.NewGuid(), 1, 37.75m, 75.50m) });
+
+        var envelope = MessageEnvelopes.Create(
+            MessageTypes.RentalBookingConfirmed, booking, Guid.NewGuid());
+
+        JsonObject json = JsonNode.Parse(
+            JsonSerializer.Serialize(envelope, Options))!.AsObject();
+        json["payload"]!["confirmedItems"]!.AsArray()[0] = null;
+
+        Assert.Throws<JsonException>(() =>
+            MessagingJson.DeserializeEnvelope<RentalBookingConfirmed>(
+                json.ToJsonString()));
+    }
+
     private static JsonObject CreatePaymentJson()
     {
         var payment = new PaymentResultRecorded(
