@@ -74,6 +74,8 @@ namespace GearShare.Client
 
             builder.Services.AddHostedService<CatalogInboxConsumer>();
 
+            builder.Services.AddScoped<RentalOfferInboxProcessor>();
+
 
 
             var app = builder.Build();

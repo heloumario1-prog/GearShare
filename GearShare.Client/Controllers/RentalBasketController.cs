@@ -478,6 +478,17 @@ public sealed class RentalBasketController(
 
         ViewData["PublishedAtUtc"] = publishedAtUtc;
 
+        var offer = await db.RentalOffers
+            .AsNoTracking()
+            .Include(x => x.OfferedItems)
+            .Include(x => x.MissingItems)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(
+                x => x.InquiryId == inquiry.InquiryId,
+                cancellationToken);
+
+        ViewData["Offer"] = offer;
+
         return View(inquiry);
     }
 

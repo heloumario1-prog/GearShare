@@ -29,6 +29,8 @@ public sealed class RentalInquiry
 
     public string Status { get; set; } = "PendingOffer";
 
+    public string? RejectionReason { get; set; }
+
     public Guid OutboxMessageId { get; set; }
 
     public DateTime SubmittedAtUtc { get; set; } = DateTime.UtcNow;

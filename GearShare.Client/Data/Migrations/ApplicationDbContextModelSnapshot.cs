@@ -329,6 +329,10 @@ namespace GearShare.Client.Data.Migrations
                     b.Property<Guid>("OutboxMessageId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date");
 
@@ -390,6 +394,100 @@ namespace GearShare.Client.Data.Migrations
                     b.ToTable("RentalInquiryLines", t =>
                         {
                             t.HasCheckConstraint("CK_RentalInquiryLines_Quantity", "[Quantity] BETWEEN 1 AND 100");
+                        });
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.RentalOffer", b =>
+                {
+                    b.Property<Guid>("OfferId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("AcceptedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("InquiryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ReceivedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("OfferId");
+
+                    b.HasIndex("InquiryId")
+                        .IsUnique();
+
+                    b.ToTable("RentalOffers");
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.RentalOfferLine", b =>
+                {
+                    b.Property<Guid>("OfferId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("DailyRate")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("LineTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("OfferedQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RequestedQuantity")
+                        .HasColumnType("int");
+
+                    b.HasKey("OfferId", "EquipmentId");
+
+                    b.ToTable("RentalOfferLines", t =>
+                        {
+                            t.HasCheckConstraint("CK_RentalOfferLines_Quantity", "[OfferedQuantity] > 0 AND [RequestedQuantity] >= [OfferedQuantity]");
+                        });
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.RentalOfferMissingLine", b =>
+                {
+                    b.Property<Guid>("OfferId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("MissingQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("OfferId", "EquipmentId");
+
+                    b.ToTable("RentalOfferMissingLines", t =>
+                        {
+                            t.HasCheckConstraint("CK_RentalOfferMissingLines_Quantity", "[MissingQuantity] > 0");
                         });
                 });
 
@@ -746,6 +844,39 @@ namespace GearShare.Client.Data.Migrations
                     b.Navigation("Inquiry");
                 });
 
+            modelBuilder.Entity("GearShare.Client.Models.RentalOffer", b =>
+                {
+                    b.HasOne("GearShare.Client.Models.RentalInquiry", "Inquiry")
+                        .WithMany()
+                        .HasForeignKey("InquiryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Inquiry");
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.RentalOfferLine", b =>
+                {
+                    b.HasOne("GearShare.Client.Models.RentalOffer", "Offer")
+                        .WithMany("OfferedItems")
+                        .HasForeignKey("OfferId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Offer");
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.RentalOfferMissingLine", b =>
+                {
+                    b.HasOne("GearShare.Client.Models.RentalOffer", "Offer")
+                        .WithMany("MissingItems")
+                        .HasForeignKey("OfferId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Offer");
+                });
+
             modelBuilder.Entity("GearShare.Client.Models.Reservation", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
@@ -822,6 +953,13 @@ namespace GearShare.Client.Data.Migrations
             modelBuilder.Entity("GearShare.Client.Models.RentalInquiry", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.RentalOffer", b =>
+                {
+                    b.Navigation("MissingItems");
+
+                    b.Navigation("OfferedItems");
                 });
 #pragma warning restore 612, 618
         }
