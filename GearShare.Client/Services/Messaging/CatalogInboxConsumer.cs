@@ -88,13 +88,28 @@ public sealed class CatalogInboxConsumer(
                 using var scope =
                     scopeFactory.CreateScope();
 
-                var processor = scope.ServiceProvider
-                    .GetRequiredService<CatalogInboxProcessor>();
 
-                await processor.ProcessAsync(
-                    delivery.RoutingKey,
-                    delivery.Body,
-                    stoppingToken);
+                if (delivery.RoutingKey == RoutingKeys.RentalOfferPrepared ||
+                    delivery.RoutingKey == RoutingKeys.RentalInquiryRejected)
+                {
+                    var processor = scope.ServiceProvider
+                        .GetRequiredService<RentalOfferInboxProcessor>();
+
+                    await processor.ProcessAsync(
+                        delivery.RoutingKey,
+                        delivery.Body,
+                        stoppingToken);
+                }
+                else
+                {
+                    var processor = scope.ServiceProvider
+                        .GetRequiredService<CatalogInboxProcessor>();
+
+                    await processor.ProcessAsync(
+                        delivery.RoutingKey,
+                        delivery.Body,
+                        stoppingToken);
+                }
 
                 // ACK only after SQL transaction commits.
                 await channel.BasicAckAsync(

@@ -24,7 +24,9 @@ namespace GearShare.Client.Data
         public DbSet<RentalBasketItem> RentalBasketItems { get; set; } = null!;
         public DbSet<RentalInquiry> RentalInquiries { get; set; } = null!;
         public DbSet<RentalInquiryLine> RentalInquiryLines { get; set; } = null!;
-
+        public DbSet<RentalOffer> RentalOffers { get; set; } = null!;
+        public DbSet<RentalOfferLine> RentalOfferLines { get; set; } = null!;
+        public DbSet<RentalOfferMissingLine> RentalOfferMissingLines { get; set; } = null!;
 
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -313,6 +315,86 @@ namespace GearShare.Client.Data
                     table.HasCheckConstraint(
                         "CK_RentalInquiryLines_Quantity",
                         "[Quantity] BETWEEN 1 AND 100"));
+            });
+
+
+            builder.Entity<RentalInquiry>(entity =>
+            {
+                entity.Property(x => x.RejectionReason)
+                    .HasMaxLength(1000);
+            });
+
+            builder.Entity<RentalOffer>(entity =>
+            {
+                entity.HasKey(x => x.OfferId);
+
+                entity.Property(x => x.OfferId)
+                    .ValueGeneratedNever();
+
+                // One offer per inquiry in the v1 Client workflow.
+                entity.HasIndex(x => x.InquiryId)
+                    .IsUnique();
+
+                entity.HasOne(x => x.Inquiry)
+                    .WithMany()
+                    .HasForeignKey(x => x.InquiryId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.Property(x => x.Total)
+                    .HasPrecision(18, 2);
+
+                entity.Property(x => x.Currency)
+                    .HasMaxLength(3)
+                    .IsRequired();
+
+                entity.HasMany(x => x.OfferedItems)
+                    .WithOne(x => x.Offer)
+                    .HasForeignKey(x => x.OfferId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasMany(x => x.MissingItems)
+                    .WithOne(x => x.Offer)
+                    .HasForeignKey(x => x.OfferId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<RentalOfferLine>(entity =>
+            {
+                entity.HasKey(x => new
+                {
+                    x.OfferId,
+                    x.EquipmentId
+                });
+
+                entity.Property(x => x.DailyRate)
+                    .HasPrecision(18, 2);
+
+                entity.Property(x => x.LineTotal)
+                    .HasPrecision(18, 2);
+
+                entity.ToTable(table =>
+                    table.HasCheckConstraint(
+                        "CK_RentalOfferLines_Quantity",
+                        "[OfferedQuantity] > 0 AND " +
+                        "[RequestedQuantity] >= [OfferedQuantity]"));
+            });
+
+            builder.Entity<RentalOfferMissingLine>(entity =>
+            {
+                entity.HasKey(x => new
+                {
+                    x.OfferId,
+                    x.EquipmentId
+                });
+
+                entity.Property(x => x.Reason)
+                    .HasMaxLength(500)
+                    .IsRequired();
+
+                entity.ToTable(table =>
+                    table.HasCheckConstraint(
+                        "CK_RentalOfferMissingLines_Quantity",
+                        "[MissingQuantity] > 0"));
             });
 
 

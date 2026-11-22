@@ -1,10 +1,16 @@
-﻿
+﻿@using GearShare.Client.Models
 @model GearShare.Client.Models.RentalInquiry
 
 @{
     ViewData["Title"] = "Rental Inquiry Details";
     DateTime? publishedAtUtc =
         ViewData["PublishedAtUtc"] as DateTime?;
+
+    RentalOffer? offer = ViewData["Offer"] as RentalOffer;
+
+    bool offerExpired =
+        offer is not null &&
+        offer.ExpiresAtUtc <= DateTime.UtcNow;
 }
 
 <div class="container py-4">
@@ -125,4 +131,203 @@
             No booking or payment has occurred yet.
         </p>
     </div>
+
+    <hr class="my-5" />
+
+    <h3>Admin's Rental Decision</h3>
+
+    @if (Model.Status == "Rejected")
+    {
+        <div class="alert alert-danger">
+            <h5>Inquiry Rejected</h5>
+
+            <p class="mb-0">
+                @(Model.RejectionReason ??
+                  "No equipment could be offered.")
+            </p>
+        </div>
+
+        <a asp-action="Index"
+           class="btn btn-outline-primary">
+            Create Another Inquiry
+        </a>
+    }
+    else if (offer is null)
+    {
+        <div class="alert alert-info">
+            No offer has been received yet.
+            Your inquiry is awaiting Admin's response.
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between
+                    align-items-center flex-wrap gap-2 mb-3">
+                    <h4 class="mb-0">Rental Offer</h4>
+
+                    @if (offerExpired)
+                    {
+                        <span class="badge bg-danger">
+                            Expired
+                        </span>
+                    }
+                    else if (Model.Status == "OfferAcceptancePending")
+                    {
+                        <span class="badge bg-info text-dark">
+                            Acceptance Queued
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success">
+                            Ready to Accept
+                        </span>
+                    }
+                </div>
+
+                <p>
+                    <strong>Offer ID:</strong>
+                    @offer.OfferId
+                </p>
+
+                <p>
+                    <strong>Expires at (UTC):</strong>
+                    @offer.ExpiresAtUtc.ToString("yyyy-MM-dd HH:mm:ss")
+                </p>
+
+                <h5 class="mt-4">Available Equipment</h5>
+
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Equipment</th>
+                                <th>Available / Requested</th>
+                                <th>Admin Daily Rate</th>
+                                <th>Line Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in offer.OfferedItems)
+                            {
+                                var name = Model.Items
+                                    .FirstOrDefault(x =>
+                                        x.EquipmentId == item.EquipmentId)?
+                                    .EquipmentName ?? "Equipment";
+
+                                <tr>
+                                    <td>@name</td>
+
+                                    <td>
+                                        @item.OfferedQuantity /
+                                        @item.RequestedQuantity
+                                    </td>
+
+                                    <td>
+                                        @item.DailyRate.ToString("0.00")
+                                        @offer.Currency
+                                    </td>
+
+                                    <td>
+                                        @item.LineTotal.ToString("0.00")
+                                        @offer.Currency
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @if (offer.MissingItems.Count > 0)
+                {
+                    <div class="alert alert-warning mt-3">
+                        <h5>Unavailable Quantities</h5>
+
+                        <ul class="mb-0">
+                            @foreach (var missing in offer.MissingItems)
+                            {
+                                var name = Model.Items
+                                    .FirstOrDefault(x =>
+                                        x.EquipmentId == missing.EquipmentId)?
+                                    .EquipmentName ?? "Equipment";
+
+                                <li>
+                                    <strong>@name:</strong>
+                                    @missing.MissingQuantity unavailable.
+                                    @missing.Reason
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+
+                <hr />
+
+                <div class="d-flex justify-content-between">
+                    <strong>Final Offered Total</strong>
+
+                    <h3 class="text-primary">
+                        @offer.Total.ToString("0.00")
+                        @offer.Currency
+                    </h3>
+                </div>
+
+                <p class="text-muted">
+                    This is Admin's offer for the quantities shown
+                    above. Accepting it does not yet confirm a booking.
+                </p>
+
+                @if (Model.Status == "OfferReady" && !offerExpired)
+                {
+                    <form asp-controller="RentalOffers"
+                          asp-action="Accept"
+                          method="post">
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden"
+                               name="inquiryId"
+                               value="@Model.InquiryId" />
+
+                        <input type="hidden"
+                               name="offerId"
+                               value="@offer.OfferId" />
+
+                        <button type="submit"
+                                class="btn btn-success btn-lg">
+                            Accept This Exact Offer
+                        </button>
+                    </form>
+                }
+                else if (Model.Status == "OfferAcceptancePending")
+                {
+                    <div class="alert alert-info">
+                        Your acceptance has been queued.
+                        Awaiting booking confirmation from Admin.
+                    </div>
+                }
+                else if (offerExpired && Model.Status == "OfferReady")
+                {
+                    <div class="alert alert-danger">
+                        This offer has expired and can no longer
+                        be accepted.
+                    </div>
+
+                    <a asp-controller="RentalBasket"
+                       asp-action="Index"
+                       class="btn btn-outline-primary">
+                        Start a New Inquiry
+                    </a>
+                }
+            </div>
+        </div>
+    }
+
+    @if (TempData["OfferError"] is string offerError)
+    {
+        <div class="alert alert-danger mt-3">
+            @offerError
+        </div>
+    }
 </div>
