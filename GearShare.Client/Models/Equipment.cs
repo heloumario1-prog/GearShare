@@ -29,7 +29,7 @@ public class Equipment
     [StringLength(3, MinimumLength = 3)]
     public string Currency { get; set; } = "USD";
 
-    [StringLength(1000)]
+    [StringLength(2048)]
     public string? ImageUrl { get; set; }
     public bool IsActive { get; set; } = true;
     public long Revision { get; set; }

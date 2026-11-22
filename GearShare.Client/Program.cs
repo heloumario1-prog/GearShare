@@ -70,6 +70,10 @@ namespace GearShare.Client
 
             builder.Services.AddHostedService<OutboxPublisher>();
 
+            builder.Services.AddScoped<CatalogInboxProcessor>();
+
+            builder.Services.AddHostedService<CatalogInboxConsumer>();
+
 
 
             var app = builder.Build();
@@ -89,6 +93,7 @@ namespace GearShare.Client
             app.UseHttpsRedirection();
             app.UseRouting();
 
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapStaticAssets();

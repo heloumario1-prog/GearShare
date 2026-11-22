@@ -18,7 +18,9 @@ namespace GearShare.Client.Data
         public DbSet<OutboxMessage> OutboxMessages { get; set; } = null!;
         public DbSet<InboxMessage> InboxMessages { get; set; } = null!;
         public DbSet<Reservation> Reservations { get; set; } = null!;
-
+        public DbSet<CatalogSyncBatch> CatalogSyncBatches { get; set; } = null!;
+        public DbSet<CatalogSyncReceipt> CatalogSyncReceipts { get; set; } = null!;
+        public DbSet<DeferredEquipmentUpsert> DeferredEquipmentUpserts { get; set; } = null!;
 
 
 
@@ -165,9 +167,45 @@ namespace GearShare.Client.Data
             });
 
 
+            builder.Entity<CatalogSyncBatch>(entity =>
+            {
+                entity.HasKey(x => x.SyncRequestId);
+
+                entity.Property(x => x.SyncRequestId)
+                    .ValueGeneratedNever();
+            });
+
+            builder.Entity<CatalogSyncReceipt>(entity =>
+            {
+                entity.HasKey(x => new
+                {
+                    x.SyncRequestId,
+                    x.EntityKind,
+                    x.EntityId
+                });
+
+                entity.Property(x => x.EntityKind)
+                    .HasMaxLength(20)
+                    .IsRequired();
+            });
+
+            builder.Entity<DeferredEquipmentUpsert>(entity =>
+            {
+                entity.HasKey(x => x.MessageId);
+
+                entity.Property(x => x.MessageId)
+                    .ValueGeneratedNever();
+
+                entity.Property(x => x.EnvelopeJson)
+                    .IsRequired();
+
+                entity.HasIndex(x => x.CategoryId);
+            });
+
 
         }
 
 
     }
+
 }

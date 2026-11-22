@@ -1,11 +1,50 @@
 ﻿
 @model GearShare.Client.ViewModels.CatalogIndexViewModel
 
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
+
+
 @{
     ViewData["Title"] = "Equipment Catalogue";
 }
 
 <div class="py-4">
+    @if (HostEnvironment.EnvironmentName == "Development" &&
+         User.Identity?.IsAuthenticated == true)
+    {
+        <div class="card border-primary mb-4">
+            <div class="card-body">
+                <h5 class="card-title">
+                    Catalogue Synchronization
+                </h5>
+
+                <p class="text-muted">
+                    Request the latest equipment catalogue
+                    from GearShare.Admin through RabbitMQ.
+                </p>
+
+                <form asp-controller="CatalogSync"
+                      asp-action="Request"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit"
+                            class="btn btn-outline-primary">
+                        Request Catalogue Sync
+                    </button>
+                </form>
+            </div>
+        </div>
+    }
+
+    @if (TempData["CatalogSyncNotice"] is string notice)
+    {
+        <div class="alert alert-success">
+            @notice
+        </div>
+    }
+
     <div class="mb-4">
         <h1 class="fw-bold">Explore Equipment</h1>
         <p class="text-muted">

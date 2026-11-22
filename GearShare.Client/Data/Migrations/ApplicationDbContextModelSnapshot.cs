@@ -44,8 +44,8 @@ namespace GearShare.Client.Data.Migrations
                         .HasColumnType("nvarchar(2000)");
 
                     b.Property<string>("ImageUrl")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -85,8 +85,8 @@ namespace GearShare.Client.Data.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -105,6 +105,85 @@ namespace GearShare.Client.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("EquipmentCategories");
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.Messaging.CatalogSyncBatch", b =>
+                {
+                    b.Property<Guid>("SyncRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ExpectedCategoryCount")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ExpectedEquipmentCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FirstSeenAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ReceivedCategoryCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReceivedEquipmentCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("SyncRequestId");
+
+                    b.ToTable("CatalogSyncBatches");
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.Messaging.CatalogSyncReceipt", b =>
+                {
+                    b.Property<Guid>("SyncRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EntityKind")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ReceivedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("SyncRequestId", "EntityKind", "EntityId");
+
+                    b.ToTable("CatalogSyncReceipts");
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.Messaging.DeferredEquipmentUpsert", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("DeferredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EnvelopeJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("SyncRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("MessageId");
+
+                    b.HasIndex("CategoryId");
+
+                    b.ToTable("DeferredEquipmentUpserts");
                 });
 
             modelBuilder.Entity("GearShare.Client.Models.Messaging.InboxMessage", b =>
