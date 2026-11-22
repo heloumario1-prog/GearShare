@@ -1,0 +1,72 @@
+﻿
+@model IReadOnlyList<GearShare.Client.Models.RentalInquiry>
+
+@{
+    ViewData["Title"] = "My Rental Inquiries";
+}
+
+<div class="container py-4">
+    <h1>My Rental Inquiries</h1>
+
+    <a asp-controller="Catalog"
+       asp-action="Index"
+       class="btn btn-primary mb-4">
+        Browse Equipment
+    </a>
+
+    @if (Model.Count == 0)
+    {
+        <div class="alert alert-info">
+            You haven't submitted any inquiries yet.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th>Submitted</th>
+                        <th>Rental Dates</th>
+                        <th>Items</th>
+                        <th>Estimated Total</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var inquiry in Model)
+                    {
+                        <tr>
+                            <td>
+                                @inquiry.SubmittedAtUtc.ToString("yyyy-MM-dd")
+                            </td>
+                            <td>
+                                @inquiry.StartDate.ToString("yyyy-MM-dd")
+                                to
+                                @inquiry.EndDate.ToString("yyyy-MM-dd")
+                            </td>
+                            <td>@inquiry.Items.Count</td>
+                            <td>
+                                @inquiry.EstimatedTotal.ToString("0.00")
+                                @inquiry.Currency
+                            </td>
+                            <td>
+                                <span class="badge bg-warning text-dark">
+                                    @inquiry.Status
+                                </span>
+                            </td>
+                            <td>
+                                <a asp-action="Details"
+                                   asp-route-id="@inquiry.InquiryId"
+                                   class="btn btn-outline-primary btn-sm">
+                                    Details
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

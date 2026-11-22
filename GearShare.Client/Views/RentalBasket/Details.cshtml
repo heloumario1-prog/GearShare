@@ -1,0 +1,128 @@
+﻿
+@model GearShare.Client.Models.RentalInquiry
+
+@{
+    ViewData["Title"] = "Rental Inquiry Details";
+    DateTime? publishedAtUtc =
+        ViewData["PublishedAtUtc"] as DateTime?;
+}
+
+<div class="container py-4">
+    <a asp-action="History"
+       class="btn btn-outline-secondary mb-4">
+        Back to My Inquiries
+    </a>
+
+    @if (TempData["InquiryNotice"] is string notice)
+    {
+        <div class="alert alert-success">@notice</div>
+    }
+
+    <h1>Rental Inquiry</h1>
+
+    <p class="text-muted">
+        Reference: @Model.InquiryId
+    </p>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5>Request Status</h5>
+
+            <p>
+                <strong>Inquiry:</strong>
+                @Model.Status
+            </p>
+
+            <p>
+                <strong>RabbitMQ Publishing:</strong>
+
+                @if (publishedAtUtc.HasValue)
+                {
+                    <span class="text-success">
+                        Confirmed by broker
+                    </span>
+                }
+                else
+                {
+                    <span class="text-warning">
+                        Pending Outbox publication
+                    </span>
+                }
+            </p>
+
+            <p>
+                <strong>Customer:</strong>
+                @Model.CustomerName
+            </p>
+
+            <p>
+                <strong>Email:</strong>
+                @Model.CustomerEmail
+            </p>
+
+            <p>
+                <strong>Rental Period:</strong>
+                @Model.StartDate.ToString("yyyy-MM-dd")
+                to
+                @Model.EndDate.ToString("yyyy-MM-dd")
+            </p>
+
+            <p>
+                <strong>Duration:</strong>
+                @(Model.EndDate.DayNumber - Model.StartDate.DayNumber)
+                days
+            </p>
+        </div>
+    </div>
+
+    <h4>Requested Equipment</h4>
+
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Equipment</th>
+                    <th>Quantity</th>
+                    <th>Estimated Daily Rate</th>
+                    <th>Estimated Line Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td>
+                            @item.EquipmentName
+                            <div class="small text-muted">
+                                @item.EquipmentSku
+                            </div>
+                        </td>
+                        <td>@item.Quantity</td>
+                        <td>
+                            @item.EstimatedDailyRate.ToString("0.00")
+                            @Model.Currency
+                        </td>
+                        <td>
+                            @item.EstimatedLineTotal.ToString("0.00")
+                            @Model.Currency
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="text-end">
+        <h4>
+            Estimated Total:
+            @Model.EstimatedTotal.ToString("0.00")
+            @Model.Currency
+        </h4>
+
+        <p class="text-muted">
+            Final price and quantities will be confirmed
+            by Admin through a rental offer.
+            No booking or payment has occurred yet.
+        </p>
+    </div>
+</div>
