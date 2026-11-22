@@ -90,6 +90,11 @@ public sealed class OutboxPublisher(
             await connection.CreateChannelAsync(
                 channelOptions, cancellationToken);
 
+        await RabbitMqTopologySetup.DeclareAsync(
+            channel,
+            cancellationToken);
+
+
         foreach (OutboxMessage message in pendingMessages)
         {
             try
