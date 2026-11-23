@@ -287,10 +287,99 @@ namespace GearShare.Client.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GearShare.Client.Models.RentalBooking", b =>
+                {
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ConfirmedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<Guid>("InquiryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("OfferId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("PaymentDueAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("BookingId");
+
+                    b.HasIndex("InquiryId")
+                        .IsUnique();
+
+                    b.HasIndex("OfferId")
+                        .IsUnique();
+
+                    b.ToTable("RentalBookings", t =>
+                        {
+                            t.HasCheckConstraint("CK_RentalBookings_Revision", "[Revision] >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.RentalBookingLine", b =>
+                {
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("DailyRate")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("EquipmentName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("EquipmentSku")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("LineTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.HasKey("BookingId", "EquipmentId");
+
+                    b.ToTable("RentalBookingLines", t =>
+                        {
+                            t.HasCheckConstraint("CK_RentalBookingLines_Quantity", "[Quantity] > 0");
+                        });
+                });
+
             modelBuilder.Entity("GearShare.Client.Models.RentalInquiry", b =>
                 {
                     b.Property<Guid>("InquiryId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BookingRejectionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("Currency")
                         .IsRequired()
@@ -824,6 +913,36 @@ namespace GearShare.Client.Data.Migrations
                     b.Navigation("Equipment");
                 });
 
+            modelBuilder.Entity("GearShare.Client.Models.RentalBooking", b =>
+                {
+                    b.HasOne("GearShare.Client.Models.RentalInquiry", "Inquiry")
+                        .WithMany()
+                        .HasForeignKey("InquiryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GearShare.Client.Models.RentalOffer", "Offer")
+                        .WithMany()
+                        .HasForeignKey("OfferId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Inquiry");
+
+                    b.Navigation("Offer");
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.RentalBookingLine", b =>
+                {
+                    b.HasOne("GearShare.Client.Models.RentalBooking", "Booking")
+                        .WithMany("Items")
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Booking");
+                });
+
             modelBuilder.Entity("GearShare.Client.Models.RentalInquiry", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
@@ -948,6 +1067,11 @@ namespace GearShare.Client.Data.Migrations
             modelBuilder.Entity("GearShare.Client.Models.EquipmentCategory", b =>
                 {
                     b.Navigation("Equipments");
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.RentalBooking", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("GearShare.Client.Models.RentalInquiry", b =>

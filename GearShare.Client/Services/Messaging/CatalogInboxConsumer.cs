@@ -89,7 +89,20 @@ public sealed class CatalogInboxConsumer(
                     scopeFactory.CreateScope();
 
 
-                if (delivery.RoutingKey == RoutingKeys.RentalOfferPrepared ||
+
+                if (delivery.RoutingKey == RoutingKeys.RentalBookingConfirmed ||
+                    delivery.RoutingKey == RoutingKeys.RentalBookingRejected)
+                {
+                    var processor = scope.ServiceProvider
+                        .GetRequiredService<RentalBookingInboxProcessor>();
+
+                    await processor.ProcessAsync(
+                        delivery.RoutingKey,
+                        delivery.Body,
+                        stoppingToken);
+                }
+                else if (
+                    delivery.RoutingKey == RoutingKeys.RentalOfferPrepared ||
                     delivery.RoutingKey == RoutingKeys.RentalInquiryRejected)
                 {
                     var processor = scope.ServiceProvider
@@ -110,6 +123,7 @@ public sealed class CatalogInboxConsumer(
                         delivery.Body,
                         stoppingToken);
                 }
+
 
                 // ACK only after SQL transaction commits.
                 await channel.BasicAckAsync(

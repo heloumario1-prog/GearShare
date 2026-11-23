@@ -31,6 +31,8 @@ public sealed class RentalInquiry
 
     public string? RejectionReason { get; set; }
 
+    public string? BookingRejectionReason { get; set; }
+
     public Guid OutboxMessageId { get; set; }
 
     public DateTime SubmittedAtUtc { get; set; } = DateTime.UtcNow;

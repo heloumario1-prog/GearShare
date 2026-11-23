@@ -27,6 +27,9 @@ namespace GearShare.Client.Data
         public DbSet<RentalOffer> RentalOffers { get; set; } = null!;
         public DbSet<RentalOfferLine> RentalOfferLines { get; set; } = null!;
         public DbSet<RentalOfferMissingLine> RentalOfferMissingLines { get; set; } = null!;
+        public DbSet<RentalBooking> RentalBookings { get; set; } = null!;
+        public DbSet<RentalBookingLine> RentalBookingLines { get; set; } = null!;
+
 
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -396,6 +399,88 @@ namespace GearShare.Client.Data
                         "CK_RentalOfferMissingLines_Quantity",
                         "[MissingQuantity] > 0"));
             });
+
+
+            builder.Entity<RentalInquiry>(entity =>
+            {
+                entity.Property(x => x.BookingRejectionReason)
+                    .HasMaxLength(1000);
+            });
+
+            builder.Entity<RentalBooking>(entity =>
+            {
+                entity.HasKey(x => x.BookingId);
+
+                entity.Property(x => x.BookingId)
+                    .ValueGeneratedNever();
+
+                // One confirmed booking per inquiry and accepted offer.
+                entity.HasIndex(x => x.InquiryId)
+                    .IsUnique();
+
+                entity.HasIndex(x => x.OfferId)
+                    .IsUnique();
+
+                entity.HasOne(x => x.Inquiry)
+                    .WithMany()
+                    .HasForeignKey(x => x.InquiryId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(x => x.Offer)
+                    .WithMany()
+                    .HasForeignKey(x => x.OfferId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.Property(x => x.Total)
+                    .HasPrecision(18, 2);
+
+                entity.Property(x => x.Currency)
+                    .HasMaxLength(3)
+                    .IsRequired();
+
+                entity.Property(x => x.Status)
+                    .HasConversion<string>()
+                    .HasMaxLength(32);
+
+                entity.HasMany(x => x.Items)
+                    .WithOne(x => x.Booking)
+                    .HasForeignKey(x => x.BookingId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.ToTable(table =>
+                    table.HasCheckConstraint(
+                        "CK_RentalBookings_Revision",
+                        "[Revision] >= 1"));
+            });
+
+            builder.Entity<RentalBookingLine>(entity =>
+            {
+                entity.HasKey(x => new
+                {
+                    x.BookingId,
+                    x.EquipmentId
+                });
+
+                entity.Property(x => x.EquipmentName)
+                    .HasMaxLength(150)
+                    .IsRequired();
+
+                entity.Property(x => x.EquipmentSku)
+                    .HasMaxLength(50)
+                    .IsRequired();
+
+                entity.Property(x => x.DailyRate)
+                    .HasPrecision(18, 2);
+
+                entity.Property(x => x.LineTotal)
+                    .HasPrecision(18, 2);
+
+                entity.ToTable(table =>
+                    table.HasCheckConstraint(
+                        "CK_RentalBookingLines_Quantity",
+                        "[Quantity] > 0"));
+            });
+
 
 
         }
