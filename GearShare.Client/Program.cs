@@ -76,6 +76,8 @@ namespace GearShare.Client
 
             builder.Services.AddScoped<RentalOfferInboxProcessor>();
 
+            builder.Services.AddScoped<RentalBookingInboxProcessor>();
+
 
 
             var app = builder.Build();
