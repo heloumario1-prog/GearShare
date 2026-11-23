@@ -19,8 +19,9 @@ public sealed class CatalogSyncController(
 {
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Request(
-        CancellationToken cancellationToken)
+    [ActionName("Request")]
+    public async Task<IActionResult> RequestSync(
+    CancellationToken cancellationToken)
     {
         // Temporary development-only trigger.
         if (!environment.IsDevelopment())

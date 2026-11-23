@@ -22,6 +22,10 @@ public sealed class RentalBooking
 
     public long Revision { get; set; }
 
+    public string? StatusReason { get; set; }
+
+    public DateTime? StatusChangedAtUtc { get; set; }
+
     public DateTime ConfirmedAtUtc { get; set; }
 
     public DateTime PaymentDueAtUtc { get; set; }

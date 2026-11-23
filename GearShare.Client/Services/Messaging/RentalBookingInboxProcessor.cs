@@ -7,10 +7,11 @@ using GearShare.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace GearShare.Client.Services.Messaging;
-
 public sealed class RentalBookingInboxProcessor(
     ApplicationDbContext db,
+    BookingStatusInboxProcessor statusProcessor,
     ILogger<RentalBookingInboxProcessor> logger)
+
 {
     public async Task ProcessAsync(
         string routingKey,
@@ -171,6 +172,7 @@ public sealed class RentalBookingInboxProcessor(
         {
             BookingId = value.BookingId,
             InquiryId = value.InquiryId,
+            Inquiry = inquiry,
             OfferId = value.OfferId,
             Total = value.Total,
             Currency = value.Currency,
@@ -201,6 +203,10 @@ public sealed class RentalBookingInboxProcessor(
 
         inquiry.Status = "BookingConfirmed";
         inquiry.BookingRejectionReason = null;
+
+        await statusProcessor.ReplayDeferredAsync(
+            booking,
+            ct);
 
         logger.LogInformation(
             "Booking {BookingId} confirmed for inquiry {InquiryId}. " +

@@ -498,6 +498,32 @@ public sealed class RentalBasketController(
 
         ViewData["Booking"] = booking;
 
+        if (booking is not null)
+        {
+            var paymentAttempt = await db.RentalPaymentAttempts
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    x => x.BookingId == booking.BookingId,
+                    cancellationToken);
+
+            ViewData["PaymentAttempt"] = paymentAttempt;
+
+            if (paymentAttempt is not null)
+            {
+                DateTime? paymentPublishedAtUtc = await db.OutboxMessages
+                    .AsNoTracking()
+                    .Where(x =>
+                        x.MessageId == paymentAttempt.OutboxMessageId)
+                    .Select(x => x.PublishedAtUtc)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                ViewData["PaymentMessagePublishedAtUtc"] =
+                    paymentPublishedAtUtc;
+
+            }
+        }
+
+
         return View(inquiry);
     }
 
