@@ -1,6 +1,7 @@
 ﻿using GearShare.Admin.Models;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using GearShare.Admin.Models.Messaging;
 
 namespace GearShare.Admin.Data
 {
@@ -37,11 +38,57 @@ namespace GearShare.Admin.Data
 
         public DbSet<RentalOffer> RentalOffers
     => Set<RentalOffer>();
+        public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
+
+        public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
             // Preserve Identity's configuration.
             base.OnModelCreating(builder);
+            builder.Entity<InboxMessage>(entity =>
+            {
+                entity.HasKey(message => message.MessageId);
+
+                entity.Property(message => message.MessageId)
+                    .ValueGeneratedNever();
+
+                entity.Property(message => message.MessageType)
+                    .HasMaxLength(200)
+                    .IsRequired();
+            });
+
+            builder.Entity<OutboxMessage>(entity =>
+            {
+                entity.HasKey(message => message.MessageId);
+
+                entity.Property(message => message.MessageId)
+                    .ValueGeneratedNever();
+
+                entity.Property(message => message.MessageType)
+                    .HasMaxLength(200)
+                    .IsRequired();
+
+                entity.Property(message => message.Exchange)
+                    .HasMaxLength(200)
+                    .IsRequired();
+
+                entity.Property(message => message.RoutingKey)
+                    .HasMaxLength(200)
+                    .IsRequired();
+
+                entity.Property(message => message.PayloadJson)
+                    .IsRequired();
+
+                entity.Property(message => message.LastError)
+                    .HasMaxLength(2000);
+
+                entity.HasIndex(message => new
+                {
+                    message.PublishedAtUtc,
+                    message.NextAttemptAtUtc
+                });
+            });
 
             // Configure return events and their equipment lines.
             builder.ConfigureRentalReturns();
@@ -101,6 +148,10 @@ namespace GearShare.Admin.Data
 
             builder.Entity<Reservation>(entity =>
             {
+                entity.HasOne(reservation => reservation.AcceptedOffer)
+    .WithOne()
+    .HasForeignKey<Reservation>(reservation => reservation.AcceptedOfferId)
+    .OnDelete(DeleteBehavior.Restrict);
                 entity.HasIndex(reservation => new
                 {
                     reservation.Status,

@@ -1,11 +1,17 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using GearShare.Contracts;
 
 namespace GearShare.Admin.Models
 {
     public class Reservation
     {
         public Guid Id { get; set; }
+        public Guid? AcceptedOfferId { get; set; }
+        public RentalOffer? AcceptedOffer { get; set; }
+        public BookingStatus? BookingStatus { get; set; }
+
+        public DateTimeOffset? PaymentDueAtUtc { get; set; }
 
         [Required]
         [StringLength(450)]

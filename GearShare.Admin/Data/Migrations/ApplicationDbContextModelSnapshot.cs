@@ -144,6 +144,83 @@ namespace GearShare.Admin.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GearShare.Admin.Models.Messaging.InboxMessage", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CorrelationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("MessageType")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("ProcessedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("MessageId");
+
+                    b.ToTable("InboxMessages");
+                });
+
+            modelBuilder.Entity("GearShare.Admin.Models.Messaging.OutboxMessage", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("CorrelationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Exchange")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("MessageType")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("NextAttemptAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("PublishedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RoutingKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("SchemaVersion")
+                        .HasColumnType("int");
+
+                    b.HasKey("MessageId");
+
+                    b.HasIndex("PublishedAtUtc", "NextAttemptAtUtc");
+
+                    b.ToTable("OutboxMessages");
+                });
+
             modelBuilder.Entity("GearShare.Admin.Models.Rental", b =>
                 {
                     b.Property<Guid>("Id")
@@ -359,9 +436,15 @@ namespace GearShare.Admin.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("AcceptedOfferId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal?>("ApprovedTotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("BookingStatus")
+                        .HasColumnType("int");
 
                     b.Property<DateTimeOffset?>("CancelledAtUtc")
                         .HasColumnType("datetimeoffset");
@@ -400,6 +483,9 @@ namespace GearShare.Admin.Data.Migrations
                     b.Property<DateOnly>("EndDate")
                         .HasColumnType("date");
 
+                    b.Property<DateTimeOffset?>("PaymentDueAtUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<DateTimeOffset?>("ReviewedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -422,6 +508,10 @@ namespace GearShare.Admin.Data.Migrations
                         .HasColumnType("nvarchar(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AcceptedOfferId")
+                        .IsUnique()
+                        .HasFilter("[AcceptedOfferId] IS NOT NULL");
 
                     b.HasIndex("CustomerId");
 
@@ -767,6 +857,16 @@ namespace GearShare.Admin.Data.Migrations
                     b.Navigation("RentalItem");
 
                     b.Navigation("RentalReturn");
+                });
+
+            modelBuilder.Entity("GearShare.Admin.Models.Reservation", b =>
+                {
+                    b.HasOne("GearShare.Admin.Models.RentalOffer", "AcceptedOffer")
+                        .WithOne()
+                        .HasForeignKey("GearShare.Admin.Models.Reservation", "AcceptedOfferId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AcceptedOffer");
                 });
 
             modelBuilder.Entity("GearShare.Admin.Models.ReservationItem", b =>
