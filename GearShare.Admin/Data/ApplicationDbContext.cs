@@ -35,6 +35,9 @@ namespace GearShare.Admin.Data
         public DbSet<RentalReturnItem> RentalReturnItems
             => Set<RentalReturnItem>();
 
+        public DbSet<RentalOffer> RentalOffers
+    => Set<RentalOffer>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             // Preserve Identity's configuration.
