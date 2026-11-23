@@ -30,6 +30,9 @@ namespace GearShare.Admin
 
             builder.Services.AddControllersWithViews();
             builder.Services.AddScoped<EquipmentAvailabilityService>();
+            builder.Services.AddScoped<EquipmentAvailabilityService>();
+            builder.Services.AddScoped<SimulatedSupplierAdapter>();
+            builder.Services.AddScoped<RentalOfferService>();
             // Recheck Identity security stamps on each authenticated request.
             // This makes disabled/deleted accounts lose existing access promptly.
             builder.Services.Configure<SecurityStampValidatorOptions>(options =>

@@ -249,6 +249,31 @@ namespace GearShare.Admin.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GearShare.Admin.Models.RentalOffer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("InquiryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("InquiryJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OfferJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("RentalOffers");
+                });
+
             modelBuilder.Entity("GearShare.Admin.Models.RentalReturn", b =>
                 {
                     b.Property<Guid>("Id")
