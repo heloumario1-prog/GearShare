@@ -155,6 +155,40 @@ namespace GearShare.Client.Data.Migrations
                     b.ToTable("CatalogSyncReceipts");
                 });
 
+            modelBuilder.Entity("GearShare.Client.Models.Messaging.DeferredBookingStatusChange", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EnvelopeJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("QuarantineReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("QuarantinedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ReceivedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("MessageId");
+
+                    b.HasIndex("BookingId", "Revision")
+                        .IsUnique()
+                        .HasFilter("[QuarantinedAtUtc] IS NULL");
+
+                    b.ToTable("DeferredBookingStatusChanges");
+                });
+
             modelBuilder.Entity("GearShare.Client.Models.Messaging.DeferredEquipmentUpsert", b =>
                 {
                     b.Property<Guid>("MessageId")
@@ -312,10 +346,23 @@ namespace GearShare.Client.Data.Migrations
                     b.Property<long>("Revision")
                         .HasColumnType("bigint");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime?>("StatusChangedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<decimal>("Total")
                         .HasPrecision(18, 2)
@@ -577,6 +624,48 @@ namespace GearShare.Client.Data.Migrations
                     b.ToTable("RentalOfferMissingLines", t =>
                         {
                             t.HasCheckConstraint("CK_RentalOfferMissingLines_Quantity", "[MissingQuantity] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.RentalPaymentAttempt", b =>
+                {
+                    b.Property<Guid>("PaymentAttemptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<Guid>("OutboxMessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("PaymentAttemptId");
+
+                    b.HasIndex("BookingId")
+                        .IsUnique();
+
+                    b.HasIndex("OutboxMessageId")
+                        .IsUnique();
+
+                    b.ToTable("RentalPaymentAttempts", t =>
+                        {
+                            t.HasCheckConstraint("CK_RentalPaymentAttempts_Amount", "[Amount] > 0");
                         });
                 });
 
@@ -994,6 +1083,17 @@ namespace GearShare.Client.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Offer");
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.RentalPaymentAttempt", b =>
+                {
+                    b.HasOne("GearShare.Client.Models.RentalBooking", "Booking")
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Booking");
                 });
 
             modelBuilder.Entity("GearShare.Client.Models.Reservation", b =>

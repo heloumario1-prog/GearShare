@@ -29,7 +29,8 @@ namespace GearShare.Client.Data
         public DbSet<RentalOfferMissingLine> RentalOfferMissingLines { get; set; } = null!;
         public DbSet<RentalBooking> RentalBookings { get; set; } = null!;
         public DbSet<RentalBookingLine> RentalBookingLines { get; set; } = null!;
-
+        public DbSet<RentalPaymentAttempt> RentalPaymentAttempts { get; set; } = null!;
+        public DbSet<DeferredBookingStatusChange> DeferredBookingStatusChanges { get; set; } = null!;
 
 
         protected override void OnModelCreating(ModelBuilder builder)
@@ -442,6 +443,9 @@ namespace GearShare.Client.Data
                     .HasConversion<string>()
                     .HasMaxLength(32);
 
+                entity.Property(x => x.RowVersion)
+                    .IsRowVersion();
+
                 entity.HasMany(x => x.Items)
                     .WithOne(x => x.Booking)
                     .HasForeignKey(x => x.BookingId)
@@ -480,6 +484,75 @@ namespace GearShare.Client.Data
                         "CK_RentalBookingLines_Quantity",
                         "[Quantity] > 0"));
             });
+
+
+            builder.Entity<RentalBooking>(entity =>
+            {
+                entity.Property(x => x.StatusReason)
+                    .HasMaxLength(1000);
+            });
+
+            builder.Entity<RentalPaymentAttempt>(entity =>
+            {
+                entity.HasKey(x => x.PaymentAttemptId);
+
+                entity.Property(x => x.PaymentAttemptId)
+                    .ValueGeneratedNever();
+
+                // One development-only dummy attempt per booking.
+                entity.HasIndex(x => x.BookingId)
+                    .IsUnique();
+
+                entity.HasIndex(x => x.OutboxMessageId)
+                    .IsUnique();
+
+                entity.HasOne(x => x.Booking)
+                    .WithMany()
+                    .HasForeignKey(x => x.BookingId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.Property(x => x.Outcome)
+                    .HasConversion<string>()
+                    .HasMaxLength(20);
+
+                entity.Property(x => x.Amount)
+                    .HasPrecision(18, 2);
+
+                entity.Property(x => x.Currency)
+                    .HasMaxLength(3)
+                    .IsRequired();
+
+                entity.ToTable(table =>
+                    table.HasCheckConstraint(
+                        "CK_RentalPaymentAttempts_Amount",
+                        "[Amount] > 0"));
+            });
+
+
+            builder.Entity<DeferredBookingStatusChange>(entity =>
+            {
+                entity.HasKey(x => x.MessageId);
+
+                entity.Property(x => x.MessageId)
+                    .ValueGeneratedNever();
+
+                entity.Property(x => x.EnvelopeJson)
+                    .IsRequired();
+
+                entity.Property(x => x.QuarantineReason)
+                    .HasMaxLength(1000);
+
+                // Only one active deferred status per booking revision.
+                // Quarantined entries are excluded so a corrected event can still arrive with the same revision.
+                entity.HasIndex(x => new
+                {
+                    x.BookingId,
+                    x.Revision
+                })
+                .IsUnique()
+                .HasFilter("[QuarantinedAtUtc] IS NULL");
+            });
+
 
 
 

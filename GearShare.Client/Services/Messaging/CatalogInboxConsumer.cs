@@ -90,7 +90,19 @@ public sealed class CatalogInboxConsumer(
 
 
 
-                if (delivery.RoutingKey == RoutingKeys.RentalBookingConfirmed ||
+
+                if (delivery.RoutingKey == RoutingKeys.BookingStatusChanged)
+                {
+                    var processor = scope.ServiceProvider
+                        .GetRequiredService<BookingStatusInboxProcessor>();
+
+                    await processor.ProcessAsync(
+                        delivery.RoutingKey,
+                        delivery.Body,
+                        stoppingToken);
+                }
+                else if (
+                    delivery.RoutingKey == RoutingKeys.RentalBookingConfirmed ||
                     delivery.RoutingKey == RoutingKeys.RentalBookingRejected)
                 {
                     var processor = scope.ServiceProvider

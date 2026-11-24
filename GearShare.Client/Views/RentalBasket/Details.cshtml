@@ -1,4 +1,5 @@
-﻿@using GearShare.Client.Models
+﻿@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
+@using GearShare.Client.Models
 @model GearShare.Client.Models.RentalInquiry
 
 @{
@@ -18,6 +19,13 @@
     bool paymentDeadlinePassed =
         booking is not null &&
         booking.PaymentDueAtUtc <= DateTime.UtcNow;
+
+    RentalPaymentAttempt? paymentAttempt =
+        ViewData["PaymentAttempt"] as RentalPaymentAttempt;
+
+    DateTime? paymentMessagePublishedAtUtc =
+        ViewData["PaymentMessagePublishedAtUtc"] as DateTime?;
+
 
 }
 
@@ -450,37 +458,151 @@
                     </strong>
                 </p>
 
+                
                 @if (booking.Status ==
                      GearShare.Contracts.BookingStatus.AwaitingPayment)
                 {
                     @if (paymentDeadlinePassed)
                     {
                         <div class="alert alert-warning">
-                            The payment deadline has passed.
+                            <strong>Payment deadline passed.</strong>
 
                             <p class="mb-0">
-                                Awaiting Admin's final payment or
-                                expiration status. Do not assume the
-                                booking is still payable.
+                                Awaiting Admin's authoritative payment or
+                                expiration decision. The Client will not
+                                accept another simulated payment.
                             </p>
+                        </div>
+                    }
+                    else if (paymentAttempt is not null)
+                    {
+                        <div class="alert alert-info">
+                            <strong>Dummy Payment Result Submitted</strong>
+
+                            <p>
+                                Simulated result:
+                                @paymentAttempt.Outcome
+                            </p>
+
+                            <p>
+                                RabbitMQ publication:
+                                @(paymentMessagePublishedAtUtc.HasValue
+                                    ? "Confirmed by broker"
+                                    : "Queued in SQL Outbox")
+                            </p>
+
+                            <p class="mb-0">
+                                No real money was charged.
+                                Waiting for Admin to confirm the booking status.
+                            </p>
+                        </div>
+                    }
+                    else if (HostEnvironment.EnvironmentName == "Development")
+                    {
+                        <div class="alert alert-secondary">
+                            <strong>Development-only payment simulator</strong>
+
+                            <p class="mb-0">
+                                These buttons simulate a gateway result.
+                                They do not process real payments.
+                                Only Admin can mark a booking Paid or Cancelled.
+                            </p>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <form asp-controller="DummyPayments"
+                                  asp-action="Submit"
+                                  method="post">
+
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       name="bookingId"
+                                       value="@booking.BookingId" />
+
+                                <input type="hidden"
+                                       name="outcome"
+                                       value="Succeeded" />
+
+                                <button type="submit"
+                                        class="btn btn-success">
+                                    Simulate Successful Payment
+                                </button>
+                            </form>
+
+                            <form asp-controller="DummyPayments"
+                                  asp-action="Submit"
+                                  method="post">
+
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       name="bookingId"
+                                       value="@booking.BookingId" />
+
+                                <input type="hidden"
+                                       name="outcome"
+                                       value="Failed" />
+
+                                <button type="submit"
+                                        class="btn btn-outline-danger">
+                                    Simulate Failed Payment
+                                </button>
+                            </form>
                         </div>
                     }
                     else
                     {
                         <div class="alert alert-info">
-                            Payment is due before the deadline above.
-
-                            <p class="mb-0">
-                                Payment submission will be enabled
-                                in the next development phase.
-                            </p>
+                            Payment integration is not yet available.
                         </div>
                     }
                 }
-                else
+                else if (booking.Status ==
+                         GearShare.Contracts.BookingStatus.Paid)
                 {
-                    <div class="alert alert-secondary">
-                        Current booking status: @booking.Status
+                    <div class="alert alert-success">
+                        <strong>Payment Confirmed by Admin</strong>
+
+                        <p class="mb-0">
+                            Your booking has been marked Paid.
+                        </p>
+                    </div>
+                }
+                else if (booking.Status ==
+                         GearShare.Contracts.BookingStatus.Cancelled)
+                {
+                    <div class="alert alert-danger">
+                        <strong>Booking Cancelled</strong>
+
+                        <p class="mb-0">
+                            @booking.StatusReason
+                        </p>
+                    </div>
+                }
+                else if (booking.Status ==
+                         GearShare.Contracts.BookingStatus.Expired)
+                {
+                    <div class="alert alert-warning">
+                        <strong>Booking Expired</strong>
+
+                        <p class="mb-0">
+                            @booking.StatusReason
+                        </p>
+                    </div>
+                }
+
+                @if (TempData["PaymentNotice"] is string paymentNotice)
+                {
+                    <div class="alert alert-info">
+                        @paymentNotice
+                    </div>
+                }
+
+                @if (TempData["PaymentError"] is string paymentError)
+                {
+                    <div class="alert alert-danger">
+                        @paymentError
                     </div>
                 }
 
