@@ -16,7 +16,8 @@ public sealed record RentalBookingConfirmed(
     string Currency,
     DateTimeOffset PaymentDueAtUtc,
     long Revision,
-    IReadOnlyList<ConfirmedBookingItem> ConfirmedItems);
+    IReadOnlyList<ConfirmedBookingItem> ConfirmedItems,
+    DateTimeOffset? ScheduledPickupAtUtc = null);
 
 public sealed record RentalBookingRejected(
     Guid InquiryId,
