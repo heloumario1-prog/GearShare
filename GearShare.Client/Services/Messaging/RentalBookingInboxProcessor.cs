@@ -73,15 +73,15 @@ public sealed class RentalBookingInboxProcessor(
         await using var transaction =
             await db.Database.BeginTransactionAsync(ct);
 
-        if (envelope.Payload is RentalBookingConfirmed confirmed)
+        if (envelope.Payload is RentalBookingConfirmed confirmedBooking)
         {
-            if (confirmed.BookingId == Guid.Empty)
+            if (confirmedBooking.BookingId == Guid.Empty)
                 throw new JsonException("Invalid confirmed booking ID.");
 
             // Same transaction-scoped lock as BookingStatusInboxProcessor.
             // Status can either commit its deferral first, or observe our
             // committed booking; it cannot fall between those two states.
-            await BookingInboxLock.AcquireAsync(db, confirmed.BookingId, ct);
+            await BookingInboxLock.AcquireAsync(db, confirmedBooking.BookingId, ct);
         }
 
         if (await db.InboxMessages.AnyAsync(
