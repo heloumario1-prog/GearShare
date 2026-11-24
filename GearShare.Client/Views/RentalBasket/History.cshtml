@@ -39,7 +39,7 @@
                     {
                         <tr>
                             <td>
-                                @inquiry.SubmittedAtUtc.ToString("yyyy-MM-dd")
+                                @RentalPickupTime.FormatLebanon(inquiry.SubmittedAtUtc)
                             </td>
                             <td>
                                 @inquiry.StartDate.ToString("yyyy-MM-dd")

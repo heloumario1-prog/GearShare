@@ -28,7 +28,13 @@ namespace GearShare.Client
 
             builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
                 .AddEntityFrameworkStores<ApplicationDbContext>();
+
             builder.Services.AddControllersWithViews();
+
+            builder.Services.Configure<CancellationPolicyOptions>(
+            builder.Configuration.GetSection("CancellationPolicy"));
+
+            builder.Services.AddScoped<RentalCancellationPolicy>();
 
             builder.Services.AddScoped<
                 IEquipmentCatalogService,

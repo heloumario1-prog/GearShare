@@ -25,6 +25,7 @@ public sealed class RentalBooking
     public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 
     public string? StatusReason { get; set; }
+    public DateTime? ScheduledPickupAtUtc { get; set; }
 
     public DateTime? StatusChangedAtUtc { get; set; }
 

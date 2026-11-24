@@ -5,6 +5,7 @@ using GearShare.Client.Models;
 using GearShare.Client.Models.Messaging;
 using GearShare.Contracts;
 using Microsoft.EntityFrameworkCore;
+using GearShare.Client.Services;
 
 namespace GearShare.Client.Services.Messaging;
 public sealed class RentalBookingInboxProcessor(
@@ -145,8 +146,8 @@ public sealed class RentalBookingInboxProcessor(
                 existing.OfferId != value.OfferId ||
                 existing.Total != value.Total ||
                 existing.Currency != value.Currency ||
-                existing.PaymentDueAtUtc !=
-                    value.PaymentDueAtUtc.UtcDateTime)
+                existing.PaymentDueAtUtc != value.PaymentDueAtUtc.UtcDateTime ||
+                existing.ScheduledPickupAtUtc != value.ScheduledPickupAtUtc?.UtcDateTime)
             {
                 throw new JsonException(
                     "Conflicting booking confirmation.");
@@ -181,6 +182,7 @@ public sealed class RentalBookingInboxProcessor(
             Revision = value.Revision,
             ConfirmedAtUtc = envelope.OccurredAtUtc.UtcDateTime,
             PaymentDueAtUtc = value.PaymentDueAtUtc.UtcDateTime,
+            ScheduledPickupAtUtc = value.ScheduledPickupAtUtc?.UtcDateTime,
 
             Items = value.ConfirmedItems
                 .Select(x =>
@@ -310,10 +312,25 @@ public sealed class RentalBookingInboxProcessor(
             value.PaymentDueAtUtc.Offset != TimeSpan.Zero ||
             value.PaymentDueAtUtc <= eventTime ||
             value.ConfirmedItems.Count == 0 ||
-            value.ConfirmedItems.Count != offer.OfferedItems.Count)
+            value.ConfirmedItems.Count != offer.OfferedItems.Count
+            )
         {
             throw new JsonException(
                 "Invalid booking identity, total, revision, or deadline.");
+        }
+
+        if (value.ScheduledPickupAtUtc is DateTimeOffset pickup)
+        {
+            if (pickup.Offset != TimeSpan.Zero ||
+                pickup <= eventTime ||
+                DateOnly.FromDateTime(
+                    RentalPickupTime.ToLebanon(pickup.UtcDateTime))
+                    != offer.StartDate)
+            {
+                throw new JsonException(
+                    "Scheduled pickup must be a future UTC timestamp " +
+                    "on the confirmed rental start date in Lebanon.");
+            }
         }
 
         int rentalDays = offer.EndDate.DayNumber -
