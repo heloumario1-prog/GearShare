@@ -220,6 +220,40 @@ namespace GearShare.Client.Data.Migrations
                     b.ToTable("DeferredEquipmentUpserts");
                 });
 
+            modelBuilder.Entity("GearShare.Client.Models.Messaging.DeferredRentalStatusChange", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EnvelopeJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("QuarantineReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("QuarantinedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ReceivedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("MessageId");
+
+                    b.HasIndex("BookingId", "Revision")
+                        .IsUnique()
+                        .HasFilter("[QuarantinedAtUtc] IS NULL");
+
+                    b.ToTable("DeferredRentalStatusChanges");
+                });
+
             modelBuilder.Entity("GearShare.Client.Models.Messaging.InboxMessage", b =>
                 {
                     b.Property<Guid>("MessageId")
@@ -417,6 +451,96 @@ namespace GearShare.Client.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_RentalBookingLines_Quantity", "[Quantity] > 0");
                         });
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.RentalCancellationRequest", b =>
+                {
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("OutboxMessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("RejectedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("RequestedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("BookingId");
+
+                    b.HasIndex("OutboxMessageId")
+                        .IsUnique();
+
+                    b.ToTable("RentalCancellationRequests");
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.RentalFulfillment", b =>
+                {
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ChangedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("BookingId");
+
+                    b.ToTable("RentalFulfillments", t =>
+                        {
+                            t.HasCheckConstraint("CK_RentalFulfillments_Revision", "[Revision] >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.RentalFulfillmentHistoryEntry", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("RecordedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("MessageId");
+
+                    b.HasIndex("BookingId", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("RentalFulfillmentHistory");
                 });
 
             modelBuilder.Entity("GearShare.Client.Models.RentalInquiry", b =>
@@ -1030,6 +1154,39 @@ namespace GearShare.Client.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Booking");
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.RentalCancellationRequest", b =>
+                {
+                    b.HasOne("GearShare.Client.Models.RentalBooking", "Booking")
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Booking");
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.RentalFulfillment", b =>
+                {
+                    b.HasOne("GearShare.Client.Models.RentalBooking", "Booking")
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Booking");
+                });
+
+            modelBuilder.Entity("GearShare.Client.Models.RentalFulfillmentHistoryEntry", b =>
+                {
+                    b.HasOne("GearShare.Client.Models.RentalFulfillment", "Fulfillment")
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Fulfillment");
                 });
 
             modelBuilder.Entity("GearShare.Client.Models.RentalInquiry", b =>

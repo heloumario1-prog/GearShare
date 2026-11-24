@@ -10,6 +10,7 @@ namespace GearShare.Client.Services.Messaging;
 
 public sealed class BookingStatusInboxProcessor(
     ApplicationDbContext db,
+    RentalStatusInboxProcessor rentalStatusProcessor,
     ILogger<BookingStatusInboxProcessor> logger)
 {
     public async Task ProcessAsync(
@@ -55,6 +56,15 @@ public sealed class BookingStatusInboxProcessor(
         else
         {
             ApplyStatus(booking, envelope);
+
+            // Payment approval or a terminal decision may unlock
+            // deferred rental events or establish they are invalid.
+            if (booking.Status != BookingStatus.AwaitingPayment)
+            {
+                await rentalStatusProcessor.ReplayDeferredAsync(
+                    booking,
+                    ct);
+            }
         }
 
         db.InboxMessages.Add(new InboxMessage

@@ -25,6 +25,20 @@
 
     DateTime? paymentMessagePublishedAtUtc =
         ViewData["PaymentMessagePublishedAtUtc"] as DateTime?;
+        
+    RentalCancellationRequest? cancellationRequest =
+    ViewData["CancellationRequest"] as RentalCancellationRequest;
+
+    DateTime? cancellationPublishedAtUtc =
+    ViewData["CancellationPublishedAtUtc"] as DateTime?;
+
+    RentalFulfillment? rentalFulfillment =
+        ViewData["RentalFulfillment"] as RentalFulfillment;
+
+    List<RentalFulfillmentHistoryEntry> rentalHistory =
+        ViewData["RentalFulfillmentHistory"]
+            as List<RentalFulfillmentHistoryEntry>
+        ?? new();
 
 
 }
@@ -605,6 +619,196 @@
                         @paymentError
                     </div>
                 }
+                
+@if (booking.Status is
+    GearShare.Contracts.BookingStatus.AwaitingPayment or
+    GearShare.Contracts.BookingStatus.Paid)
+{
+    <hr class="my-4" />
+
+    <h4>Booking Cancellation</h4>
+
+    @if (cancellationRequest is null)
+    {
+        <p class="text-muted">
+            Need to cancel your booking?
+            Submit a request for Admin to review.
+            Your booking remains active until Admin approves it.
+        </p>
+
+        <form asp-controller="RentalCancellations"
+              asp-action="RequestCancellation"
+              method="post">
+
+            @Html.AntiForgeryToken()
+
+            <input type="hidden"
+                   name="bookingId"
+                   value="@booking.BookingId" />
+
+            <div class="mb-3">
+                <label for="cancellationReason"
+                       class="form-label">
+                    Reason for cancellation (optional)
+                </label>
+
+                <textarea id="cancellationReason"
+                          name="reason"
+                          maxlength="500"
+                          rows="3"
+                          class="form-control"
+                          placeholder="Tell us why you want to cancel"></textarea>
+            </div>
+
+            <button type="submit"
+                    class="btn btn-outline-danger">
+                Request Cancellation
+            </button>
+        </form>
+    }
+    else if (cancellationRequest.RejectedAtUtc.HasValue)
+    {
+        <div class="alert alert-danger">
+            <h5>Cancellation Request Rejected</h5>
+
+            <p class="mb-1">
+                @cancellationRequest.RejectionReason
+            </p>
+
+            <small>
+                Your booking remains
+                @booking.Status.
+            </small>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            <h5>Cancellation Pending</h5>
+
+            <p>
+                Your request has been submitted
+                and is awaiting Admin's decision.
+            </p>
+
+            <p class="mb-0">
+                <strong>RabbitMQ:</strong>
+                @(cancellationPublishedAtUtc.HasValue
+                    ? "Confirmed by broker"
+                    : "Queued in SQL Outbox")
+            </p>
+        </div>
+    }
+}
+
+@if (TempData["CancellationNotice"] is string cancellationNotice)
+{
+    <div class="alert alert-info">
+        @cancellationNotice
+    </div>
+}
+
+@if (TempData["CancellationError"] is string cancellationError)
+{
+    <div class="alert alert-danger">
+        @cancellationError
+    </div>
+}
+
+@if (booking.Status == GearShare.Contracts.BookingStatus.Paid ||
+     rentalFulfillment is not null)
+{
+    <hr class="my-4" />
+
+    <h4>Equipment Rental Tracking</h4>
+
+    <p class="text-muted">
+        Pickup and return updates are confirmed by Admin.
+    </p>
+
+    <div class="card bg-light mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between
+                        align-items-center flex-wrap gap-2">
+
+                <div>
+                    <div class="small text-muted">
+                        Current rental status
+                    </div>
+
+                    <h5 class="mb-0">
+                        @((rentalFulfillment?.Status
+                           ?? GearShare.Contracts.RentalStatus.NotPickedUp)
+                           .ToString())
+                    </h5>
+                </div>
+
+                <span class="badge bg-primary">
+                    Rental revision:
+                    @(rentalFulfillment?.Revision ?? 0)
+                </span>
+            </div>
+
+            @if (rentalFulfillment?.ChangedAtUtc is DateTime changed)
+            {
+                <div class="small text-muted mt-3">
+                    Last updated:
+                    @changed.ToString("yyyy-MM-dd HH:mm:ss")
+                    UTC
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (rentalHistory.Count > 0)
+    {
+        <h5>Rental Status History</h5>
+
+        <div class="table-responsive">
+            <table class="table table-sm table-striped">
+                <thead>
+                    <tr>
+                        <th>Revision</th>
+                        <th>Status</th>
+                        <th>Changed at (UTC)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in rentalHistory)
+                    {
+                        <tr>
+                            <td>@item.Revision</td>
+                            <td>@item.Status</td>
+                            <td>
+                                @item.ChangedAtUtc.ToString(
+                                    "yyyy-MM-dd HH:mm:ss")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            No pickup updates have been received yet.
+        </div>
+    }
+
+    @if (rentalFulfillment?.Status ==
+         GearShare.Contracts.RentalStatus.Returned)
+    {
+        <div class="alert alert-success">
+            <strong>Rental Completed</strong>
+
+            <p class="mb-0">
+                Admin has confirmed that the equipment
+                has been fully returned.
+            </p>
+        </div>
+    }
+}
 
                 <p class="small text-muted mb-0">
                     Admin remains authoritative for payment

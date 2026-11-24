@@ -500,6 +500,49 @@ public sealed class RentalBasketController(
 
         if (booking is not null)
         {
+            ViewData["RentalFulfillment"] =
+                await db.RentalFulfillments
+                    .AsNoTracking()
+                    .SingleOrDefaultAsync(
+                        x => x.BookingId == booking.BookingId,
+                        cancellationToken);
+
+            ViewData["RentalFulfillmentHistory"] =
+                await db.RentalFulfillmentHistory
+                    .AsNoTracking()
+                    .Where(x => x.BookingId == booking.BookingId)
+                    .OrderBy(x => x.Revision)
+                    .ToListAsync(cancellationToken);
+        }
+
+        if (booking is not null)
+        {
+            var cancellationRequest =
+                await db.RentalCancellationRequests
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(
+                        x => x.BookingId == booking.BookingId,
+                        cancellationToken);
+
+            ViewData["CancellationRequest"] =
+                cancellationRequest;
+
+            if (cancellationRequest is not null)
+            {
+                ViewData["CancellationPublishedAtUtc"] =
+                    await db.OutboxMessages
+                        .AsNoTracking()
+                        .Where(x =>
+                            x.MessageId ==
+                            cancellationRequest.OutboxMessageId)
+                        .Select(x => x.PublishedAtUtc)
+                        .FirstOrDefaultAsync(cancellationToken);
+            }
+        }
+
+
+        if (booking is not null)
+        {
             var paymentAttempt = await db.RentalPaymentAttempts
                 .AsNoTracking()
                 .FirstOrDefaultAsync(

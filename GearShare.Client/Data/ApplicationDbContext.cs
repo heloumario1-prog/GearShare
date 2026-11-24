@@ -31,8 +31,10 @@ namespace GearShare.Client.Data
         public DbSet<RentalBookingLine> RentalBookingLines { get; set; } = null!;
         public DbSet<RentalPaymentAttempt> RentalPaymentAttempts { get; set; } = null!;
         public DbSet<DeferredBookingStatusChange> DeferredBookingStatusChanges { get; set; } = null!;
-
-
+        public DbSet<RentalCancellationRequest> RentalCancellationRequests { get; set; } = null!;
+        public DbSet<RentalFulfillment> RentalFulfillments { get; set; } = null!;
+        public DbSet<RentalFulfillmentHistoryEntry> RentalFulfillmentHistory { get; set; } = null!;
+        public DbSet<DeferredRentalStatusChange> DeferredRentalStatusChanges { get; set; } = null!;
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -544,6 +546,98 @@ namespace GearShare.Client.Data
 
                 // Only one active deferred status per booking revision.
                 // Quarantined entries are excluded so a corrected event can still arrive with the same revision.
+                entity.HasIndex(x => new
+                {
+                    x.BookingId,
+                    x.Revision
+                })
+                .IsUnique()
+                .HasFilter("[QuarantinedAtUtc] IS NULL");
+            });
+
+            builder.Entity<RentalCancellationRequest>(entity =>
+            {
+                entity.HasKey(x => x.BookingId);
+
+                entity.HasOne(x => x.Booking)
+                    .WithMany()
+                    .HasForeignKey(x => x.BookingId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(x => x.OutboxMessageId)
+                    .IsUnique();
+
+                entity.Property(x => x.Reason)
+                    .HasMaxLength(500);
+
+                entity.Property(x => x.RejectionReason)
+                    .HasMaxLength(1000);
+            });
+
+
+            builder.Entity<RentalFulfillment>(entity =>
+            {
+                entity.HasKey(x => x.BookingId);
+
+                entity.Property(x => x.BookingId)
+                    .ValueGeneratedNever();
+
+                entity.HasOne(x => x.Booking)
+                    .WithMany()
+                    .HasForeignKey(x => x.BookingId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.Property(x => x.Status)
+                    .HasConversion<string>()
+                    .HasMaxLength(32)
+                    .IsRequired();
+
+                entity.Property(x => x.RowVersion)
+                    .IsRowVersion();
+
+                entity.ToTable(table =>
+                    table.HasCheckConstraint(
+                        "CK_RentalFulfillments_Revision",
+                        "[Revision] >= 1"));
+            });
+
+            builder.Entity<RentalFulfillmentHistoryEntry>(entity =>
+            {
+                entity.HasKey(x => x.MessageId);
+
+                entity.Property(x => x.MessageId)
+                    .ValueGeneratedNever();
+
+                entity.HasOne(x => x.Fulfillment)
+                    .WithMany()
+                    .HasForeignKey(x => x.BookingId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.Property(x => x.Status)
+                    .HasConversion<string>()
+                    .HasMaxLength(32)
+                    .IsRequired();
+
+                entity.HasIndex(x => new
+                {
+                    x.BookingId,
+                    x.Revision
+                }).IsUnique();
+            });
+            builder.Entity<DeferredRentalStatusChange>(entity =>
+            {
+                entity.HasKey(x => x.MessageId);
+
+                entity.Property(x => x.MessageId)
+                    .ValueGeneratedNever();
+
+                entity.Property(x => x.EnvelopeJson)
+                    .IsRequired();
+
+                entity.Property(x => x.QuarantineReason)
+                    .HasMaxLength(1000);
+
+                // Prevent conflicting active events at the same revision.
                 entity.HasIndex(x => new
                 {
                     x.BookingId,

@@ -90,8 +90,19 @@ public sealed class CatalogInboxConsumer(
 
 
 
+                if (delivery.RoutingKey ==
+                    RoutingKeys.RentalCancellationRejected)
+                {
+                    var processor = scope.ServiceProvider
+                        .GetRequiredService<RentalCancellationInboxProcessor>();
 
-                if (delivery.RoutingKey == RoutingKeys.BookingStatusChanged)
+                    await processor.ProcessAsync(
+                        delivery.RoutingKey,
+                        delivery.Body,
+                        stoppingToken);
+                }
+                else if (delivery.RoutingKey ==
+                         RoutingKeys.BookingStatusChanged)
                 {
                     var processor = scope.ServiceProvider
                         .GetRequiredService<BookingStatusInboxProcessor>();
@@ -125,6 +136,19 @@ public sealed class CatalogInboxConsumer(
                         delivery.Body,
                         stoppingToken);
                 }
+
+                else if (delivery.RoutingKey ==
+                         RoutingKeys.RentalStatusChanged)
+                {
+                    var processor = scope.ServiceProvider
+                        .GetRequiredService<RentalStatusInboxProcessor>();
+
+                    await processor.ProcessAsync(
+                        delivery.RoutingKey,
+                        delivery.Body,
+                        stoppingToken);
+                }
+
                 else
                 {
                     var processor = scope.ServiceProvider
