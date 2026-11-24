@@ -1,118 +1,93 @@
-﻿@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
+@inject GearShare.Client.Services.RentalCancellationPolicy CancellationPolicy
 @using GearShare.Client.Models
+@using GearShare.Client.Services
+@using GearShare.Contracts
 @model GearShare.Client.Models.RentalInquiry
 
 @{
     ViewData["Title"] = "Rental Inquiry Details";
+
     DateTime? publishedAtUtc =
         ViewData["PublishedAtUtc"] as DateTime?;
 
     RentalOffer? offer = ViewData["Offer"] as RentalOffer;
-
-    bool offerExpired =
-        offer is not null &&
-        offer.ExpiresAtUtc <= DateTime.UtcNow;
-
-    RentalBooking? booking =
-        ViewData["Booking"] as RentalBooking;
-
-    bool paymentDeadlinePassed =
-        booking is not null &&
-        booking.PaymentDueAtUtc <= DateTime.UtcNow;
+    RentalBooking? booking = ViewData["Booking"] as RentalBooking;
 
     RentalPaymentAttempt? paymentAttempt =
         ViewData["PaymentAttempt"] as RentalPaymentAttempt;
 
     DateTime? paymentMessagePublishedAtUtc =
         ViewData["PaymentMessagePublishedAtUtc"] as DateTime?;
-        
+
     RentalCancellationRequest? cancellationRequest =
-    ViewData["CancellationRequest"] as RentalCancellationRequest;
+        ViewData["CancellationRequest"] as RentalCancellationRequest;
 
     DateTime? cancellationPublishedAtUtc =
-    ViewData["CancellationPublishedAtUtc"] as DateTime?;
+        ViewData["CancellationPublishedAtUtc"] as DateTime?;
 
     RentalFulfillment? rentalFulfillment =
         ViewData["RentalFulfillment"] as RentalFulfillment;
 
     List<RentalFulfillmentHistoryEntry> rentalHistory =
-        ViewData["RentalFulfillmentHistory"]
-            as List<RentalFulfillmentHistoryEntry>
+        ViewData["RentalFulfillmentHistory"] as List<RentalFulfillmentHistoryEntry>
         ?? new();
 
+    DateTime nowUtc = DateTime.UtcNow;
+    bool offerExpired = offer is not null && offer.ExpiresAtUtc <= nowUtc;
+    bool paymentDeadlinePassed = booking is not null &&
+                                 booking.PaymentDueAtUtc <= nowUtc;
 
+    var cancellationEligibility = booking is null
+        ? null
+        : CancellationPolicy.Evaluate(booking, rentalFulfillment, nowUtc);
 }
 
 <div class="container py-4">
-    <a asp-action="History"
+    <a asp-controller="RentalBasket"
+       asp-action="History"
        class="btn btn-outline-secondary mb-4">
         Back to My Inquiries
     </a>
 
-    @if (TempData["InquiryNotice"] is string notice)
+    @if (TempData["InquiryNotice"] is string inquiryNotice)
     {
-        <div class="alert alert-success">@notice</div>
+        <div class="alert alert-success">@inquiryNotice</div>
     }
 
     <h1>Rental Inquiry</h1>
-
-    <p class="text-muted">
-        Reference: @Model.InquiryId
-    </p>
+    <p class="text-muted">Reference: @Model.InquiryId</p>
 
     <div class="card mb-4">
         <div class="card-body">
             <h5>Request Status</h5>
-
-            <p>
-                <strong>Inquiry:</strong>
-                @Model.Status
-            </p>
-
+            <p><strong>Inquiry:</strong> @Model.Status</p>
             <p>
                 <strong>RabbitMQ Publishing:</strong>
-
                 @if (publishedAtUtc.HasValue)
                 {
-                    <span class="text-success">
-                        Confirmed by broker
-                    </span>
+                    <span class="text-success">Confirmed by broker</span>
                 }
                 else
                 {
-                    <span class="text-warning">
-                        Pending Outbox publication
-                    </span>
+                    <span class="text-warning">Pending Outbox publication</span>
                 }
             </p>
-
-            <p>
-                <strong>Customer:</strong>
-                @Model.CustomerName
-            </p>
-
-            <p>
-                <strong>Email:</strong>
-                @Model.CustomerEmail
-            </p>
-
+            <p><strong>Customer:</strong> @Model.CustomerName</p>
+            <p><strong>Email:</strong> @Model.CustomerEmail</p>
             <p>
                 <strong>Rental Period:</strong>
                 @Model.StartDate.ToString("yyyy-MM-dd")
-                to
-                @Model.EndDate.ToString("yyyy-MM-dd")
+                to @Model.EndDate.ToString("yyyy-MM-dd")
             </p>
-
-            <p>
+            <p class="mb-0">
                 <strong>Duration:</strong>
-                @(Model.EndDate.DayNumber - Model.StartDate.DayNumber)
-                days
+                @(Model.EndDate.DayNumber - Model.StartDate.DayNumber) days
             </p>
         </div>
     </div>
 
     <h4>Requested Equipment</h4>
-
     <div class="table-responsive">
         <table class="table">
             <thead>
@@ -129,106 +104,74 @@
                     <tr>
                         <td>
                             @item.EquipmentName
-                            <div class="small text-muted">
-                                @item.EquipmentSku
-                            </div>
+                            <div class="small text-muted">@item.EquipmentSku</div>
                         </td>
                         <td>@item.Quantity</td>
-                        <td>
-                            @item.EstimatedDailyRate.ToString("0.00")
-                            @Model.Currency
-                        </td>
-                        <td>
-                            @item.EstimatedLineTotal.ToString("0.00")
-                            @Model.Currency
-                        </td>
+                        <td>@item.EstimatedDailyRate.ToString("0.00") @Model.Currency</td>
+                        <td>@item.EstimatedLineTotal.ToString("0.00") @Model.Currency</td>
                     </tr>
                 }
             </tbody>
         </table>
     </div>
-
     <div class="text-end">
-        <h4>
-            Estimated Total:
-            @Model.EstimatedTotal.ToString("0.00")
-            @Model.Currency
-        </h4>
-
+        <h4>Estimated Total: @Model.EstimatedTotal.ToString("0.00") @Model.Currency</h4>
         <p class="text-muted">
-            Final price and quantities will be confirmed
-            by Admin through a rental offer.
-            No booking or payment has occurred yet.
+            This is the original estimate. Admin's offer determines the final
+            quantities and price.
         </p>
     </div>
 
     <hr class="my-5" />
-
     <h3>Admin's Rental Decision</h3>
 
     @if (Model.Status == "Rejected")
     {
         <div class="alert alert-danger">
             <h5>Inquiry Rejected</h5>
-
-            <p class="mb-0">
-                @(Model.RejectionReason ??
-                  "No equipment could be offered.")
-            </p>
+            <p class="mb-0">@(Model.RejectionReason ?? "No equipment could be offered.")</p>
         </div>
-
-        <a asp-action="Index"
-           class="btn btn-outline-primary">
-            Create Another Inquiry
-        </a>
+        <a asp-controller="RentalBasket" asp-action="Index"
+           class="btn btn-outline-primary">Create Another Inquiry</a>
     }
     else if (offer is null)
     {
         <div class="alert alert-info">
-            No offer has been received yet.
-            Your inquiry is awaiting Admin's response.
+            No offer has been received yet. Your inquiry is awaiting Admin's response.
         </div>
     }
     else
     {
         <div class="card shadow-sm mb-4">
             <div class="card-body">
-                <div class="d-flex justify-content-between
-                    align-items-center flex-wrap gap-2 mb-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                     <h4 class="mb-0">Rental Offer</h4>
 
-                    @if (offerExpired)
+                    @if (Model.Status == "OfferAcceptancePending")
                     {
-                        <span class="badge bg-danger">
-                            Expired
-                        </span>
+                        <span class="badge bg-info text-dark">Acceptance Queued</span>
                     }
-                    else if (Model.Status == "OfferAcceptancePending")
+                    else if (Model.Status == "OfferReady" && offerExpired)
                     {
-                        <span class="badge bg-info text-dark">
-                            Acceptance Queued
-                        </span>
+                        <span class="badge bg-danger">Expired</span>
+                    }
+                    else if (Model.Status == "OfferReady")
+                    {
+                        <span class="badge bg-success">Ready to Accept</span>
                     }
                     else
                     {
-                        <span class="badge bg-success">
-                            Ready to Accept
-                        </span>
+                        <span class="badge bg-secondary">@Model.Status</span>
                     }
                 </div>
 
+                <p><strong>Offer ID:</strong> @offer.OfferId</p>
                 <p>
-                    <strong>Offer ID:</strong>
-                    @offer.OfferId
-                </p>
-
-                <p>
-                    <strong>Expires at (UTC):</strong>
-                    @offer.ExpiresAtUtc.ToString("yyyy-MM-dd HH:mm:ss")
+                    <strong>Expires at:</strong>
+                    @RentalPickupTime.FormatLebanon(offer.ExpiresAtUtc)
                 </p>
 
                 <h5 class="mt-4">Available Equipment</h5>
-
                 <div class="table-responsive">
                     <table class="table">
                         <thead>
@@ -242,28 +185,15 @@
                         <tbody>
                             @foreach (var item in offer.OfferedItems)
                             {
-                                var name = Model.Items
-                                    .FirstOrDefault(x =>
-                                        x.EquipmentId == item.EquipmentId)?
-                                    .EquipmentName ?? "Equipment";
+                                var name = Model.Items.FirstOrDefault(
+                                    x => x.EquipmentId == item.EquipmentId)?.EquipmentName
+                                    ?? "Equipment";
 
                                 <tr>
                                     <td>@name</td>
-
-                                    <td>
-                                        @item.OfferedQuantity /
-                                        @item.RequestedQuantity
-                                    </td>
-
-                                    <td>
-                                        @item.DailyRate.ToString("0.00")
-                                        @offer.Currency
-                                    </td>
-
-                                    <td>
-                                        @item.LineTotal.ToString("0.00")
-                                        @offer.Currency
-                                    </td>
+                                    <td>@item.OfferedQuantity / @item.RequestedQuantity</td>
+                                    <td>@item.DailyRate.ToString("0.00") @offer.Currency</td>
+                                    <td>@item.LineTotal.ToString("0.00") @offer.Currency</td>
                                 </tr>
                             }
                         </tbody>
@@ -274,19 +204,16 @@
                 {
                     <div class="alert alert-warning mt-3">
                         <h5>Unavailable Quantities</h5>
-
                         <ul class="mb-0">
                             @foreach (var missing in offer.MissingItems)
                             {
-                                var name = Model.Items
-                                    .FirstOrDefault(x =>
-                                        x.EquipmentId == missing.EquipmentId)?
-                                    .EquipmentName ?? "Equipment";
+                                var name = Model.Items.FirstOrDefault(
+                                    x => x.EquipmentId == missing.EquipmentId)?.EquipmentName
+                                    ?? "Equipment";
 
                                 <li>
                                     <strong>@name:</strong>
-                                    @missing.MissingQuantity unavailable.
-                                    @missing.Reason
+                                    @missing.MissingQuantity unavailable. @missing.Reason
                                 </li>
                             }
                         </ul>
@@ -294,39 +221,22 @@
                 }
 
                 <hr />
-
-                <div class="d-flex justify-content-between">
+                <div class="d-flex justify-content-between align-items-center">
                     <strong>Final Offered Total</strong>
-
-                    <h3 class="text-primary">
-                        @offer.Total.ToString("0.00")
-                        @offer.Currency
-                    </h3>
+                    <h3 class="text-primary">@offer.Total.ToString("0.00") @offer.Currency</h3>
                 </div>
-
                 <p class="text-muted">
-                    This is Admin's offer for the quantities shown
-                    above. Accepting it does not yet confirm a booking.
+                    Accepting the exact offer does not immediately confirm a booking.
+                    Admin must issue the booking confirmation.
                 </p>
-                
+
                 @if (Model.Status == "OfferReady" && !offerExpired)
                 {
-                    <form asp-controller="RentalOffers"
-                          asp-action="Accept"
-                          method="post">
-
+                    <form asp-controller="RentalOffers" asp-action="Accept" method="post">
                         @Html.AntiForgeryToken()
-
-                        <input type="hidden"
-                               name="inquiryId"
-                               value="@Model.InquiryId" />
-
-                        <input type="hidden"
-                               name="offerId"
-                               value="@offer.OfferId" />
-
-                        <button type="submit"
-                                class="btn btn-success btn-lg">
+                        <input type="hidden" name="inquiryId" value="@Model.InquiryId" />
+                        <input type="hidden" name="offerId" value="@offer.OfferId" />
+                        <button type="submit" class="btn btn-success btn-lg">
                             Accept This Exact Offer
                         </button>
                     </form>
@@ -334,84 +244,55 @@
                 else if (Model.Status == "OfferAcceptancePending")
                 {
                     <div class="alert alert-info">
-                        Your acceptance has been queued.
-                        Awaiting booking confirmation from Admin.
-                    </div>
-                }
-                else if (Model.Status == "BookingConfirmed")
-                {
-                    <div class="alert alert-success">
-                        This offer has already been accepted
-                        and the booking is confirmed.
+                        Your acceptance is queued. Awaiting booking confirmation from Admin.
                     </div>
                 }
                 else if (Model.Status == "BookingRejected")
                 {
                     <div class="alert alert-danger">
-                        Admin could not confirm this booking.
-                        See the booking rejection details below.
+                        Admin could not confirm the accepted offer.
                     </div>
                 }
-                else if (offerExpired && Model.Status == "OfferReady")
+                else if (Model.Status == "OfferReady" && offerExpired)
                 {
                     <div class="alert alert-danger">
-                        This offer has expired and can no longer
-                        be accepted.
+                        This offer has expired and cannot be accepted.
                     </div>
                 }
-
+                else if (booking is not null)
+                {
+                    <div class="alert alert-success">
+                        This offer has been accepted and the booking was confirmed.
+                    </div>
+                }
             </div>
         </div>
     }
 
     @if (TempData["OfferError"] is string offerError)
     {
-        <div class="alert alert-danger mt-3">
-            @offerError
-        </div>
+        <div class="alert alert-danger mt-3">@offerError</div>
     }
-    <hr class="my-5" />
 
+    <hr class="my-5" />
     <h3>Booking Confirmation</h3>
 
     @if (booking is not null)
     {
-        <div class="card border-success shadow-sm mb-4">
-            <div class="card-header bg-success text-white">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-light">
                 Booking Confirmed by Admin
             </div>
-
             <div class="card-body">
-                <div class="alert alert-success">
-                    <strong>Your booking is confirmed!</strong>
-
-                    <p class="mb-0">
-                        Your confirmed equipment is now awaiting payment.
-                    </p>
-                </div>
-
+                <p><strong>Booking Reference:</strong> @booking.BookingId</p>
+                <p><strong>Booking Status:</strong> @booking.Status</p>
+                <p><strong>Booking Revision:</strong> @booking.Revision</p>
                 <p>
-                    <strong>Booking Reference:</strong>
-                    @booking.BookingId
-                </p>
-
-                <p>
-                    <strong>Booking Status:</strong>
-                    @booking.Status
-                </p>
-
-                <p>
-                    <strong>Booking Revision:</strong>
-                    @booking.Revision
-                </p>
-
-                <p>
-                    <strong>Confirmed at (UTC):</strong>
-                    @booking.ConfirmedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")
+                    <strong>Confirmed at:</strong>
+                    @RentalPickupTime.FormatLebanon(booking.ConfirmedAtUtc)
                 </p>
 
                 <h5 class="mt-4">Confirmed Equipment</h5>
-
                 <div class="table-responsive">
                     <table class="table table-striped">
                         <thead>
@@ -422,69 +303,67 @@
                                 <th>Line Total</th>
                             </tr>
                         </thead>
-
                         <tbody>
                             @foreach (var item in booking.Items)
                             {
                                 <tr>
                                     <td>
                                         <strong>@item.EquipmentName</strong>
-                                        <div class="small text-muted">
-                                            @item.EquipmentSku
-                                        </div>
+                                        <div class="small text-muted">@item.EquipmentSku</div>
                                     </td>
-
                                     <td>@item.Quantity</td>
-
-                                    <td>
-                                        @item.DailyRate.ToString("0.00")
-                                        @booking.Currency
-                                    </td>
-
-                                    <td>
-                                        @item.LineTotal.ToString("0.00")
-                                        @booking.Currency
-                                    </td>
+                                    <td>@item.DailyRate.ToString("0.00") @booking.Currency</td>
+                                    <td>@item.LineTotal.ToString("0.00") @booking.Currency</td>
                                 </tr>
                             }
                         </tbody>
                     </table>
                 </div>
 
-                <div class="d-flex justify-content-between
-                    align-items-center mt-3">
+                <div class="d-flex justify-content-between align-items-center mt-3">
                     <h5>Confirmed Total</h5>
-
-                    <h3 class="text-success">
-                        @booking.Total.ToString("0.00")
-                        @booking.Currency
-                    </h3>
+                    <h3 class="text-success">@booking.Total.ToString("0.00") @booking.Currency</h3>
                 </div>
 
                 <hr />
-
                 <h4>Payment Deadline</h4>
-
                 <p class="fs-5">
-                    <strong>
-                        @booking.PaymentDueAtUtc.ToString("yyyy-MM-dd HH:mm:ss")
-                        UTC
-                    </strong>
+                    <strong>@RentalPickupTime.FormatLebanon(booking.PaymentDueAtUtc)</strong>
                 </p>
 
-                
-                @if (booking.Status ==
-                     GearShare.Contracts.BookingStatus.AwaitingPayment)
+                <hr />
+                <h4>Scheduled Equipment Pickup</h4>
+                @if (booking.ScheduledPickupAtUtc is DateTime pickupUtc)
+                {
+                    <p>
+                        <strong>Pickup appointment:</strong>
+                        @RentalPickupTime.FormatLebanon(pickupUtc)
+                    </p>
+                    @if (cancellationEligibility?.DeadlineUtc is DateTime cutoffUtc)
+                    {
+                        <p>
+                            <strong>Cancellation request deadline:</strong>
+                            @RentalPickupTime.FormatLebanon(cutoffUtc)
+                        </p>
+                    }
+                }
+                else
+                {
+                    <div class="alert alert-warning">
+                        Admin has not confirmed a pickup appointment yet.
+                        Please contact Admin for cancellation assistance.
+                    </div>
+                }
+
+                @if (booking.Status == BookingStatus.AwaitingPayment)
                 {
                     @if (paymentDeadlinePassed)
                     {
                         <div class="alert alert-warning">
                             <strong>Payment deadline passed.</strong>
-
                             <p class="mb-0">
-                                Awaiting Admin's authoritative payment or
-                                expiration decision. The Client will not
-                                accept another simulated payment.
+                                Awaiting Admin's authoritative payment or expiration decision.
+                                The Client cannot submit another simulated payment.
                             </p>
                         </div>
                     }
@@ -492,22 +371,15 @@
                     {
                         <div class="alert alert-info">
                             <strong>Dummy Payment Result Submitted</strong>
-
-                            <p>
-                                Simulated result:
-                                @paymentAttempt.Outcome
-                            </p>
-
+                            <p>Simulated result: @paymentAttempt.Outcome</p>
                             <p>
                                 RabbitMQ publication:
                                 @(paymentMessagePublishedAtUtc.HasValue
                                     ? "Confirmed by broker"
                                     : "Queued in SQL Outbox")
                             </p>
-
                             <p class="mb-0">
-                                No real money was charged.
-                                Waiting for Admin to confirm the booking status.
+                                No real money was charged. Waiting for Admin to confirm the status.
                             </p>
                         </div>
                     }
@@ -515,51 +387,25 @@
                     {
                         <div class="alert alert-secondary">
                             <strong>Development-only payment simulator</strong>
-
                             <p class="mb-0">
-                                These buttons simulate a gateway result.
-                                They do not process real payments.
+                                These buttons do not charge real money.
                                 Only Admin can mark a booking Paid or Cancelled.
                             </p>
                         </div>
-
                         <div class="d-flex flex-wrap gap-2">
-                            <form asp-controller="DummyPayments"
-                                  asp-action="Submit"
-                                  method="post">
-
+                            <form asp-controller="DummyPayments" asp-action="Submit" method="post">
                                 @Html.AntiForgeryToken()
-
-                                <input type="hidden"
-                                       name="bookingId"
-                                       value="@booking.BookingId" />
-
-                                <input type="hidden"
-                                       name="outcome"
-                                       value="Succeeded" />
-
-                                <button type="submit"
-                                        class="btn btn-success">
+                                <input type="hidden" name="bookingId" value="@booking.BookingId" />
+                                <input type="hidden" name="outcome" value="Succeeded" />
+                                <button type="submit" class="btn btn-success">
                                     Simulate Successful Payment
                                 </button>
                             </form>
-
-                            <form asp-controller="DummyPayments"
-                                  asp-action="Submit"
-                                  method="post">
-
+                            <form asp-controller="DummyPayments" asp-action="Submit" method="post">
                                 @Html.AntiForgeryToken()
-
-                                <input type="hidden"
-                                       name="bookingId"
-                                       value="@booking.BookingId" />
-
-                                <input type="hidden"
-                                       name="outcome"
-                                       value="Failed" />
-
-                                <button type="submit"
-                                        class="btn btn-outline-danger">
+                                <input type="hidden" name="bookingId" value="@booking.BookingId" />
+                                <input type="hidden" name="outcome" value="Failed" />
+                                <button type="submit" class="btn btn-outline-danger">
                                     Simulate Failed Payment
                                 </button>
                             </form>
@@ -572,247 +418,201 @@
                         </div>
                     }
                 }
-                else if (booking.Status ==
-                         GearShare.Contracts.BookingStatus.Paid)
+                else if (booking.Status == BookingStatus.Paid)
                 {
                     <div class="alert alert-success">
                         <strong>Payment Confirmed by Admin</strong>
-
-                        <p class="mb-0">
-                            Your booking has been marked Paid.
-                        </p>
+                        <p class="mb-0">Your booking has been marked Paid.</p>
                     </div>
                 }
-                else if (booking.Status ==
-                         GearShare.Contracts.BookingStatus.Cancelled)
+                else if (booking.Status == BookingStatus.Cancelled)
                 {
                     <div class="alert alert-danger">
                         <strong>Booking Cancelled</strong>
-
-                        <p class="mb-0">
-                            @booking.StatusReason
-                        </p>
+                        <p class="mb-0">@booking.StatusReason</p>
                     </div>
                 }
-                else if (booking.Status ==
-                         GearShare.Contracts.BookingStatus.Expired)
+                else if (booking.Status == BookingStatus.Expired)
                 {
                     <div class="alert alert-warning">
                         <strong>Booking Expired</strong>
-
-                        <p class="mb-0">
-                            @booking.StatusReason
-                        </p>
+                        <p class="mb-0">@booking.StatusReason</p>
                     </div>
                 }
 
                 @if (TempData["PaymentNotice"] is string paymentNotice)
                 {
-                    <div class="alert alert-info">
-                        @paymentNotice
-                    </div>
+                    <div class="alert alert-info">@paymentNotice</div>
                 }
-
                 @if (TempData["PaymentError"] is string paymentError)
                 {
-                    <div class="alert alert-danger">
-                        @paymentError
-                    </div>
+                    <div class="alert alert-danger">@paymentError</div>
                 }
-                
-@if (booking.Status is
-    GearShare.Contracts.BookingStatus.AwaitingPayment or
-    GearShare.Contracts.BookingStatus.Paid)
-{
-    <hr class="my-4" />
 
-    <h4>Booking Cancellation</h4>
+                <hr class="my-4" />
+                <h4>Booking Cancellation</h4>
 
-    @if (cancellationRequest is null)
-    {
-        <p class="text-muted">
-            Need to cancel your booking?
-            Submit a request for Admin to review.
-            Your booking remains active until Admin approves it.
-        </p>
+                @if (cancellationRequest is not null)
+                {
+                    @if (cancellationRequest.RejectedAtUtc.HasValue)
+                    {
+                        <div class="alert alert-danger">
+                            <h5>Cancellation Request Rejected</h5>
+                            <p>@cancellationRequest.RejectionReason</p>
+                            <p class="mb-0">Current booking status: @booking.Status</p>
+                        </div>
+                    }
+                    else if (booking.Status == BookingStatus.Cancelled)
+                    {
+                        <div class="alert alert-success">
+                            <h5>Cancellation Approved</h5>
+                            <p class="mb-0">Admin has cancelled this booking.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info">
+                            <h5>Cancellation Pending</h5>
+                            <p>
+                                Your request is awaiting Admin's decision.
+                                The booking stays active until Admin approves cancellation.
+                            </p>
+                            <p class="mb-0">
+                                <strong>RabbitMQ:</strong>
+                                @(cancellationPublishedAtUtc.HasValue
+                                    ? "Confirmed by broker"
+                                    : "Queued in SQL Outbox")
+                            </p>
+                        </div>
+                    }
+                }
+                else if (booking.Status is BookingStatus.AwaitingPayment or BookingStatus.Paid)
+                {
+                    @if (cancellationEligibility?.Allowed == true)
+                    {
+                        <p class="text-muted">
+                            Need to cancel? Submit a request before the deadline.
+                            Your booking remains active until Admin approves it.
+                        </p>
+                        <form asp-controller="RentalCancellations"
+                              asp-action="RequestCancellation" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="bookingId" value="@booking.BookingId" />
+                            <div class="mb-3">
+                                <label for="cancellationReason" class="form-label">
+                                    Reason for cancellation (optional)
+                                </label>
+                                <textarea id="cancellationReason"
+                                          name="reason"
+                                          maxlength="500"
+                                          rows="3"
+                                          class="form-control"
+                                          placeholder="Tell us why you want to cancel"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-outline-danger">
+                                Request Cancellation
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning">
+                            @(cancellationEligibility?.Message
+                              ?? "Self-service cancellation is currently unavailable.")
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted">This booking is not eligible for cancellation.</p>
+                }
 
-        <form asp-controller="RentalCancellations"
-              asp-action="RequestCancellation"
-              method="post">
+                @if (TempData["CancellationNotice"] is string cancellationNotice)
+                {
+                    <div class="alert alert-info">@cancellationNotice</div>
+                }
+                @if (TempData["CancellationError"] is string cancellationError)
+                {
+                    <div class="alert alert-danger">@cancellationError</div>
+                }
 
-            @Html.AntiForgeryToken()
+                @if (booking.Status == BookingStatus.Paid || rentalFulfillment is not null)
+                {
+                    <hr class="my-4" />
+                    <h4>Equipment Rental Tracking</h4>
+                    <p class="text-muted">
+                        Pickup and return updates are confirmed by Admin.
+                    </p>
 
-            <input type="hidden"
-                   name="bookingId"
-                   value="@booking.BookingId" />
+                    <div class="card bg-light mb-3">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <div>
+                                    <div class="small text-muted">Current rental status</div>
+                                    <h5 class="mb-0">
+                                        @((rentalFulfillment?.Status ?? RentalStatus.NotPickedUp).ToString())
+                                    </h5>
+                                </div>
+                                <span class="badge bg-primary">
+                                    Rental revision: @(rentalFulfillment?.Revision ?? 0)
+                                </span>
+                            </div>
 
-            <div class="mb-3">
-                <label for="cancellationReason"
-                       class="form-label">
-                    Reason for cancellation (optional)
-                </label>
-
-                <textarea id="cancellationReason"
-                          name="reason"
-                          maxlength="500"
-                          rows="3"
-                          class="form-control"
-                          placeholder="Tell us why you want to cancel"></textarea>
-            </div>
-
-            <button type="submit"
-                    class="btn btn-outline-danger">
-                Request Cancellation
-            </button>
-        </form>
-    }
-    else if (cancellationRequest.RejectedAtUtc.HasValue)
-    {
-        <div class="alert alert-danger">
-            <h5>Cancellation Request Rejected</h5>
-
-            <p class="mb-1">
-                @cancellationRequest.RejectionReason
-            </p>
-
-            <small>
-                Your booking remains
-                @booking.Status.
-            </small>
-        </div>
-    }
-    else
-    {
-        <div class="alert alert-info">
-            <h5>Cancellation Pending</h5>
-
-            <p>
-                Your request has been submitted
-                and is awaiting Admin's decision.
-            </p>
-
-            <p class="mb-0">
-                <strong>RabbitMQ:</strong>
-                @(cancellationPublishedAtUtc.HasValue
-                    ? "Confirmed by broker"
-                    : "Queued in SQL Outbox")
-            </p>
-        </div>
-    }
-}
-
-@if (TempData["CancellationNotice"] is string cancellationNotice)
-{
-    <div class="alert alert-info">
-        @cancellationNotice
-    </div>
-}
-
-@if (TempData["CancellationError"] is string cancellationError)
-{
-    <div class="alert alert-danger">
-        @cancellationError
-    </div>
-}
-
-@if (booking.Status == GearShare.Contracts.BookingStatus.Paid ||
-     rentalFulfillment is not null)
-{
-    <hr class="my-4" />
-
-    <h4>Equipment Rental Tracking</h4>
-
-    <p class="text-muted">
-        Pickup and return updates are confirmed by Admin.
-    </p>
-
-    <div class="card bg-light mb-3">
-        <div class="card-body">
-            <div class="d-flex justify-content-between
-                        align-items-center flex-wrap gap-2">
-
-                <div>
-                    <div class="small text-muted">
-                        Current rental status
+                            @if (rentalFulfillment?.ChangedAtUtc is DateTime changedUtc)
+                            {
+                                <div class="small text-muted mt-3">
+                                    Last updated: @RentalPickupTime.FormatLebanon(changedUtc)
+                                </div>
+                            }
+                        </div>
                     </div>
 
-                    <h5 class="mb-0">
-                        @((rentalFulfillment?.Status
-                           ?? GearShare.Contracts.RentalStatus.NotPickedUp)
-                           .ToString())
-                    </h5>
-                </div>
-
-                <span class="badge bg-primary">
-                    Rental revision:
-                    @(rentalFulfillment?.Revision ?? 0)
-                </span>
-            </div>
-
-            @if (rentalFulfillment?.ChangedAtUtc is DateTime changed)
-            {
-                <div class="small text-muted mt-3">
-                    Last updated:
-                    @changed.ToString("yyyy-MM-dd HH:mm:ss")
-                    UTC
-                </div>
-            }
-        </div>
-    </div>
-
-    @if (rentalHistory.Count > 0)
-    {
-        <h5>Rental Status History</h5>
-
-        <div class="table-responsive">
-            <table class="table table-sm table-striped">
-                <thead>
-                    <tr>
-                        <th>Revision</th>
-                        <th>Status</th>
-                        <th>Changed at (UTC)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in rentalHistory)
+                    @if (rentalHistory.Count > 0)
                     {
-                        <tr>
-                            <td>@item.Revision</td>
-                            <td>@item.Status</td>
-                            <td>
-                                @item.ChangedAtUtc.ToString(
-                                    "yyyy-MM-dd HH:mm:ss")
-                            </td>
-                        </tr>
+                        <h5>Rental Status History</h5>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Revision</th>
+                                        <th>Status</th>
+                                        <th>Changed at (Lebanon time)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var entry in rentalHistory)
+                                    {
+                                        <tr>
+                                            <td>@entry.Revision</td>
+                                            <td>@entry.Status</td>
+                                            <td>@RentalPickupTime.FormatLebanon(entry.ChangedAtUtc)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
                     }
-                </tbody>
-            </table>
-        </div>
-    }
-    else
-    {
-        <div class="alert alert-info">
-            No pickup updates have been received yet.
-        </div>
-    }
+                    else
+                    {
+                        <div class="alert alert-info">
+                            No pickup updates have been received yet.
+                        </div>
+                    }
 
-    @if (rentalFulfillment?.Status ==
-         GearShare.Contracts.RentalStatus.Returned)
-    {
-        <div class="alert alert-success">
-            <strong>Rental Completed</strong>
+                    @if (rentalFulfillment?.Status == RentalStatus.Returned)
+                    {
+                        <div class="alert alert-success">
+                            <strong>Rental Completed</strong>
+                            <p class="mb-0">
+                                Admin has confirmed that the equipment has been fully returned.
+                            </p>
+                        </div>
+                    }
+                }
 
-            <p class="mb-0">
-                Admin has confirmed that the equipment
-                has been fully returned.
-            </p>
-        </div>
-    }
-}
-
-                <p class="small text-muted mb-0">
-                    Admin remains authoritative for payment
-                    confirmation, cancellation, and expiration.
+                <p class="small text-muted mt-4 mb-0">
+                    Admin remains authoritative for payment confirmation,
+                    cancellation, and rental status changes.
                 </p>
             </div>
         </div>
@@ -821,35 +621,23 @@
     {
         <div class="alert alert-danger">
             <h5>Booking Could Not Be Confirmed</h5>
-
-            <p>
-                Admin could not confirm the offer you accepted.
-            </p>
-
+            <p>Admin could not confirm the offer you accepted.</p>
             <p class="mb-0">
                 <strong>Reason:</strong>
-                @(Model.BookingRejectionReason ??
-                  "Booking confirmation was unsuccessful.")
+                @(Model.BookingRejectionReason ?? "Booking confirmation was unsuccessful.")
             </p>
         </div>
-
-        <a asp-controller="Catalog"
-           asp-action="Index"
-           class="btn btn-outline-primary">
-            Browse Equipment Again
-        </a>
+        <a asp-controller="Catalog" asp-action="Index"
+           class="btn btn-outline-primary">Browse Equipment Again</a>
     }
     else if (Model.Status == "OfferAcceptancePending")
     {
         <div class="alert alert-info">
             <strong>Waiting for Booking Confirmation</strong>
-
             <p class="mb-0">
-                Your acceptance was recorded.
-                Admin will confirm or reject the booking
-                after its final availability check.
+                Your acceptance was recorded. Admin will confirm or reject
+                the booking after the final availability check.
             </p>
         </div>
     }
-
 </div>

@@ -104,9 +104,9 @@
                                 </div>
 
                                 <div>
-                                    <strong>Requested at (UTC)</strong>
+                                    <strong>Requested at</strong>
                                     <div>
-                                        @reservation.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")
+                                        @RentalPickupTime.FormatLebanon(reservation.CreatedAtUtc)
                                     </div>
                                 </div>
                             </div>

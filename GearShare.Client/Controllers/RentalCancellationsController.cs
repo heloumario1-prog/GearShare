@@ -1,9 +1,9 @@
-﻿
-using System.Data;
+﻿using System.Data;
 using System.Text.Json;
 using GearShare.Client.Data;
 using GearShare.Client.Models;
 using GearShare.Client.Models.Messaging;
+using GearShare.Client.Services;
 using GearShare.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -16,6 +16,7 @@ namespace GearShare.Client.Controllers;
 public sealed class RentalCancellationsController(
     ApplicationDbContext db,
     UserManager<IdentityUser> userManager,
+    RentalCancellationPolicy cancellationPolicy,
     ILogger<RentalCancellationsController> logger)
     : Controller
 {
@@ -39,12 +40,15 @@ public sealed class RentalCancellationsController(
             : reason.Trim();
 
         if (reason?.Length > 500)
+        {
             return BadRequest(
                 "Cancellation reason cannot exceed 500 characters.");
+        }
 
         await using var transaction =
             await db.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable, ct);
+                IsolationLevel.Serializable,
+                ct);
 
         var booking = await db.RentalBookings
             .Include(x => x.Inquiry)
@@ -61,23 +65,38 @@ public sealed class RentalCancellationsController(
             "RentalBasket",
             new { id = booking.InquiryId });
 
-        if (booking.Status is not
-                (BookingStatus.AwaitingPayment or BookingStatus.Paid))
-        {
-            TempData["CancellationError"] =
-                "This booking is not eligible for cancellation.";
-
-            return Back();
-        }
-
         bool alreadyRequested =
             await db.RentalCancellationRequests.AnyAsync(
-                x => x.BookingId == bookingId, ct);
+                x => x.BookingId == bookingId,
+                ct);
 
         if (alreadyRequested)
         {
             TempData["CancellationNotice"] =
                 "A cancellation request has already been submitted.";
+
+            return Back();
+        }
+
+        var fulfillment = await db.RentalFulfillments
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                x => x.BookingId == bookingId,
+                ct);
+
+        // One authoritative instant for the cutoff decision and all
+        // persisted/message timestamps; never re-read the clock below.
+        DateTimeOffset requestedAtUtc = DateTimeOffset.UtcNow;
+
+        var eligibility = cancellationPolicy.Evaluate(
+            booking,
+            fulfillment,
+            requestedAtUtc.UtcDateTime);
+
+        if (!eligibility.Allowed)
+        {
+            TempData["CancellationError"] =
+                eligibility.Message;
 
             return Back();
         }
@@ -89,9 +108,8 @@ public sealed class RentalCancellationsController(
         var envelope = MessageEnvelopes.Create(
             MessageTypes.RentalCancellationRequested,
             payload,
-            booking.InquiryId);
-
-        DateTime now = DateTime.UtcNow;
+            booking.InquiryId,
+            occurredAtUtc: requestedAtUtc);
 
         db.RentalCancellationRequests.Add(
             new RentalCancellationRequest
@@ -99,7 +117,7 @@ public sealed class RentalCancellationsController(
                 BookingId = booking.BookingId,
                 OutboxMessageId = envelope.MessageId,
                 Reason = reason,
-                RequestedAtUtc = now
+                RequestedAtUtc = requestedAtUtc.UtcDateTime
             });
 
         db.OutboxMessages.Add(new OutboxMessage
@@ -114,7 +132,7 @@ public sealed class RentalCancellationsController(
                 envelope,
                 MessagingJson.CreateOptions()),
             OccurredAtUtc = envelope.OccurredAtUtc.UtcDateTime,
-            CreatedAtUtc = now
+            CreatedAtUtc = requestedAtUtc.UtcDateTime
         });
 
         await db.SaveChangesAsync(ct);
@@ -125,7 +143,7 @@ public sealed class RentalCancellationsController(
             bookingId);
 
         TempData["CancellationNotice"] =
-            "Your cancellation request was submitted. " +
+            "Cancellation request submitted before the deadline. " +
             "Waiting for Admin's decision.";
 
         return Back();
