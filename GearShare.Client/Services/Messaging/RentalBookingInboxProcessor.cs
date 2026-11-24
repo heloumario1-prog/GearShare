@@ -10,6 +10,7 @@ namespace GearShare.Client.Services.Messaging;
 public sealed class RentalBookingInboxProcessor(
     ApplicationDbContext db,
     BookingStatusInboxProcessor statusProcessor,
+    RentalStatusInboxProcessor rentalStatusProcessor,
     ILogger<RentalBookingInboxProcessor> logger)
 
 {
@@ -205,6 +206,12 @@ public sealed class RentalBookingInboxProcessor(
         inquiry.BookingRejectionReason = null;
 
         await statusProcessor.ReplayDeferredAsync(
+            booking,
+            ct);
+
+        // If booking status replay made the booking Paid,
+        // also recover any early pickup/return events.
+        await rentalStatusProcessor.ReplayDeferredAsync(
             booking,
             ct);
 
