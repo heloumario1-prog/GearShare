@@ -16,7 +16,8 @@ public static class MessageEnvelopes
     // Create ONCE before persisting the serialized envelope in the Outbox.
     // Retries must reuse the same MessageId, CorrelationId and JSON payload.
     public static MessageEnvelope<TPayload> Create<TPayload>(
-        string messageType, TPayload payload, Guid correlationId)
+        string messageType, TPayload payload, Guid correlationId,
+        DateTimeOffset? occurredAtUtc = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(messageType);
         ArgumentNullException.ThrowIfNull(payload);
@@ -27,12 +28,20 @@ public static class MessageEnvelopes
                 "CorrelationId must not be empty.", nameof(correlationId));
         }
 
+        if (occurredAtUtc.HasValue &&
+            occurredAtUtc.Value.Offset != TimeSpan.Zero)
+        {
+            throw new ArgumentException(
+                "OccurredAtUtc must have a zero UTC offset.",
+                nameof(occurredAtUtc));
+        }
+
         return new MessageEnvelope<TPayload>
         {
             MessageId = Guid.NewGuid(),
             CorrelationId = correlationId,
             SchemaVersion = ContractRules.SchemaVersion,
-            OccurredAtUtc = DateTimeOffset.UtcNow,
+            OccurredAtUtc = occurredAtUtc ?? DateTimeOffset.UtcNow,
             MessageType = messageType,
             Payload = payload
         };

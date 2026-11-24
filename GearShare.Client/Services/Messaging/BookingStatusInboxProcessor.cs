@@ -33,6 +33,11 @@ public sealed class BookingStatusInboxProcessor(
         await using var transaction =
             await db.Database.BeginTransactionAsync(ct);
 
+        // Lock before checking either Inbox or booking existence: otherwise
+        // a concurrent confirmation could miss an uncommitted deferral.
+        await BookingInboxLock.AcquireAsync(
+            db, envelope.Payload.BookingId, ct);
+
         if (await db.InboxMessages.AnyAsync(
             x => x.MessageId == envelope.MessageId, ct))
         {

@@ -84,10 +84,14 @@ public sealed class RentalCancellationsController(
                 x => x.BookingId == bookingId,
                 ct);
 
+        // One authoritative instant for the cutoff decision and all
+        // persisted/message timestamps; never re-read the clock below.
+        DateTimeOffset requestedAtUtc = DateTimeOffset.UtcNow;
+
         var eligibility = cancellationPolicy.Evaluate(
             booking,
             fulfillment,
-            DateTime.UtcNow);
+            requestedAtUtc.UtcDateTime);
 
         if (!eligibility.Allowed)
         {
@@ -104,9 +108,8 @@ public sealed class RentalCancellationsController(
         var envelope = MessageEnvelopes.Create(
             MessageTypes.RentalCancellationRequested,
             payload,
-            booking.InquiryId);
-
-        DateTime now = DateTime.UtcNow;
+            booking.InquiryId,
+            occurredAtUtc: requestedAtUtc);
 
         db.RentalCancellationRequests.Add(
             new RentalCancellationRequest
@@ -114,7 +117,7 @@ public sealed class RentalCancellationsController(
                 BookingId = booking.BookingId,
                 OutboxMessageId = envelope.MessageId,
                 Reason = reason,
-                RequestedAtUtc = now
+                RequestedAtUtc = requestedAtUtc.UtcDateTime
             });
 
         db.OutboxMessages.Add(new OutboxMessage
@@ -129,7 +132,7 @@ public sealed class RentalCancellationsController(
                 envelope,
                 MessagingJson.CreateOptions()),
             OccurredAtUtc = envelope.OccurredAtUtc.UtcDateTime,
-            CreatedAtUtc = now
+            CreatedAtUtc = requestedAtUtc.UtcDateTime
         });
 
         await db.SaveChangesAsync(ct);

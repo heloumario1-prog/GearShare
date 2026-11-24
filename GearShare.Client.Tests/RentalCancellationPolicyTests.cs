@@ -117,6 +117,35 @@ public sealed class RentalCancellationPolicyTests
     }
 
     [Fact]
+    public void JustBeforeCutoff_RecordedRequestAndEnvelopeShareSameUtcInstant()
+    {
+        var instant = new DateTimeOffset(
+            PickupUtc.AddHours(-24).AddTicks(-1));
+
+        var decision = CreatePolicy().Evaluate(
+            Booking(), null, instant.UtcDateTime);
+
+        var envelope = MessageEnvelopes.Create(
+            MessageTypes.RentalCancellationRequested,
+            new RentalCancellationRequested(Guid.NewGuid()),
+            Guid.NewGuid(),
+            occurredAtUtc: instant);
+
+        var recordedRequest = new RentalCancellationRequest
+        {
+            BookingId = envelope.Payload.BookingId,
+            OutboxMessageId = envelope.MessageId,
+            RequestedAtUtc = instant.UtcDateTime
+        };
+
+        Assert.True(decision.Allowed);
+        Assert.Equal(instant, envelope.OccurredAtUtc);
+        Assert.Equal(instant.UtcDateTime, recordedRequest.RequestedAtUtc);
+        Assert.Equal(recordedRequest.RequestedAtUtc,
+            envelope.OccurredAtUtc.UtcDateTime);
+    }
+
+    [Fact]
     public void CutoffIsExactlyTwentyFourHoursBeforePickup()
     {
         var result = CreatePolicy().Evaluate(

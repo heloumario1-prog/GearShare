@@ -33,6 +33,11 @@ public sealed class RentalStatusInboxProcessor(
             await db.Database.BeginTransactionAsync(
                 IsolationLevel.Serializable, ct);
 
+        // Coordinate pickup/return arrivals with booking confirmation,
+        // payment transitions and deferred rental-status replay.
+        await BookingInboxLock.AcquireAsync(
+            db, envelope.Payload.BookingId, ct);
+
         if (await db.InboxMessages.AnyAsync(
             x => x.MessageId == envelope.MessageId, ct))
         {
