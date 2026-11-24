@@ -1,0 +1,128 @@
+﻿@model IReadOnlyList<GearShare.Client.Models.Reservation>
+
+@{
+    ViewData["Title"] = "My Reservations";
+}
+
+<div class="container py-4">
+    <h1 class="fw-bold mb-2">My Reservations</h1>
+
+    <p class="text-muted mb-4">
+        Track your equipment rental requests,
+        approval decisions, and rental progress.
+    </p>
+
+    @if (Model.Count == 0)
+    {
+        <div class="alert alert-info">
+            <h5>No reservations yet</h5>
+
+            <p>
+                You haven't requested any equipment rentals yet.
+            </p>
+
+            <a asp-controller="Catalog"
+               asp-action="Index"
+               class="btn btn-primary">
+                Browse Equipment
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var reservation in Model)
+            {
+                <div class="col-12">
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+
+                            <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+                                <div>
+                                    <h5 class="mb-1">
+                                        @reservation.Equipment.Name
+                                    </h5>
+
+                                    <small class="text-muted">
+                                        Reservation:
+                                        @reservation.ReservationId
+                                    </small>
+                                </div>
+
+                                <span class="badge bg-secondary align-self-start">
+                                    @reservation.Status
+                                </span>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <strong>Rental period</strong>
+                                    <div>
+                                        @reservation.StartDate.ToString("yyyy-MM-dd")
+                                        to
+                                        @reservation.EndDate.ToString("yyyy-MM-dd")
+                                        (exclusive)
+                                    </div>
+                                </div>
+
+                                <div class="col-md-2">
+                                    <strong>Quantity</strong>
+                                    <div>@reservation.Quantity</div>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <strong>Payment</strong>
+                                    <div>@reservation.PaymentStatus</div>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <strong>Rental</strong>
+                                    <div>@reservation.RentalStatus</div>
+                                </div>
+                            </div>
+
+                            <hr />
+
+                            <div class="d-flex flex-wrap justify-content-between gap-3">
+                                <div>
+                                    @if (reservation.ApprovedTotal.HasValue)
+                                    {
+                                        <strong>Agreed price</strong>
+                                        <div>
+                                            @reservation.ApprovedTotal.Value.ToString("0.00")
+                                            @reservation.ApprovedCurrency
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <strong>Estimated price</strong>
+                                        <div>
+                                            @reservation.EstimatedTotal.ToString("0.00")
+                                            @reservation.EstimatedCurrency
+                                        </div>
+                                    }
+                                </div>
+
+                                <div>
+                                    <strong>Requested at</strong>
+                                    <div>
+                                        @RentalPickupTime.FormatLebanon(reservation.CreatedAtUtc)
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(
+                                reservation.DecisionReason))
+                            {
+                                <div class="alert alert-warning mt-3 mb-0">
+                                    @reservation.DecisionReason
+                                </div>
+                            }
+
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
