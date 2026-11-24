@@ -1,0 +1,225 @@
+﻿
+@model GearShare.Client.ViewModels.CatalogIndexViewModel
+
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
+
+
+@{
+    ViewData["Title"] = "Equipment Catalogue";
+}
+
+<div class="py-4">
+    @if (HostEnvironment.EnvironmentName == "Development" &&
+         User.Identity?.IsAuthenticated == true)
+    {
+        <div class="card border-primary mb-4">
+            <div class="card-body">
+                <h5 class="card-title">
+                    Catalogue Synchronization
+                </h5>
+
+                <p class="text-muted">
+                    Request the latest equipment catalogue
+                    from GearShare.Admin through RabbitMQ.
+                </p>
+
+                <form asp-controller="CatalogSync"
+                      asp-action="Request"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit"
+                            class="btn btn-outline-primary">
+                        Request Catalogue Sync
+                    </button>
+                </form>
+            </div>
+        </div>
+    }
+
+    @if (TempData["CatalogSyncNotice"] is string notice)
+    {
+        <div class="alert alert-success">
+            @notice
+        </div>
+    }
+
+    <div class="mb-4">
+        <h1 class="fw-bold">Explore Equipment</h1>
+        <p class="text-muted">
+            Discover cameras, projectors, camping equipment and more.
+        </p>
+    </div>
+
+    <form method="get"
+          asp-controller="Catalog"
+          asp-action="Index"
+          class="row g-3 mb-4">
+
+        <div class="col-md-6">
+            <label for="search" class="form-label">
+                Search equipment
+            </label>
+
+            <input type="search"
+                   id="search"
+                   name="search"
+                   value="@Model.Search"
+                   maxlength="100"
+                   class="form-control"
+                   placeholder="Search by equipment name..." />
+        </div>
+
+        <div class="col-md-4">
+            <label for="categoryId" class="form-label">
+                Category
+            </label>
+
+            <select id="categoryId"
+                    name="categoryId"
+                    class="form-select">
+
+                <option value="">All Categories</option>
+
+                @foreach (var category in Model.Categories)
+                {
+                    if (Model.CategoryId == category.Id)
+                    {
+                        <option value="@category.Id" selected>
+                            @category.Name
+                        </option>
+                    }
+                    else
+                    {
+                        <option value="@category.Id">
+                            @category.Name
+                        </option>
+                    }
+                }
+            </select>
+        </div>
+
+        <div class="col-md-2 d-flex align-items-end">
+            <button type="submit"
+                    class="btn btn-primary w-100">
+                Search
+            </button>
+        </div>
+    </form>
+
+    <p class="text-muted">
+        @Model.Items.Count equipment items found
+    </p>
+
+    
+    @if (Model.Items.Count == 0)
+    {
+        if (string.IsNullOrWhiteSpace(Model.Search)
+            && !Model.CategoryId.HasValue)
+        {
+            <div class="alert alert-info">
+                <h5>Catalogue Coming Soon</h5>
+                <p class="mb-0">
+                    Equipment will appear here once the catalogue
+                    has been synchronized from GearShare.Admin.
+                </p>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-warning">
+                No equipment matches your search or filters.
+            </div>
+        }
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            @foreach (var item in Model.Items)
+            {
+                <div class="col">
+                    <div class="card h-100 shadow-sm">
+
+                        @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                        {
+                            <img src="@item.ImageUrl"
+                                 class="card-img-top"
+                                 style="height:200px;object-fit:cover"
+                                 alt="@item.Name" />
+                        }
+                        else
+                        {
+                            <div class="bg-light d-flex align-items-center justify-content-center"
+                                 style="height:200px">
+                                <span class="text-muted">
+                                    Image coming soon
+                                </span>
+                            </div>
+                        }
+
+                        <div class="card-body d-flex flex-column">
+                            <span class="badge bg-secondary align-self-start mb-2">
+                                @item.Category.Name
+                            </span>
+
+                            <h5 class="card-title">@item.Name</h5>
+
+                            <p class="card-text text-muted">
+                                @item.Description
+                            </p>
+
+                            <div class="mt-auto">
+                                <h5 class="text-primary">
+                                    @item.DailyPrice.ToString("0.00")
+                                    @item.Currency / day
+                                </h5>
+
+                                <a asp-controller="Catalog"
+                                   asp-action="Details"
+                                   asp-route-id="@item.Id"
+                                   class="btn btn-outline-primary w-100 mt-3">
+                                    View Details &amp; Price
+                                </a>
+
+                                @if (User.Identity?.IsAuthenticated == true)
+                                {
+                                    <form asp-controller="RentalBasket"
+                                          asp-action="Add"
+                                          method="post"
+                                          class="mt-2">
+
+                                        @Html.AntiForgeryToken()
+
+                                        <input type="hidden"
+                                               name="equipmentId"
+                                               value="@item.Id" />
+
+                                        <div class="input-group">
+                                            <input type="number"
+                                                   name="quantity"
+                                                   value="1"
+                                                   min="1"
+                                                   max="100"
+                                                   class="form-control" />
+
+                                            <button type="submit"
+                                                    class="btn btn-success">
+                                                Add to Basket
+                                            </button>
+                                        </div>
+                                    </form>
+                                }
+
+                                <small class="text-muted">
+                                    Preview only — reservations
+                                    are not enabled yet.
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

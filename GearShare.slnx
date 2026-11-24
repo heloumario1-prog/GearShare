@@ -1,5 +1,7 @@
 <Solution>
   <Project Path="GearShare.Admin/GearShare.Admin.csproj" Id="8a9406a7-3b5a-4ee6-af5f-fed04d955bea" />
+  <Project Path="GearShare.Client.Tests/GearShare.Client.Tests.csproj" />
   <Project Path="GearShare.Client/GearShare.Client.csproj" Id="2c7a58e3-351c-4f50-ab69-32347cb94020" />
+  <Project Path="GearShare.Contracts.Tests/GearShare.Contracts.Tests.csproj" />
   <Project Path="GearShare.Contracts/GearShare.Contracts.csproj" Id="bb76bbc1-19a0-4f6e-83e5-2332770a6b1a" />
 </Solution>
