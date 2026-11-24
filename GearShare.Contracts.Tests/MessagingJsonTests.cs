@@ -192,6 +192,35 @@ public sealed class MessagingJsonTests
                 json.ToJsonString()));
     }
 
+    [Fact]
+    public void CallerSuppliedUtcEnvelopeTimestampIsPreserved()
+    {
+        var timestamp = new DateTimeOffset(
+            2026, 12, 7, 7, 59, 59, TimeSpan.Zero);
+
+        var envelope = MessageEnvelopes.Create(
+            MessageTypes.RentalCancellationRequested,
+            new RentalCancellationRequested(Guid.NewGuid()),
+            Guid.NewGuid(),
+            occurredAtUtc: timestamp);
+
+        Assert.Equal(timestamp, envelope.OccurredAtUtc);
+    }
+
+    [Fact]
+    public void CallerSuppliedNonUtcEnvelopeTimestampIsRejected()
+    {
+        var nonUtc = new DateTimeOffset(
+            2026, 12, 7, 9, 59, 59, TimeSpan.FromHours(2));
+
+        Assert.Throws<ArgumentException>(() =>
+            MessageEnvelopes.Create(
+                MessageTypes.RentalCancellationRequested,
+                new RentalCancellationRequested(Guid.NewGuid()),
+                Guid.NewGuid(),
+                occurredAtUtc: nonUtc));
+    }
+
     private static JsonObject CreatePaymentJson()
     {
         var payment = new PaymentResultRecorded(
