@@ -443,6 +443,9 @@ namespace GearShare.Client.Data
                     .HasConversion<string>()
                     .HasMaxLength(32);
 
+                entity.Property(x => x.RowVersion)
+                    .IsRowVersion();
+
                 entity.HasMany(x => x.Items)
                     .WithOne(x => x.Booking)
                     .HasForeignKey(x => x.BookingId)
@@ -525,6 +528,7 @@ namespace GearShare.Client.Data
                         "[Amount] > 0"));
             });
 
+
             builder.Entity<DeferredBookingStatusChange>(entity =>
             {
                 entity.HasKey(x => x.MessageId);
@@ -535,12 +539,20 @@ namespace GearShare.Client.Data
                 entity.Property(x => x.EnvelopeJson)
                     .IsRequired();
 
+                entity.Property(x => x.QuarantineReason)
+                    .HasMaxLength(1000);
+
+                // Only one active deferred status per booking revision.
+                // Quarantined entries are excluded so a corrected event can still arrive with the same revision.
                 entity.HasIndex(x => new
                 {
                     x.BookingId,
                     x.Revision
-                });
+                })
+                .IsUnique()
+                .HasFilter("[QuarantinedAtUtc] IS NULL");
             });
+
 
 
 

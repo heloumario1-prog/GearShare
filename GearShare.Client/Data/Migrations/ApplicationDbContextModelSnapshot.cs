@@ -167,6 +167,13 @@ namespace GearShare.Client.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("QuarantineReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("QuarantinedAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("ReceivedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -175,7 +182,9 @@ namespace GearShare.Client.Data.Migrations
 
                     b.HasKey("MessageId");
 
-                    b.HasIndex("BookingId", "Revision");
+                    b.HasIndex("BookingId", "Revision")
+                        .IsUnique()
+                        .HasFilter("[QuarantinedAtUtc] IS NULL");
 
                     b.ToTable("DeferredBookingStatusChanges");
                 });
@@ -336,6 +345,12 @@ namespace GearShare.Client.Data.Migrations
 
                     b.Property<long>("Revision")
                         .HasColumnType("bigint");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<string>("Status")
                         .IsRequired()

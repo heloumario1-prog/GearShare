@@ -36,37 +36,21 @@ public sealed class BookingStatusInboxProcessor(
             x => x.MessageId == envelope.MessageId, ct))
         {
             logger.LogInformation(
-                "Duplicate booking status event ignored: {MessageId}",
+                "Duplicate booking status event: {MessageId}",
                 envelope.MessageId);
+
             return;
         }
 
         var booking = await db.RentalBookings
             .Include(x => x.Inquiry)
-            .FirstOrDefaultAsync(
+            .SingleOrDefaultAsync(
                 x => x.BookingId == envelope.Payload.BookingId,
                 ct);
 
         if (booking is null)
         {
-            // Store the event for replay after confirmation.
-            db.DeferredBookingStatusChanges.Add(
-                new DeferredBookingStatusChange
-                {
-                    MessageId = envelope.MessageId,
-                    BookingId = envelope.Payload.BookingId,
-                    Revision = envelope.Payload.Revision,
-                    EnvelopeJson = JsonSerializer.Serialize(
-                        envelope,
-                        MessagingJson.CreateOptions()),
-                    ReceivedAtUtc = DateTime.UtcNow
-                });
-
-            logger.LogWarning(
-                "Status revision {Revision} deferred: " +
-                "booking {BookingId} has not arrived yet.",
-                envelope.Payload.Revision,
-                envelope.Payload.BookingId);
+            await DeferStatusAsync(envelope, ct);
         }
         else
         {
@@ -85,37 +69,123 @@ public sealed class BookingStatusInboxProcessor(
         await transaction.CommitAsync(ct);
     }
 
-    // Called from RentalBookingInboxProcessor while the
-    // booking confirmation SQL transaction is still open.
+    private async Task DeferStatusAsync(
+        MessageEnvelope<BookingStatusChanged> envelope,
+        CancellationToken ct)
+    {
+        var value = envelope.Payload;
+
+        var existing = await db.DeferredBookingStatusChanges
+            .SingleOrDefaultAsync(
+                x => x.BookingId == value.BookingId &&
+                     x.Revision == value.Revision &&
+                     x.QuarantinedAtUtc == null,
+                ct);
+
+        if (existing is not null)
+        {
+            var previous =
+                MessagingJson.DeserializeEnvelope<BookingStatusChanged>(
+                    existing.EnvelopeJson);
+
+            ValidateEnvelope(previous);
+
+            if (previous.Payload.BookingId != value.BookingId ||
+                previous.Payload.Revision != value.Revision ||
+                previous.Payload.Status != value.Status ||
+                !string.Equals(
+                    BookingLifecycleRules.Normalize(
+                        previous.Payload.Reason),
+                    BookingLifecycleRules.Normalize(
+                        value.Reason),
+                    StringComparison.Ordinal))
+            {
+                throw new JsonException(
+                    "Conflicting deferred booking status revision.");
+            }
+
+            logger.LogInformation(
+                "Equivalent deferred status already exists for " +
+                "booking {BookingId}, revision {Revision}.",
+                value.BookingId,
+                value.Revision);
+
+            return;
+        }
+
+        db.DeferredBookingStatusChanges.Add(
+            new DeferredBookingStatusChange
+            {
+                MessageId = envelope.MessageId,
+                BookingId = value.BookingId,
+                Revision = value.Revision,
+                EnvelopeJson = JsonSerializer.Serialize(
+                    envelope,
+                    MessagingJson.CreateOptions()),
+                ReceivedAtUtc = DateTime.UtcNow
+            });
+
+        logger.LogWarning(
+            "Deferred booking status {BookingId}, revision {Revision}.",
+            value.BookingId,
+            value.Revision);
+    }
+
+    // Called inside the booking-confirmation transaction.
     public async Task ReplayDeferredAsync(
         RentalBooking booking,
         CancellationToken ct)
     {
         var pending = await db.DeferredBookingStatusChanges
-            .Where(x => x.BookingId == booking.BookingId)
+            .Where(x =>
+                x.BookingId == booking.BookingId &&
+                x.QuarantinedAtUtc == null)
             .OrderBy(x => x.Revision)
             .ThenBy(x => x.ReceivedAtUtc)
+            .ThenBy(x => x.MessageId)
             .ToListAsync(ct);
 
         foreach (var item in pending)
         {
-            var envelope =
-                MessagingJson.DeserializeEnvelope<BookingStatusChanged>(
-                    item.EnvelopeJson);
-
-            ValidateEnvelope(envelope);
-
-            if (envelope.MessageId != item.MessageId ||
-                envelope.Payload.BookingId != item.BookingId ||
-                envelope.Payload.Revision != item.Revision)
+            try
             {
-                throw new JsonException(
-                    "Deferred booking status metadata mismatch.");
+                var envelope =
+                    MessagingJson.DeserializeEnvelope<BookingStatusChanged>(
+                        item.EnvelopeJson);
+
+                ValidateEnvelope(envelope);
+
+                if (envelope.MessageId != item.MessageId ||
+                    envelope.Payload.BookingId != item.BookingId ||
+                    envelope.Payload.Revision != item.Revision)
+                {
+                    throw new JsonException(
+                        "Deferred booking metadata mismatch.");
+                }
+
+                ApplyStatus(booking, envelope);
+
+                // Successfully applied or safely ignored as stale.
+                db.DeferredBookingStatusChanges.Remove(item);
             }
+            catch (JsonException ex)
+            {
+                // Do not roll back a valid booking confirmation
+                // because one previously accepted deferred event
+                // has incompatible business data.
+                item.QuarantinedAtUtc = DateTime.UtcNow;
 
-            ApplyStatus(booking, envelope);
+                item.QuarantineReason = ex.Message.Length > 1000
+                    ? ex.Message[..1000]
+                    : ex.Message;
 
-            db.DeferredBookingStatusChanges.Remove(item);
+                logger.LogError(
+                    ex,
+                    "Quarantined deferred status {MessageId} " +
+                    "for booking {BookingId}.",
+                    item.MessageId,
+                    item.BookingId);
+            }
         }
     }
 
@@ -135,7 +205,7 @@ public sealed class BookingStatusInboxProcessor(
             (value.Reason is not null && value.Reason.Length > 1000))
         {
             throw new JsonException(
-                "Invalid BookingStatusChanged event.");
+                "Invalid BookingStatusChanged envelope.");
         }
     }
 
@@ -149,58 +219,43 @@ public sealed class BookingStatusInboxProcessor(
             envelope.CorrelationId != booking.BookingId)
         {
             throw new JsonException(
-                "Booking status correlation does not match.");
+                "Booking status correlation mismatch.");
         }
 
-        if (envelope.OccurredAtUtc.UtcDateTime < booking.ConfirmedAtUtc)
+        if (envelope.OccurredAtUtc.UtcDateTime <
+            booking.ConfirmedAtUtc)
         {
             throw new JsonException(
-                "Booking status predates its confirmation.");
+                "Booking status event predates confirmation.");
         }
 
-        if (value.Revision <= booking.Revision)
+        bool shouldApply = BookingLifecycleRules.ShouldApply(
+            booking.Status,
+            booking.Revision,
+            value.Status,
+            value.Revision,
+            booking.StatusReason,
+            value.Reason,
+            booking.StatusChangedAtUtc.HasValue);
+
+        if (!shouldApply)
         {
             logger.LogInformation(
-                "Stale booking revision {Revision} ignored for {BookingId}.",
+                "Duplicate or stale booking revision {Revision} " +
+                "ignored for {BookingId}.",
                 value.Revision,
                 booking.BookingId);
 
             return;
         }
 
-        // Enforce legal state changes; never reopen a closed booking.
-        bool allowed = booking.Status switch
-        {
-            BookingStatus.AwaitingPayment =>
-                value.Status is BookingStatus.Paid
-                    or BookingStatus.Cancelled
-                    or BookingStatus.Expired,
-
-            // A later approved cancellation can close a paid booking.
-            BookingStatus.Paid =>
-                value.Status is BookingStatus.Paid
-                    or BookingStatus.Cancelled,
-
-            BookingStatus.Cancelled =>
-                value.Status == BookingStatus.Cancelled,
-
-            BookingStatus.Expired =>
-                value.Status == BookingStatus.Expired,
-
-            _ => false
-        };
-
-        if (!allowed)
-        {
-            throw new JsonException(
-                $"Invalid booking transition " +
-                $"{booking.Status} -> {value.Status}.");
-        }
-
         booking.Status = value.Status;
         booking.Revision = value.Revision;
-        booking.StatusReason = value.Reason?.Trim();
-        booking.StatusChangedAtUtc = envelope.OccurredAtUtc.UtcDateTime;
+        booking.StatusReason =
+            BookingLifecycleRules.Normalize(value.Reason);
+
+        booking.StatusChangedAtUtc =
+            envelope.OccurredAtUtc.UtcDateTime;
 
         booking.Inquiry.Status = value.Status switch
         {
@@ -211,7 +266,8 @@ public sealed class BookingStatusInboxProcessor(
         };
 
         logger.LogInformation(
-            "Booking {BookingId} now {Status}, revision {Revision}.",
+            "Booking {BookingId} moved to {Status}, " +
+            "revision {Revision}.",
             booking.BookingId,
             booking.Status,
             booking.Revision);
