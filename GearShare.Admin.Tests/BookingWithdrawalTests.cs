@@ -79,6 +79,22 @@ public sealed class BookingWithdrawalTests(SqlFixture sql)
         var (inquiryId, offerId) = await SeedOfferAsync();
         await WithdrawAsync(inquiryId, offerId);
 
+        // Even if the accepted-offer message is delivered later, Admin
+        // must not create a reservation for this withdrawn offer.
+        await using (var lateAcceptanceDb = sql.Context())
+        {
+            var accepted = MessageEnvelopes.Create(
+                MessageTypes.RentalOfferAccepted,
+                new RentalOfferAccepted(
+                    inquiryId, offerId, DateTimeOffset.UtcNow),
+                inquiryId);
+            await new GearShare.Admin.Services.BookingAcceptanceService(
+                lateAcceptanceDb,
+                new CatalogueEventService(lateAcceptanceDb))
+                .ProcessAsync(accepted);
+            await lateAcceptanceDb.SaveChangesAsync();
+        }
+
         await using var db = sql.Context();
         var offer = await db.RentalOffers.SingleAsync(x => x.Id == offerId);
         Assert.NotNull(offer.WithdrawnAtUtc);
