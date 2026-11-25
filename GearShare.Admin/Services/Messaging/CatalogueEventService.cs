@@ -71,7 +71,7 @@ public sealed class CatalogueEventService(
             syncRequestId);
     }
 
-    private void QueueMessage<TPayload>(
+    public void QueueMessage<TPayload>(
         string messageType,
         string routingKey,
         TPayload payload,
