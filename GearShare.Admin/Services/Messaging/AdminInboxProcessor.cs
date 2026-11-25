@@ -12,6 +12,9 @@ public sealed class AdminInboxProcessor(
     CatalogueSyncService catalogueSyncService,
     CatalogueEventService catalogueEventService,
     RentalOfferService rentalOfferService,
+    BookingAcceptanceService bookingAcceptanceService,
+    BookingPaymentService bookingPaymentService,
+    BookingCancellationService bookingCancellationService,
     ILogger<AdminInboxProcessor> logger)
 {
     public async Task ProcessAsync(
@@ -66,6 +69,50 @@ public sealed class AdminInboxProcessor(
                             cancellationToken),
                         cancellationToken);
 
+                    break;
+                }
+            case MessageTypes.RentalOfferAccepted:
+                {
+                    var envelope = MessagingJson
+                        .DeserializeEnvelope<RentalOfferAccepted>(
+                            payloadJson);
+
+                    ValidateEnvelope(envelope, messageType);
+
+                    await ProcessOnceAsync(
+                        envelope,
+                        () => bookingAcceptanceService.ProcessAsync(
+                            envelope,
+                            cancellationToken),
+                        cancellationToken);
+
+                    break;
+                }
+            case MessageTypes.PaymentResultRecorded:
+                {
+                    var envelope = MessagingJson
+                        .DeserializeEnvelope<PaymentResultRecorded>(
+                            payloadJson);
+
+                    ValidateEnvelope(envelope, messageType);
+
+                    await ProcessOnceAsync(
+                        envelope,
+                        () => bookingPaymentService.ProcessAsync(
+                            envelope,
+                            cancellationToken),
+                        cancellationToken);
+
+                    break;
+                }
+
+            case MessageTypes.RentalCancellationRequested:
+                {
+                    var envelope = MessagingJson.DeserializeEnvelope<RentalCancellationRequested>(payloadJson);
+                    ValidateEnvelope(envelope, messageType);
+                    await ProcessOnceAsync(envelope,
+                        () => bookingCancellationService.ProcessAsync(envelope, cancellationToken),
+                        cancellationToken);
                     break;
                 }
 

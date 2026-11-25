@@ -30,7 +30,7 @@ namespace GearShare.Admin.Controllers
             string? search,
             string? status)
         {
-            var today = DateOnly.FromDateTime(DateTime.Today);
+            var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Beirut")).DateTime);
 
             var query = _context.EquipmentMaintenances
                 .AsNoTracking()
@@ -92,7 +92,7 @@ namespace GearShare.Admin.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Create(Guid? equipmentId)
         {
-            var today = DateOnly.FromDateTime(DateTime.Today);
+            var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Beirut")).DateTime);
 
             var model = new EquipmentMaintenance
             {
@@ -226,7 +226,7 @@ namespace GearShare.Admin.Controllers
                 return NotFound();
             }
 
-            var today = DateOnly.FromDateTime(DateTime.Today);
+            var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Beirut")).DateTime);
 
             if (maintenance.IsCancelled)
             {

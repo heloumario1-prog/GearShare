@@ -10,8 +10,20 @@ namespace GearShare.Admin.Models
         public Guid? AcceptedOfferId { get; set; }
         public RentalOffer? AcceptedOffer { get; set; }
         public BookingStatus? BookingStatus { get; set; }
-
+        public long BookingRevision { get; set; }
         public DateTimeOffset? PaymentDueAtUtc { get; set; }
+        [Display(Name = "Scheduled pickup")]
+        public DateTimeOffset? ScheduledPickupAtUtc { get; set; }
+        public Guid? CancellationRequestMessageId { get; set; }
+        public Guid? CancellationCorrelationId { get; set; }
+        public DateTimeOffset? CancellationRequestedAtUtc { get; set; }
+        [StringLength(1000)]
+        public string? CancellationRequestReason { get; set; }
+        public DateTimeOffset? CancellationDecidedAtUtc { get; set; }
+        [StringLength(1000)]
+        public string? CancellationDecisionReason { get; set; }
+        [StringLength(450)]
+        public string? CancellationReviewedByUserId { get; set; }
 
         [Required]
         [StringLength(450)]

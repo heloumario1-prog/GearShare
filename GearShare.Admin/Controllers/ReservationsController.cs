@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using GearShare.Admin.Services.Messaging;
+using GearShare.Contracts;
 
 namespace GearShare.Admin.Controllers
 {
@@ -17,17 +19,19 @@ namespace GearShare.Admin.Controllers
         private readonly EquipmentAvailabilityService _availability;
         private readonly IWebHostEnvironment _environment;
         private readonly ILogger<ReservationsController> _logger;
-
+        private readonly CatalogueEventService _eventService;
         public ReservationsController(
             ApplicationDbContext context,
             EquipmentAvailabilityService availability,
             IWebHostEnvironment environment,
-            ILogger<ReservationsController> logger)
+            ILogger<ReservationsController> logger,
+            CatalogueEventService eventService)
         {
             _context = context;
             _availability = availability;
             _environment = environment;
             _logger = logger;
+            _eventService = eventService;
         }
 
         public async Task<IActionResult> Index(
@@ -75,6 +79,15 @@ namespace GearShare.Admin.Controllers
 
         public async Task<IActionResult> Details(Guid id)
         {
+            if (User.IsInRole("Admin"))
+            {
+                ViewBag.ReconciliationPayments = await _context.BookingPaymentRecords
+                    .AsNoTracking()
+                    .Where(p => p.BookingId == id && p.RequiresReconciliation)
+                    .OrderBy(p => p.RecordedAtUtc)
+                    .ToListAsync();
+            }
+
             var reservation = await _context.Reservations
                 .AsNoTracking()
                 .Include(r => r.Items)
@@ -216,14 +229,16 @@ namespace GearShare.Admin.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public Task<IActionResult> Approve(
-            Guid id,
-            string? rowVersion)
+    Guid id,
+    string? rowVersion,
+    DateTime? scheduledPickup = null)
         {
             return ChangeStatusAsync(
                 id,
                 rowVersion,
                 ReservationStatus.Approved,
-                null);
+                null,
+                scheduledPickup);
         }
 
         [HttpPost]
@@ -254,11 +269,63 @@ namespace GearShare.Admin.Controllers
                 reason);
         }
 
+        [Authorize(Roles = "Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DecideCancellation(Guid id, string? rowVersion, bool approve, string? reason)
+        {
+            byte[] version;
+            try { version = Convert.FromBase64String(rowVersion ?? ""); }
+            catch (FormatException) { return BadRequest("Invalid reservation version."); }
+            var reviewer = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(reviewer)) return Forbid();
+            reason = reason?.Trim();
+            if (reason?.Length > 1000 || (!approve && string.IsNullOrWhiteSpace(reason)))
+                return DecisionError(id, "Enter a valid decision reason (maximum 1000 characters).");
+            try
+            {
+                await using var tx = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+                var booking = await _context.Reservations.SingleOrDefaultAsync(r => r.Id == id);
+                if (booking == null) return NotFound();
+                if (!booking.RowVersion.SequenceEqual(version) || !booking.CancellationRequestedAtUtc.HasValue ||
+                    booking.CancellationDecidedAtUtc.HasValue || !booking.CancellationCorrelationId.HasValue)
+                    return DecisionError(id, "No current cancellation request. Reload the page.");
+                var service = new BookingCancellationService(_context, _eventService);
+                var error = await service.EligibilityErrorAsync(booking, booking.CancellationRequestedAtUtc.Value);
+                var accepted = approve && error == null;
+                var decision = accepted ? (reason ?? "Customer cancellation approved.") : (error ?? reason ?? "Cancellation rejected.");
+                booking.CancellationDecidedAtUtc = DateTimeOffset.UtcNow;
+                booking.CancellationDecisionReason = decision;
+                booking.CancellationReviewedByUserId = reviewer;
+                if (accepted)
+                {
+                    booking.Status = ReservationStatus.Cancelled;
+                    booking.BookingStatus = BookingStatus.Cancelled;
+                    booking.CancelledAtUtc = DateTimeOffset.UtcNow;
+                    booking.BookingRevision++;
+                    _eventService.QueueMessage(MessageTypes.BookingStatusChanged, RoutingKeys.BookingStatusChanged,
+                        new BookingStatusChanged(id, BookingStatus.Cancelled, booking.BookingRevision, decision),
+                        booking.CancellationCorrelationId.Value);
+                }
+                else service.Reject(id, booking.CancellationCorrelationId.Value, decision);
+                await _context.SaveChangesAsync();
+                await tx.CommitAsync();
+                TempData[accepted ? "Success" : "Error"] = decision;
+                return RedirectToAction(nameof(Details), new { id });
+            }
+            catch (Exception ex) when (ex is DbUpdateException || SqlServerErrors.IsDeadlock(ex))
+            {
+                _logger.LogWarning(ex, "Cancellation decision failed for {BookingId}", id);
+                return DecisionError(id, "Concurrent update or database error. Reload and retry.");
+            }
+        }
+
         private async Task<IActionResult> ChangeStatusAsync(
             Guid id,
             string? rowVersion,
             ReservationStatus targetStatus,
-            string? reason)
+            string? reason,
+            DateTime? scheduledPickup = null)
         {
             byte[] submittedVersion;
 
@@ -303,8 +370,9 @@ namespace GearShare.Admin.Controllers
                         IsolationLevel.Serializable);
 
                 var reservation = await _context.Reservations
+                    .Include(r => r.AcceptedOffer)
                     .Include(r => r.Items)
-                        .ThenInclude(item => item.Equipment)
+                    .ThenInclude(item => item.Equipment)
                     .FirstOrDefaultAsync(r => r.Id == id);
 
                 if (reservation == null)
@@ -321,10 +389,23 @@ namespace GearShare.Admin.Controllers
                         "Review the latest details and try again.");
                 }
 
-                var today = DateOnly.FromDateTime(DateTime.Today);
+                var lebanonTimeZone =
+                    TimeZoneInfo.FindSystemTimeZoneById("Asia/Beirut");
 
+                var lebanonNow = TimeZoneInfo.ConvertTime(
+                    DateTimeOffset.UtcNow,
+                    lebanonTimeZone);
+
+                var today = DateOnly.FromDateTime(
+                    lebanonNow.DateTime);
                 if (targetStatus == ReservationStatus.Cancelled)
                 {
+                    if (reservation.BookingStatus.HasValue)
+                    {
+                        return DecisionError(
+                            id,
+                            "Confirmed customer bookings require synchronized cancellation.");
+                    }
                     if (reservation.Status != ReservationStatus.Requested &&
                         reservation.Status != ReservationStatus.Approved)
                     {
@@ -359,6 +440,55 @@ namespace GearShare.Admin.Controllers
                     if (targetStatus == ReservationStatus.Approved)
                     {
                         var days = reservation.RentalDays;
+                        if (reservation.AcceptedOfferId.HasValue)
+                        {
+                            if (!scheduledPickup.HasValue)
+                            {
+                                return DecisionError(
+                                    id,
+                                    "Enter the agreed pickup date and time.");
+                            }
+
+                            var localPickup = DateTime.SpecifyKind(
+                                scheduledPickup.Value,
+                                DateTimeKind.Unspecified);
+
+                            if (DateOnly.FromDateTime(localPickup) !=
+                                reservation.StartDate)
+                            {
+                                return DecisionError(
+                                    id,
+                                    "Pickup must be on the rental start date.");
+                            }
+
+                            if (lebanonTimeZone.IsInvalidTime(localPickup) ||
+                                lebanonTimeZone.IsAmbiguousTime(localPickup))
+                            {
+                                return DecisionError(
+                                    id,
+                                    "Select an unambiguous valid pickup time.");
+                            }
+
+                            var pickupUtc = TimeZoneInfo.ConvertTimeToUtc(
+                                localPickup,
+                                lebanonTimeZone);
+
+                            if (pickupUtc <= DateTime.UtcNow)
+                            {
+                                return DecisionError(
+                                    id,
+                                    "Pickup must be in the future.");
+                            }
+
+                            if (pickupUtc < DateTime.UtcNow.Add(ContractRules.PaymentWindow))
+                            {
+                                return DecisionError(id,
+                                    "Scheduled pickup must allow the full payment window after approval.");
+                            }
+
+                            reservation.ScheduledPickupAtUtc =
+                                new DateTimeOffset(pickupUtc);
+                        }
 
                         if (reservation.StartDate < today ||
                             days < 1 ||
@@ -389,10 +519,14 @@ namespace GearShare.Admin.Controllers
                         {
                             var equipment = item.Equipment;
 
+                            var dailyPrice = reservation.AcceptedOfferId.HasValue
+                                ? item.ApprovedDailyPrice ?? 0m
+                                : equipment?.DailyPrice ?? 0m;
+
                             if (equipment == null ||
                                 item.Quantity < 1 ||
                                 item.Quantity > 100000 ||
-                                equipment.DailyPrice <= 0 ||
+                                dailyPrice <= 0 ||
                                 equipment.Currency != "USD")
                             {
                                 return DecisionError(
@@ -419,10 +553,9 @@ namespace GearShare.Admin.Controllers
                                      "units are available for the full period."));
                             }
 
-                            item.ApprovedDailyPrice =
-                                equipment.DailyPrice;
+                            item.ApprovedDailyPrice = dailyPrice;
 
-                            total += equipment.DailyPrice *
+                            total += dailyPrice *
                                      item.Quantity *
                                      days;
                         }
@@ -448,7 +581,66 @@ namespace GearShare.Admin.Controllers
 
                 reservation.ReviewedByUserId = reviewerId;
                 reservation.ReviewedAtUtc = DateTimeOffset.UtcNow;
+                if (reservation.AcceptedOfferId.HasValue)
+                {
+                    var acceptedOffer = reservation.AcceptedOffer
+                        ?? throw new InvalidOperationException(
+                            "Accepted offer is missing.");
 
+                    if (targetStatus == ReservationStatus.Approved)
+                    {
+                        reservation.BookingStatus =
+                            BookingStatus.AwaitingPayment;
+                        reservation.BookingRevision = 1;
+
+                        reservation.PaymentDueAtUtc =
+                            DateTimeOffset.UtcNow.Add(
+                                ContractRules.PaymentWindow);
+
+                        var confirmedItems = reservation.Items
+                            .Select(item => new ConfirmedBookingItem(
+                                item.EquipmentId,
+                                item.Quantity,
+                                item.ApprovedDailyPrice!.Value,
+                                item.ApprovedDailyPrice.Value *
+                                    item.Quantity *
+                                    reservation.RentalDays))
+                            .ToList();
+
+                        var confirmation = new RentalBookingConfirmed(
+                           acceptedOffer.InquiryId,
+                           acceptedOffer.Id,
+                           reservation.Id,
+                           reservation.ApprovedTotal!.Value,
+                           reservation.Currency,
+                           reservation.PaymentDueAtUtc.Value,
+                           reservation.BookingRevision,
+                           confirmedItems,
+                           reservation.ScheduledPickupAtUtc);
+
+                        _eventService.QueueMessage(
+                            MessageTypes.RentalBookingConfirmed,
+                            RoutingKeys.RentalBookingConfirmed,
+                            confirmation,
+                            acceptedOffer.InquiryId);
+                    }
+                    else if (
+                        targetStatus == ReservationStatus.Rejected ||
+                        (targetStatus == ReservationStatus.Cancelled &&
+                         reservation.BookingStatus == null))
+                    {
+                        var rejection = new RentalBookingRejected(
+                            acceptedOffer.InquiryId,
+                            acceptedOffer.Id,
+                            reason ?? "Booking rejected.");
+
+                        _eventService.QueueMessage(
+                            MessageTypes.RentalBookingRejected,
+                            RoutingKeys.RentalBookingRejected,
+                            rejection,
+                            acceptedOffer.InquiryId);
+                    }
+                }
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
 

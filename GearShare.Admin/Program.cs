@@ -32,9 +32,16 @@ namespace GearShare.Admin
 
             builder.Services.AddControllersWithViews();
             builder.Services.AddScoped<EquipmentAvailabilityService>();
-            builder.Services.AddScoped<EquipmentAvailabilityService>();
+            builder.Services.AddScoped<BookingCancellationService>();
             builder.Services.AddScoped<SimulatedSupplierAdapter>();
             builder.Services.AddScoped<RentalOfferService>();
+            builder.Services.AddScoped<BookingAcceptanceService>();
+
+            // Payment processing
+            builder.Services.AddScoped<BookingPaymentService>();
+
+            // Automatic booking expiration
+            builder.Services.AddHostedService<BookingExpirationService>();
             builder.Services.AddScoped<CatalogueEventService>();
             builder.Services.AddScoped<CatalogueSyncService>();
             builder.Services.AddScoped<AdminInboxProcessor>();
@@ -97,15 +104,12 @@ namespace GearShare.Admin
             }
 
             app.UseHttpsRedirection();
-            // Block public registration in the staff application.
+            // Public registration is disabled in the staff application.
             app.Use(async (context, next) =>
             {
-                if (context.Request.Path.StartsWithSegments(
-                    "/Identity/Account/Register"))
+                if (context.Request.Path.StartsWithSegments("/Identity/Account/Register"))
                 {
-                    context.Response.StatusCode =
-                        StatusCodes.Status404NotFound;
-
+                    context.Response.StatusCode = StatusCodes.Status404NotFound;
                     return;
                 }
 

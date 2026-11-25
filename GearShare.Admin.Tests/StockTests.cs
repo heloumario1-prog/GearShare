@@ -65,8 +65,13 @@ public sealed class StockTests(SqlFixture sql) : IClassFixture<SqlFixture>
         controller.TempData = new TempDataDictionary(controller.HttpContext, new MemoryTempData());
         return controller;
     }
-    private static ReservationsController Reservations(ApplicationDbContext db) => Prepare(new ReservationsController(
-        db, new(db), new TestEnvironment(), NullLogger<ReservationsController>.Instance));
+    private static ReservationsController Reservations(ApplicationDbContext db)
+        => Prepare(new ReservationsController(
+            db,
+            new(db),
+            new TestEnvironment(),
+            NullLogger<ReservationsController>.Instance,
+            new CatalogueEventService(db)));
     private static MaintenanceController Maintenances(ApplicationDbContext db) => Prepare(new MaintenanceController(
         db, new(db), NullLogger<MaintenanceController>.Instance));
     private static EquipmentsController Equipments(ApplicationDbContext db) => Prepare(new EquipmentsController(
