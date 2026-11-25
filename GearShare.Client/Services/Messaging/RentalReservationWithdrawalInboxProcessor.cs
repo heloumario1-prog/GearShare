@@ -66,8 +66,10 @@ public sealed class RentalReservationWithdrawalInboxProcessor(
 
         if (value.Withdrawn)
         {
-            if (inquiry.Status == "WithdrawalPending")
+            if (inquiry.Status is "WithdrawalPending" or "BookingRejected")
             {
+                // A rejected acceptance followed by a successful withdrawal
+                // still leaves no active booking, regardless of event order.
                 inquiry.Status = "Withdrawn";
                 inquiry.BookingRejectionReason = null;
             }
