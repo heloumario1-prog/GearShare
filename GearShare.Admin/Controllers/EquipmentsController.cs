@@ -2,6 +2,7 @@ using System.Data;
 using GearShare.Admin.Data;
 using GearShare.Admin.Models;
 using GearShare.Admin.Services;
+using GearShare.Admin.Services.Messaging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -15,15 +16,18 @@ namespace GearShare.Admin.Controllers
         private readonly ApplicationDbContext _context;
         private readonly EquipmentAvailabilityService _availability;
         private readonly ILogger<EquipmentsController> _logger;
+        private readonly CatalogueEventService _catalogueEventService;
 
         public EquipmentsController(
             ApplicationDbContext context,
             EquipmentAvailabilityService availability,
-            ILogger<EquipmentsController> logger)
+            ILogger<EquipmentsController> logger,
+            CatalogueEventService catalogueEventService)
         {
             _context = context;
             _availability = availability;
             _logger = logger;
+            _catalogueEventService = catalogueEventService;
         }
 
         // GET: Equipments
@@ -123,7 +127,10 @@ namespace GearShare.Admin.Controllers
             if (ModelState.IsValid)
             {
                 equipment.Id = Guid.NewGuid();
+                equipment.Revision = 1;
+                equipment.UpdatedAtUtc = DateTimeOffset.UtcNow;
                 _context.Equipment.Add(equipment);
+                _catalogueEventService.QueueEquipmentUpserted(equipment);
 
                 if (await TrySaveAsync())
                 {
@@ -232,6 +239,10 @@ namespace GearShare.Admin.Controllers
                     existing.ImageUrl = equipment.ImageUrl;
                     existing.TotalQuantity = equipment.TotalQuantity;
                     existing.IsActive = equipment.IsActive;
+                    existing.Revision++;
+                    existing.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+                    _catalogueEventService.QueueEquipmentUpserted(existing);
 
                     if (await TrySaveAsync())
                     {
@@ -317,14 +328,22 @@ namespace GearShare.Admin.Controllers
                 return View("Delete", equipment);
             }
 
-            // Restrict foreign keys also protect against a related
-            // record being inserted after the check above.
-            _context.Equipment.Remove(equipment);
+            if (!equipment.IsActive)
+            {
+                TempData["Success"] = "Equipment is already inactive.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            equipment.IsActive = false;
+            equipment.Revision++;
+            equipment.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+            _catalogueEventService.QueueEquipmentUpserted(equipment);
 
             if (await TrySaveAsync())
             {
                 TempData["Success"] =
-                    "Equipment deleted successfully.";
+                    "Equipment deactivated successfully.";
 
                 return RedirectToAction(nameof(Index));
             }

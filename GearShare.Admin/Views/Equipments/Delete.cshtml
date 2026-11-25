@@ -1,14 +1,15 @@
 @model GearShare.Admin.Models.Equipment
 
 @{
-    ViewData["Title"] = "Delete equipment";
+    ViewData["Title"] = "Deactivate equipment";
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-        <h1 class="h2 mb-1">Delete equipment</h1>
+        <h1 class="h2 mb-1">Deactivate equipment</h1>
+
         <p class="text-muted mb-0">
-            Review the equipment before confirming removal.
+            Review the equipment before confirming deactivation.
         </p>
     </div>
 
@@ -22,14 +23,31 @@
      role="alert">
 </div>
 
-<div class="alert alert-warning" role="alert">
-    Deleting this equipment permanently removes its inventory record.
-    To temporarily stop offering it, edit the equipment and turn off
-    <strong>Active</strong> instead.
-</div>
+@if (!Model.IsActive)
+{
+    <div class="alert alert-info" role="alert">
+        This equipment is already inactive.
+        You can reactivate it from the Edit page.
+    </div>
+}
+else
+{
+    <div class="alert alert-warning" role="alert">
+        Deactivating this equipment stops offering it for new rentals.
+
+        Its inventory record, reservation history and maintenance
+        history will be preserved.
+
+        Existing approved reservations remain in place.
+
+        The updated status will be synchronized with the
+        Client catalogue.
+    </div>
+}
 
 <div class="card border-0 shadow-sm">
     <div class="card-body p-4">
+
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
             <div>
                 <h2 class="h4 mb-1">@Model.Name</h2>
@@ -47,6 +65,7 @@
         </div>
 
         <dl class="row mb-0">
+
             <dt class="col-sm-4 mb-2">Category</dt>
             <dd class="col-sm-8 mb-3">
                 @(Model.Category?.Name ?? "Unavailable")
@@ -68,6 +87,7 @@
             <dd class="col-sm-8 mb-3">
                 @Model.TotalQuantity
             </dd>
+
         </dl>
 
         <hr />
@@ -80,14 +100,24 @@
 
             <input type="hidden" asp-for="Id" />
 
-            <button type="submit" class="btn btn-danger px-4">
-                Delete equipment
-            </button>
+            @if (Model.IsActive && ViewData.ModelState.IsValid)
+            {
+                <button type="submit" class="btn btn-danger px-4">
+                    Deactivate equipment
+                </button>
+            }
+
+            <a asp-action="Edit"
+               asp-route-id="@Model.Id"
+               class="btn btn-outline-primary px-4">
+                Edit equipment
+            </a>
 
             <a asp-action="Index"
                class="btn btn-outline-secondary px-4">
                 Cancel
             </a>
+
         </form>
     </div>
 </div>

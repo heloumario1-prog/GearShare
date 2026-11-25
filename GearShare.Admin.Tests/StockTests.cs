@@ -15,6 +15,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
+using GearShare.Admin.Services.Messaging;
 
 namespace GearShare.Admin.Tests;
 
@@ -69,7 +70,8 @@ public sealed class StockTests(SqlFixture sql) : IClassFixture<SqlFixture>
     private static MaintenanceController Maintenances(ApplicationDbContext db) => Prepare(new MaintenanceController(
         db, new(db), NullLogger<MaintenanceController>.Instance));
     private static EquipmentsController Equipments(ApplicationDbContext db) => Prepare(new EquipmentsController(
-        db, new(db), NullLogger<EquipmentsController>.Instance));
+        db, new(db), NullLogger<EquipmentsController>.Instance,
+        new CatalogueEventService(db)));
     private async Task<Reservation> Reload(Guid id)
     {
         await using var db = sql.Context(); return await db.Reservations.Include(r => r.Items).SingleAsync(r => r.Id == id);

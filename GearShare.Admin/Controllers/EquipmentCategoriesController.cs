@@ -1,5 +1,6 @@
 using GearShare.Admin.Data;
 using GearShare.Admin.Models;
+using GearShare.Admin.Services.Messaging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,13 +12,16 @@ namespace GearShare.Admin.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly ILogger<EquipmentCategoriesController> _logger;
+        private readonly CatalogueEventService _catalogueEventService;
 
         public EquipmentCategoriesController(
             ApplicationDbContext context,
-            ILogger<EquipmentCategoriesController> logger)
+            ILogger<EquipmentCategoriesController> logger,
+            CatalogueEventService catalogueEventService)
         {
             _context = context;
             _logger = logger;
+            _catalogueEventService = catalogueEventService;
         }
 
         // GET: EquipmentCategories
@@ -89,11 +93,18 @@ namespace GearShare.Admin.Controllers
             if (ModelState.IsValid)
             {
                 category.Id = Guid.NewGuid();
+                category.Revision = 1;
+                category.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
                 _context.EquipmentCategories.Add(category);
+
+                _catalogueEventService.QueueCategoryUpserted(category);
 
                 if (await TrySaveAsync())
                 {
-                    TempData["Success"] = "Category created successfully.";
+                    TempData["Success"] =
+                        "Category created successfully.";
+
                     return RedirectToAction(nameof(Index));
                 }
             }
@@ -152,9 +163,16 @@ namespace GearShare.Admin.Controllers
                 existing.Description = category.Description;
                 existing.IsActive = category.IsActive;
 
+                existing.Revision++;
+                existing.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+                _catalogueEventService.QueueCategoryUpserted(existing);
+
                 if (await TrySaveAsync())
                 {
-                    TempData["Success"] = "Category updated successfully.";
+                    TempData["Success"] =
+                        "Category updated successfully.";
+
                     return RedirectToAction(nameof(Index));
                 }
             }
@@ -200,16 +218,30 @@ namespace GearShare.Admin.Controllers
             {
                 ModelState.AddModelError(
                     string.Empty,
-                    "This category contains equipment. Move the equipment to another category before deleting it.");
+                    "This category contains equipment. Move the equipment to another category before deactivating it.");
 
                 return View("Delete", category);
             }
 
-            _context.EquipmentCategories.Remove(category);
+            if (!category.IsActive)
+            {
+                TempData["Success"] =
+                    "Category is already inactive.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            category.IsActive = false;
+            category.Revision++;
+            category.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+            _catalogueEventService.QueueCategoryUpserted(category);
 
             if (await TrySaveAsync())
             {
-                TempData["Success"] = "Category deleted successfully.";
+                TempData["Success"] =
+                    "Category deactivated successfully.";
+
                 return RedirectToAction(nameof(Index));
             }
 
@@ -233,8 +265,11 @@ namespace GearShare.Admin.Controllers
             EquipmentCategory category,
             Guid? excludedId = null)
         {
-            category.Name = (category.Name ?? string.Empty).Trim();
-            category.Description = category.Description?.Trim();
+            category.Name =
+                (category.Name ?? string.Empty).Trim();
+
+            category.Description =
+                category.Description?.Trim();
 
             if (string.IsNullOrWhiteSpace(category.Name))
             {
@@ -245,7 +280,8 @@ namespace GearShare.Admin.Controllers
                 return;
             }
 
-            var normalizedName = category.Name.ToUpperInvariant();
+            var normalizedName =
+                category.Name.ToUpperInvariant();
 
             var duplicate = await _context.EquipmentCategories
                 .AnyAsync(c =>

@@ -130,12 +130,15 @@
                                             Edit
                                         </a>
 
-                                        <a asp-action="Delete"
-                                           asp-route-id="@item.Id"
-                                           class="btn btn-sm btn-outline-danger"
-                                           aria-label="@($"Delete {item.Name}")">
-                                            Delete
-                                        </a>
+                                        @if (item.IsActive)
+                                        {
+                                            <a asp-action="Delete"
+                                               asp-route-id="@item.Id"
+                                               class="btn btn-sm btn-outline-danger"
+                                               aria-label="@($"Deactivate {item.Name}")">
+                                                Deactivate
+                                            </a>
+                                        }
                                     }
                                 </div>
                             </td>
