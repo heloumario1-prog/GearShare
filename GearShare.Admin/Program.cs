@@ -33,6 +33,7 @@ namespace GearShare.Admin
             builder.Services.AddControllersWithViews();
             builder.Services.AddScoped<EquipmentAvailabilityService>();
             builder.Services.AddScoped<BookingCancellationService>();
+            builder.Services.AddScoped<BookingWithdrawalService>();
             builder.Services.AddScoped<SimulatedSupplierAdapter>();
             builder.Services.AddScoped<RentalOfferService>();
             builder.Services.AddScoped<BookingAcceptanceService>();
