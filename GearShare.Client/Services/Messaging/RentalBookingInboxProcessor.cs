@@ -171,7 +171,8 @@ public sealed class RentalBookingInboxProcessor(
             return;
         }
 
-        if (inquiry.Status != "OfferAcceptancePending" ||
+        if (inquiry.Status is not
+            ("OfferAcceptancePending" or "WithdrawalPending") ||
             offer.AcceptedAtUtc is null)
         {
             throw new JsonException(
@@ -291,7 +292,8 @@ public sealed class RentalBookingInboxProcessor(
             return;
         }
 
-        if (inquiry.Status != "OfferAcceptancePending" ||
+        if (inquiry.Status is not
+            ("OfferAcceptancePending" or "WithdrawalPending") ||
             offer.AcceptedAtUtc is null)
         {
             throw new JsonException(
