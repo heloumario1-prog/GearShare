@@ -91,6 +91,14 @@ public sealed class CatalogInboxConsumer(
 
 
                 if (delivery.RoutingKey ==
+                    RoutingKeys.RentalReservationWithdrawalResolved)
+                {
+                    var processor = scope.ServiceProvider
+                        .GetRequiredService<RentalReservationWithdrawalInboxProcessor>();
+                    await processor.ProcessAsync(
+                        delivery.RoutingKey, delivery.Body, stoppingToken);
+                }
+                else if (delivery.RoutingKey ==
                     RoutingKeys.RentalCancellationRejected)
                 {
                     var processor = scope.ServiceProvider
