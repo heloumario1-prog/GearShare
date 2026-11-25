@@ -105,11 +105,22 @@ public sealed class AdminInboxConsumer(
                         "Message type is invalid.");
                 }
 
-                if (messageType != MessageTypes.CatalogSyncRequested ||
-                    delivery.RoutingKey != RoutingKeys.CatalogSyncRequested)
+                var expectedRoutingKey = messageType switch
                 {
-                    throw new NotSupportedException(
-                        $"Unsupported incoming message: {messageType}");
+                    MessageTypes.CatalogSyncRequested =>
+                        RoutingKeys.CatalogSyncRequested,
+
+                    MessageTypes.RentalInquiryRequested =>
+                        RoutingKeys.RentalInquiryRequested,
+
+                    _ => throw new NotSupportedException(
+                        $"Unsupported incoming message: {messageType}")
+                };
+
+                if (delivery.RoutingKey != expectedRoutingKey)
+                {
+                    throw new ArgumentException(
+                        $"Invalid routing key for message type {messageType}.");
                 }
 
                 using var scope = scopeFactory.CreateScope();
