@@ -85,6 +85,7 @@ namespace GearShare.Client
             builder.Services.AddScoped<BookingStatusInboxProcessor>();
 
             builder.Services.AddScoped<RentalCancellationInboxProcessor>();
+            builder.Services.AddScoped<RentalReservationWithdrawalInboxProcessor>();
 
             builder.Services.AddScoped<RentalStatusInboxProcessor>();
 
