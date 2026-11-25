@@ -15,6 +15,7 @@ public sealed class AdminInboxProcessor(
     BookingAcceptanceService bookingAcceptanceService,
     BookingPaymentService bookingPaymentService,
     BookingCancellationService bookingCancellationService,
+    BookingWithdrawalService bookingWithdrawalService,
     ILogger<AdminInboxProcessor> logger)
 {
     public async Task ProcessAsync(
@@ -112,6 +113,22 @@ public sealed class AdminInboxProcessor(
                     ValidateEnvelope(envelope, messageType);
                     await ProcessOnceAsync(envelope,
                         () => bookingCancellationService.ProcessAsync(envelope, cancellationToken),
+                        cancellationToken);
+                    break;
+                }
+
+            case MessageTypes.RentalReservationWithdrawalRequested:
+                {
+                    var envelope = MessagingJson
+                        .DeserializeEnvelope<RentalReservationWithdrawalRequested>(
+                            payloadJson);
+
+                    ValidateEnvelope(envelope, messageType);
+
+                    await ProcessOnceAsync(
+                        envelope,
+                        () => bookingWithdrawalService.ProcessAsync(
+                            envelope, cancellationToken),
                         cancellationToken);
                     break;
                 }
