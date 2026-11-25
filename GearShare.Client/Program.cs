@@ -28,6 +28,12 @@ namespace GearShare.Client
 
             builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
                 .AddEntityFrameworkStores<ApplicationDbContext>();
+            // Keep Client and Admin sessions independent on localhost.
+            builder.Services.ConfigureApplicationCookie(options =>
+            {
+                options.Cookie.Name = "GearShare.Client.Auth";
+            });
+
 
             builder.Services.AddControllersWithViews();
 
