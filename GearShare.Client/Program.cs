@@ -31,8 +31,6 @@ namespace GearShare.Client
 
             builder.Services.AddControllersWithViews();
 
-            builder.Services.Configure<CancellationPolicyOptions>(
-            builder.Configuration.GetSection("CancellationPolicy"));
 
             builder.Services.AddScoped<RentalCancellationPolicy>();
 
