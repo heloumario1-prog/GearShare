@@ -122,6 +122,9 @@ public sealed class AdminInboxConsumer(
                     MessageTypes.RentalCancellationRequested =>
                         RoutingKeys.RentalCancellationRequested,
 
+                    MessageTypes.RentalReservationWithdrawalRequested =>
+                        RoutingKeys.RentalReservationWithdrawalRequested,
+
                     _ => throw new NotSupportedException(
                         $"Unsupported incoming message: {messageType}")
                 };
