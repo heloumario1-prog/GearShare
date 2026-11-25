@@ -175,8 +175,44 @@ public sealed class RentalCancellationOrderingTests
                 await ApplyStatusAsync();
             }
 
-            // A delivery retry with the same MessageId must not change state.
+            // Transport duplicate (same MessageId) must not change state.
             await ApplyRejectionAsync();
+
+            // A semantic duplicate with a new MessageId and the same
+            // resolution is also safe and idempotent.
+            var equivalent = MessageEnvelopes.Create(
+                MessageTypes.RentalCancellationRejected,
+                rejected.Payload, inquiryId, occurredAtUtc: now.AddSeconds(2));
+            await using (var duplicateDb = new ApplicationDbContext(options))
+            {
+                var duplicateProcessor = new RentalCancellationInboxProcessor(
+                    duplicateDb,
+                    NullLogger<RentalCancellationInboxProcessor>.Instance);
+                await duplicateProcessor.ProcessAsync(
+                    RoutingKeys.RentalCancellationRejected,
+                    Encoding.UTF8.GetBytes(JsonSerializer.Serialize(
+                        equivalent, MessagingJson.CreateOptions())),
+                    CancellationToken.None);
+            }
+
+            // A new message that contradicts the saved rejection must fail.
+            var conflicting = MessageEnvelopes.Create(
+                MessageTypes.RentalCancellationRejected,
+                new RentalCancellationRejected(
+                    bookingId, "Conflicting resolution."),
+                inquiryId, occurredAtUtc: now.AddSeconds(3));
+            await using (var conflictDb = new ApplicationDbContext(options))
+            {
+                var conflictProcessor = new RentalCancellationInboxProcessor(
+                    conflictDb,
+                    NullLogger<RentalCancellationInboxProcessor>.Instance);
+                await Assert.ThrowsAsync<JsonException>(() =>
+                    conflictProcessor.ProcessAsync(
+                        RoutingKeys.RentalCancellationRejected,
+                        Encoding.UTF8.GetBytes(JsonSerializer.Serialize(
+                            conflicting, MessagingJson.CreateOptions())),
+                        CancellationToken.None));
+            }
 
             await using var verify = new ApplicationDbContext(options);
             var booking = await verify.RentalBookings.AsNoTracking()
@@ -191,9 +227,12 @@ public sealed class RentalCancellationOrderingTests
             Assert.Equal(
                 "Booking closed before cancellation decision.",
                 request.RejectionReason);
-            Assert.Equal(2, await verify.InboxMessages.CountAsync(
+            Assert.Equal(3, await verify.InboxMessages.CountAsync(
                 x => x.MessageId == rejected.MessageId ||
-                     x.MessageId == terminal.MessageId));
+                     x.MessageId == terminal.MessageId ||
+                     x.MessageId == equivalent.MessageId));
+            Assert.False(await verify.InboxMessages.AnyAsync(
+                x => x.MessageId == conflicting.MessageId));
 
             var expectedDisplay = terminalStatus == BookingStatus.Expired
                 ? CancellationRequestDisplayState.BookingExpired
