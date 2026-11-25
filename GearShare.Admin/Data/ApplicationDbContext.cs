@@ -97,6 +97,13 @@ namespace GearShare.Admin.Data
             {
                 entity.HasIndex(category => category.Name)
                     .IsUnique();
+
+                entity.Property(category => category.Revision)
+                    .HasDefaultValue(1L)
+                    .IsConcurrencyToken();
+
+                entity.Property(category => category.UpdatedAtUtc)
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
             });
 
             builder.Entity<Equipment>(entity =>
@@ -109,6 +116,13 @@ namespace GearShare.Admin.Data
 
                 entity.Property(equipment => equipment.Currency)
                     .HasMaxLength(3);
+
+                entity.Property(equipment => equipment.Revision)
+                    .HasDefaultValue(1L)
+                    .IsConcurrencyToken();
+
+                entity.Property(equipment => equipment.UpdatedAtUtc)
+                    .HasDefaultValueSql("SYSUTCDATETIME()");
 
                 entity.HasOne(equipment => equipment.Category)
                     .WithMany(category => category.EquipmentItems)

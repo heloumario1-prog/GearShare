@@ -17,6 +17,12 @@ namespace GearShare.Admin.Models
         [Display(Name = "Active")]
         public bool IsActive { get; set; } = true;
 
+        [ConcurrencyCheck]
+        public long Revision { get; set; } = 1;
+
+        public DateTimeOffset UpdatedAtUtc { get; set; }
+            = DateTimeOffset.UtcNow;
+
         public ICollection<Equipment> EquipmentItems { get; set; }
             = new List<Equipment>();
     }

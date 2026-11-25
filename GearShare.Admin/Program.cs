@@ -2,6 +2,8 @@ using GearShare.Admin.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using GearShare.Admin.Services;
+using GearShare.Admin.Services.Messaging;
+using RabbitMQ.Client;
 
 namespace GearShare.Admin
 {
@@ -33,6 +35,38 @@ namespace GearShare.Admin
             builder.Services.AddScoped<EquipmentAvailabilityService>();
             builder.Services.AddScoped<SimulatedSupplierAdapter>();
             builder.Services.AddScoped<RentalOfferService>();
+            builder.Services.AddScoped<CatalogueEventService>();
+            builder.Services.AddScoped<CatalogueSyncService>();
+            builder.Services.AddScoped<AdminInboxProcessor>();
+            builder.Services.AddSingleton(sp =>
+            {
+                var config = sp.GetRequiredService<IConfiguration>();
+
+                return new ConnectionFactory
+                {
+                    HostName = config["RabbitMQ:HostName"] ?? "localhost",
+
+                    Port = int.TryParse(
+                        config["RabbitMQ:Port"], out int port)
+                        ? port : 5672,
+
+                    UserName = config["RabbitMQ:UserName"] ?? string.Empty,
+                    Password = config["RabbitMQ:Password"] ?? string.Empty,
+
+                    AutomaticRecoveryEnabled = true,
+                    TopologyRecoveryEnabled = true,
+                    NetworkRecoveryInterval = TimeSpan.FromSeconds(5),
+
+                    ClientProvidedName = "GearShare.Admin"
+                };
+            });
+
+            builder.Services.AddSingleton<RabbitMqConnectionManager>();
+
+            builder.Services.AddHostedService(sp =>
+                sp.GetRequiredService<RabbitMqConnectionManager>());
+            builder.Services.AddHostedService<OutboxPublisher>();
+            builder.Services.AddHostedService<AdminInboxConsumer>();
             // Recheck Identity security stamps on each authenticated request.
             // This makes disabled/deleted accounts lose existing access promptly.
             builder.Services.Configure<SecurityStampValidatorOptions>(options =>
