@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using GearShare.Admin.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace GearShare.Admin.Tests;
@@ -102,6 +103,18 @@ public sealed class HttpTests(SqlFixture sql) : IClassFixture<SqlFixture>
         var availability = await new GearShare.Admin.Services.EquipmentAvailabilityService(db)
             .GetAsync(equipmentId, existing.StartDate, existing.EndDate);
         Assert.Equal(10, availability.AvailableQuantity);
+    }
+
+    [Fact]
+    public async Task Public_registration_is_blocked_for_get_and_post()
+    {
+        using var host = sql.Host();
+        using var client = host.Client();
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/Identity/Account/Register")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync("/Identity/Account/Register",
+            new FormUrlEncodedContent(new Dictionary<string, string> { ["Input.Email"] = "public@example.test" }))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/Reservations")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/Staff")).StatusCode);
     }
 
     private async Task<Reservation> SeedRequest()

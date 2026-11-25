@@ -7,6 +7,7 @@ namespace GearShare.Admin.Models
         public Guid Id { get; set; }
 
         public Guid ReservationId { get; set; }
+        public long Revision { get; set; } = 1;
 
         public Reservation? Reservation { get; set; }
 

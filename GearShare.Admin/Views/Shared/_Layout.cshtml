@@ -30,12 +30,15 @@
           href="~/css/admin.css"
           asp-append-version="true" />
 </head>
+
 <body class="gs-body">
+
     <a href="#mainContent" class="gs-skip-link">
         Skip to content
     </a>
 
     <div class="gs-shell">
+
         @if (isStaffUser)
         {
             <aside id="adminSidebar"
@@ -46,6 +49,7 @@
                    asp-controller="Home"
                    asp-action="Index"
                    class="gs-brand">
+
                     <span class="gs-logo" aria-hidden="true">GS</span>
                     <span>GearShare</span>
                 </a>
@@ -53,6 +57,7 @@
                 <p class="gs-nav-label">Workspace</p>
 
                 <nav class="nav flex-column">
+
                     <a asp-area=""
                        asp-controller="Home"
                        asp-action="Index"
@@ -80,15 +85,25 @@
                     <a asp-area=""
                        asp-controller="Maintenance"
                        asp-action="Index"
-                       class="gs-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Maintenance" ? "active" : "")">
+                       class="gs-nav-link @(currentController == "Maintenance" ? "active" : "")"
+                       aria-current="@(currentController == "Maintenance" ? "page" : null)">
                         Maintenance
                     </a>
 
                     <a asp-area=""
                        asp-controller="Reservations"
                        asp-action="Index"
-                       class="gs-nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reservations" ? "active" : "")">
+                       class="gs-nav-link @(currentController == "Reservations" ? "active" : "")"
+                       aria-current="@(currentController == "Reservations" ? "page" : null)">
                         Reservations
+                    </a>
+
+                    <a asp-area=""
+                       asp-controller="Rentals"
+                       asp-action="Index"
+                       class="gs-nav-link @(currentController == "Rentals" ? "active" : "")"
+                       aria-current="@(currentController == "Rentals" ? "page" : null)">
+                        Rentals
                     </a>
 
                     @if (User.IsInRole("Admin"))
@@ -101,18 +116,23 @@
                             Staff accounts
                         </a>
                     }
+
                 </nav>
 
                 <div class="gs-sidebar-note">
                     Equipment rental<br />
                     Operations workspace
                 </div>
+
             </aside>
         }
 
         <div class="gs-workspace">
+
             <header class="gs-topbar">
+
                 <div class="d-flex align-items-center gap-3">
+
                     @if (isStaffUser)
                     {
                         <button class="gs-mobile-toggle d-lg-none"
@@ -126,16 +146,21 @@
                     }
 
                     <div>
-                        <div class="gs-topbar-title">GearShare Admin</div>
+                        <div class="gs-topbar-title">
+                            GearShare Admin
+                        </div>
+
                         <div class="gs-topbar-subtitle">
                             @(ViewData["Title"] ?? "Operations")
                         </div>
                     </div>
+
                 </div>
 
                 <div class="gs-user">
                     <partial name="_LoginPartial" />
                 </div>
+
             </header>
 
             <main id="mainContent" class="gs-main">
@@ -145,13 +170,19 @@
             <footer class="gs-footer">
                 &copy; @DateTime.Now.Year GearShare · Operations workspace
             </footer>
+
         </div>
+
     </div>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
+
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <script src="~/js/site.js"
+            asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
+
 </body>
 </html>

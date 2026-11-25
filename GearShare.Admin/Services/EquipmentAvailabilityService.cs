@@ -19,7 +19,8 @@ namespace GearShare.Admin.Services
             DateOnly startDate,
             DateOnly endDate,
             Guid? excludedReservationId = null,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            bool allowInactiveForFulfillment = false)
         {
             if (startDate == default || endDate <= startDate)
             {
@@ -77,7 +78,10 @@ namespace GearShare.Admin.Services
                     item.Reservation.EndDate > startDate &&
                     (!excludedReservationId.HasValue ||
                      item.ReservationId !=
-                         excludedReservationId.Value))
+                         excludedReservationId.Value) &&
+                    !_context.RentalItems.Any(
+                        rentalItem =>
+                            rentalItem.ReservationItemId == item.Id))
                 .Select(item => new
                 {
                     item.Reservation!.StartDate,
@@ -86,8 +90,27 @@ namespace GearShare.Admin.Services
                 })
                 .ToListAsync(cancellationToken);
 
+            var rentalItems = await _context.RentalItems
+                .AsNoTracking()
+                .Where(item =>
+                    item.ReservationItem != null &&
+                    item.ReservationItem.EquipmentId == equipmentId &&
+                    item.Rental != null)
+                .Select(item => new
+                {
+                    item.PickedUpQuantity,
+                    item.ReturnedQuantity,
+                    item.DamagedQuantity,
+                    item.Rental!.PickedUpAtUtc
+                })
+                .ToListAsync(cancellationToken);
+
+            var lebanonTimeZone =
+                TimeZoneInfo.FindSystemTimeZoneById("Asia/Beirut");
+
             var changes = new SortedDictionary<DateOnly, long>();
 
+            // Equipment unavailable because of maintenance.
             foreach (var record in maintenance)
             {
                 AddPeriod(
@@ -99,6 +122,7 @@ namespace GearShare.Admin.Services
                     endDate);
             }
 
+            // Approved reservations not yet picked up.
             foreach (var record in reservations)
             {
                 AddPeriod(
@@ -106,6 +130,34 @@ namespace GearShare.Admin.Services
                     record.StartDate,
                     record.EndDate,
                     record.Quantity,
+                    startDate,
+                    endDate);
+            }
+
+            // Equipment physically held by customers.
+            foreach (var item in rentalItems)
+            {
+                var outstandingQuantity =
+                    item.PickedUpQuantity - item.ReturnedQuantity;
+
+                var unavailableQuantity =
+                    outstandingQuantity + item.DamagedQuantity;
+
+                if (unavailableQuantity <= 0)
+                {
+                    continue;
+                }
+
+                var pickupDate = DateOnly.FromDateTime(
+                    TimeZoneInfo.ConvertTime(
+                        item.PickedUpAtUtc,
+                        lebanonTimeZone).DateTime);
+
+                AddPeriod(
+                    changes,
+                    pickupDate,
+                    endDate,
+                    unavailableQuantity,
                     startDate,
                     endDate);
             }
@@ -147,10 +199,10 @@ namespace GearShare.Admin.Services
             {
                 EquipmentId = equipment.Id,
                 Exists = true,
-                CanBeReserved = isOffered && available > 0,
+                CanBeReserved = (isOffered || allowInactiveForFulfillment) && available > 0,
                 TotalQuantity = equipment.TotalQuantity,
                 PeakUnavailableQuantity = peak,
-                AvailableQuantity = isOffered ? available : 0,
+                AvailableQuantity = isOffered || allowInactiveForFulfillment ? available : 0,
                 Message = message
             };
         }

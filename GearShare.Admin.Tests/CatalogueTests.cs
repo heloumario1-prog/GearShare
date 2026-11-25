@@ -128,10 +128,8 @@ public sealed class CatalogueTests(SqlFixture sql)
             .Where(m => m.MessageType == MessageTypes.CategoryUpserted)
             .ToListAsync();
 
-        var message = Assert.Single(messages.Where(m =>
-            MessagingJson
-                .DeserializeEnvelope<CategoryUpserted>(m.PayloadJson)
-                .Payload.CategoryId == category.Id));
+        var message = Assert.Single(messages, m =>
+            MessagingJson.DeserializeEnvelope<CategoryUpserted>(m.PayloadJson).Payload.CategoryId == category.Id);
 
         var envelope = MessagingJson
             .DeserializeEnvelope<CategoryUpserted>(message.PayloadJson);
@@ -192,10 +190,8 @@ public sealed class CatalogueTests(SqlFixture sql)
             .Where(m => m.MessageType == MessageTypes.CategoryUpserted)
             .ToListAsync();
 
-        var envelope = Assert.Single(messages
-            .Select(m => MessagingJson
-                .DeserializeEnvelope<CategoryUpserted>(m.PayloadJson))
-            .Where(e => e.Payload.CategoryId == category.Id));
+        var envelope = MessagingJson.DeserializeEnvelope<CategoryUpserted>(Assert.Single(messages, m =>
+            MessagingJson.DeserializeEnvelope<CategoryUpserted>(m.PayloadJson).Payload.CategoryId == category.Id).PayloadJson);
 
         Assert.Equal(2L, envelope.Payload.Revision);
         Assert.Equal(saved.Description, envelope.Payload.Description);
@@ -241,10 +237,8 @@ public sealed class CatalogueTests(SqlFixture sql)
             .Where(m => m.MessageType == MessageTypes.CategoryUpserted)
             .ToListAsync();
 
-        var envelope = Assert.Single(messages
-            .Select(m => MessagingJson
-                .DeserializeEnvelope<CategoryUpserted>(m.PayloadJson))
-            .Where(e => e.Payload.CategoryId == category.Id));
+        var envelope = MessagingJson.DeserializeEnvelope<CategoryUpserted>(Assert.Single(messages, m =>
+            MessagingJson.DeserializeEnvelope<CategoryUpserted>(m.PayloadJson).Payload.CategoryId == category.Id).PayloadJson);
 
         Assert.False(envelope.Payload.IsActive);
         Assert.Equal(2L, envelope.Payload.Revision);
@@ -539,10 +533,8 @@ public sealed class CatalogueTests(SqlFixture sql)
             .Where(m => m.MessageType == MessageTypes.CategoryUpserted)
             .ToListAsync();
 
-        var envelope = Assert.Single(messages
-            .Select(m => MessagingJson
-                .DeserializeEnvelope<CategoryUpserted>(m.PayloadJson))
-            .Where(e => e.Payload.CategoryId == category.Id));
+        var envelope = MessagingJson.DeserializeEnvelope<CategoryUpserted>(Assert.Single(messages, m =>
+            MessagingJson.DeserializeEnvelope<CategoryUpserted>(m.PayloadJson).Payload.CategoryId == category.Id).PayloadJson);
 
         Assert.False(envelope.Payload.IsActive);
         Assert.Equal(2L, envelope.Payload.Revision);

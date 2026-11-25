@@ -204,7 +204,7 @@ namespace GearShare.Admin.Controllers
 
                 if (ModelState.IsValid)
                 {
-                    var today = DateOnly.FromDateTime(DateTime.Today);
+                    var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Beirut")).DateTime);
 
                     // Inspect every ongoing and future commitment.
                     // This reads date boundaries; it does not loop

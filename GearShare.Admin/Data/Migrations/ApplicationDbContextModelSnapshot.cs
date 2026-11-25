@@ -22,6 +22,53 @@ namespace GearShare.Admin.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("GearShare.Admin.Models.BookingPaymentRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Outcome")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("PaymentAttemptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReconciliationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset>("RecordedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("RequiresReconciliation")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequiresReconciliation");
+
+                    b.HasIndex("BookingId", "PaymentAttemptId")
+                        .IsUnique();
+
+                    b.ToTable("BookingPaymentRecords");
+                });
+
             modelBuilder.Entity("GearShare.Admin.Models.Equipment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -279,6 +326,9 @@ namespace GearShare.Admin.Data.Migrations
                     b.Property<DateTimeOffset?>("ReturnedAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -465,8 +515,35 @@ namespace GearShare.Admin.Data.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<long>("BookingRevision")
+                        .HasColumnType("bigint");
+
                     b.Property<int?>("BookingStatus")
                         .HasColumnType("int");
+
+                    b.Property<Guid?>("CancellationCorrelationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("CancellationDecidedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CancellationDecisionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid?>("CancellationRequestMessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CancellationRequestReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset?>("CancellationRequestedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CancellationReviewedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<DateTimeOffset?>("CancelledAtUtc")
                         .HasColumnType("datetimeoffset");
@@ -520,6 +597,9 @@ namespace GearShare.Admin.Data.Migrations
                         .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
+
+                    b.Property<DateTimeOffset?>("ScheduledPickupAtUtc")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date");
@@ -797,6 +877,15 @@ namespace GearShare.Admin.Data.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("GearShare.Admin.Models.BookingPaymentRecord", b =>
+                {
+                    b.HasOne("GearShare.Admin.Models.Reservation", null)
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("GearShare.Admin.Models.Equipment", b =>

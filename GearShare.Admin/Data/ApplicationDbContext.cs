@@ -41,6 +41,7 @@ namespace GearShare.Admin.Data
         public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
 
         public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+        public DbSet<BookingPaymentRecord> BookingPaymentRecords => Set<BookingPaymentRecord>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -56,6 +57,16 @@ namespace GearShare.Admin.Data
                 entity.Property(message => message.MessageType)
                     .HasMaxLength(200)
                     .IsRequired();
+            });
+
+            builder.Entity<BookingPaymentRecord>(entity =>
+            {
+                entity.HasIndex(payment => new { payment.BookingId, payment.PaymentAttemptId }).IsUnique();
+                entity.HasIndex(payment => payment.RequiresReconciliation);
+                entity.Property(payment => payment.Amount).HasPrecision(18, 2);
+                entity.Property(payment => payment.Currency).HasMaxLength(3).IsRequired();
+                entity.Property(payment => payment.ReconciliationReason).HasMaxLength(500);
+                entity.HasOne<Reservation>().WithMany().HasForeignKey(payment => payment.BookingId).OnDelete(DeleteBehavior.Restrict);
             });
 
             builder.Entity<OutboxMessage>(entity =>

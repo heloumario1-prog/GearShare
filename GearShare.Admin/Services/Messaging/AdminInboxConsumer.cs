@@ -113,6 +113,15 @@ public sealed class AdminInboxConsumer(
                     MessageTypes.RentalInquiryRequested =>
                         RoutingKeys.RentalInquiryRequested,
 
+                    MessageTypes.RentalOfferAccepted =>
+                        RoutingKeys.RentalOfferAccepted,
+
+                    MessageTypes.PaymentResultRecorded =>
+                        RoutingKeys.PaymentResultRecorded,
+
+                    MessageTypes.RentalCancellationRequested =>
+                        RoutingKeys.RentalCancellationRequested,
+
                     _ => throw new NotSupportedException(
                         $"Unsupported incoming message: {messageType}")
                 };
@@ -144,32 +153,17 @@ public sealed class AdminInboxConsumer(
                 // The unacknowledged message can be redelivered
                 // when the channel closes.
             }
-            catch (Exception ex) when (
-                ex is JsonException ||
-                ex is ArgumentException ||
-                ex is NotSupportedException ||
-                ex is InvalidOperationException)
-            {
-                logger.LogWarning(
-                    ex,
-                    "Invalid or unsupported Inbox message.");
-
-                await channel.BasicNackAsync(
-                    deliveryTag: delivery.DeliveryTag,
-                    multiple: false,
-                    requeue: false,
-                    cancellationToken: stoppingToken);
-            }
             catch (Exception ex)
             {
-                logger.LogError(
-                    ex,
-                    "Inbox processing failed.");
+                if (InboxFailurePolicy.ShouldDeadLetter(ex))
+                {
+                    logger.LogWarning(ex, "Persistent or invalid Inbox message. Dead-lettering.");
+                    await channel.BasicNackAsync(delivery.DeliveryTag, false, false, stoppingToken);
+                    return;
+                }
 
-                await Task.Delay(
-                    TimeSpan.FromSeconds(5),
-                    stoppingToken);
-
+                logger.LogError(ex, "Transient Inbox processing failure. Requeueing.");
+                await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
                 await channel.BasicNackAsync(
                     deliveryTag: delivery.DeliveryTag,
                     multiple: false,

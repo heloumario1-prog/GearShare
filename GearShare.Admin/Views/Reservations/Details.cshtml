@@ -4,15 +4,17 @@
 @{
     ViewData["Title"] = "Reservation details";
 
-    var today = DateOnly.FromDateTime(DateTime.Today);
+    var lebanonTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Beirut");
+    var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, lebanonTimeZone).DateTime);
     var version = Convert.ToBase64String(Model.RowVersion);
 
     var canReview = Model.Status == ReservationStatus.Requested;
 
     var canCancel =
-        Model.Status == ReservationStatus.Requested ||
-        (Model.Status == ReservationStatus.Approved &&
-         Model.StartDate > today);
+        Model.BookingStatus == null &&
+        (Model.Status == ReservationStatus.Requested ||
+         (Model.Status == ReservationStatus.Approved &&
+          Model.StartDate > today));
 
     var badgeClass = Model.Status switch
     {
@@ -23,13 +25,15 @@
     };
 
     var hasCurrentPrices = Model.Items.All(item =>
-        item.Equipment != null &&
-        item.Equipment.Currency == Model.Currency);
+        Model.AcceptedOfferId.HasValue
+            ? item.ApprovedDailyPrice.HasValue
+            : item.Equipment != null && item.Equipment.Currency == Model.Currency);
 
     var currentEstimate = Model.Items.Sum(item =>
-        (item.Equipment?.DailyPrice ?? 0m) *
+        (item.ApprovedDailyPrice ?? item.Equipment?.DailyPrice ?? 0m) *
         item.Quantity *
         Model.RentalDays);
+    var reconciliationPayments = ViewBag.ReconciliationPayments as IReadOnlyList<BookingPaymentRecord> ?? Array.Empty<BookingPaymentRecord>();
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -57,6 +61,17 @@
 
 <div class="row g-4">
     <div class="col-lg-8">
+        @if (User.IsInRole("Admin") && reconciliationPayments.Count > 0)
+        {
+            <div class="alert alert-warning" role="status">
+                <h2 class="h5">Payment reconciliation required</h2>
+                <p>Review these payment attempts manually. No automatic refund has been issued.</p>
+                @foreach (var payment in reconciliationPayments)
+                {
+                    <div class="border-top pt-2 mt-2"><strong>@payment.Amount.ToString("N2") @payment.Currency</strong> · Attempt @payment.PaymentAttemptId<br /><span>@payment.ReconciliationReason</span></div>
+                }
+            </div>
+        }
         <div class="card mb-4">
             <div class="card-body p-4">
                 <div class="d-flex justify-content-between gap-3 mb-4">
@@ -85,6 +100,24 @@
 
                     <dt class="col-sm-4">Rental days</dt>
                     <dd class="col-sm-8">@Model.RentalDays</dd>
+
+                    @if (Model.ScheduledPickupAtUtc.HasValue)
+                    {
+                        <dt class="col-sm-4">Scheduled pickup</dt>
+                        <dd class="col-sm-8">
+                            @(TimeZoneInfo.ConvertTime(Model.ScheduledPickupAtUtc.Value, lebanonTimeZone).ToString("dd MMM yyyy HH:mm")) (Lebanon time)
+                        </dd>
+                    }
+                    @if (Model.BookingStatus.HasValue)
+                    {
+                        <dt class="col-sm-4">Booking status</dt>
+                        <dd class="col-sm-8">@Model.BookingStatus</dd>
+                    }
+                    @if (Model.PaymentDueAtUtc.HasValue)
+                    {
+                        <dt class="col-sm-4">Payment deadline</dt>
+                        <dd class="col-sm-8">@(Model.PaymentDueAtUtc.Value.ToUniversalTime().ToString("dd MMM yyyy HH:mm 'UTC'"))</dd>
+                    }
 
                     <dt class="col-sm-4">Customer notes</dt>
                     <dd class="col-sm-8 text-break">
@@ -179,14 +212,14 @@
                 else if (hasCurrentPrices)
                 {
                     <div class="d-flex justify-content-between gap-3">
-                        <strong>Current-price estimate</strong>
+                        <strong>@(Model.AcceptedOfferId.HasValue ? "Accepted offer total" : "Current-price estimate")</strong>
                         <strong>
                             @currentEstimate.ToString("N2")
                             @Model.Currency
                         </strong>
                     </div>
                     <p class="small text-muted mt-2 mb-0">
-                        Approval rechecks prices and availability.
+                        @(Model.AcceptedOfferId.HasValue ? "Approval preserves the agreed prices and rechecks availability." : "Approval rechecks prices and availability.")
                         This estimate does not reserve stock.
                     </p>
                 }
@@ -195,6 +228,57 @@
     </div>
 
     <div class="col-lg-4">
+        @if (Model.CancellationRequestedAtUtc.HasValue)
+        {
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h2 class="h5">Customer cancellation</h2>
+                    <p>Requested: @Model.CancellationRequestedAtUtc.Value.ToString("u")</p>
+                    <p>@Model.CancellationRequestReason</p>
+                    @if (Model.CancellationDecidedAtUtc.HasValue)
+                    {
+                        <p>@Model.CancellationDecisionReason</p>
+                    }
+                    else if (User.IsInRole("Admin"))
+                    {
+                        <form asp-action="DecideCancellation" asp-route-id="@Model.Id" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="rowVersion" value="@version" />
+                            <label for="customerCancellationReason">Decision reason</label>
+                            <textarea id="customerCancellationReason" name="reason" maxlength="1000" class="form-control mb-3"></textarea>
+                            <button name="approve" value="true" class="btn btn-danger" type="submit">Approve cancellation</button>
+                            <button name="approve" value="false" class="btn btn-outline-secondary" type="submit">Reject request</button>
+                        </form>
+                        <p class="small text-muted mt-2">Paid bookings require separate refund review. No automatic refund is issued.</p>
+                    }
+                    else
+                    {
+
+                        <p>Awaiting Admin decision.</p>
+                    }
+                </div>
+            </div>
+        }
+
+
+        @if (Model.Status == ReservationStatus.Approved &&
+            (!Model.AcceptedOfferId.HasValue ||
+             Model.BookingStatus == GearShare.Contracts.BookingStatus.Paid))
+        {
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">Equipment pickup</h2>
+                    <form asp-controller="Rentals" asp-action="Pickup"
+                          asp-route-id="@Model.Id" method="post">
+                        <input type="hidden" name="operationId" value="@Guid.NewGuid()" />
+                        <button type="submit" class="btn btn-success w-100">
+                            Record equipment pickup
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+
         @if (canReview)
         {
             <div class="card mb-4">
@@ -211,6 +295,20 @@
                         <input type="hidden"
                                name="rowVersion"
                                value="@version" />
+
+                        @if (Model.AcceptedOfferId.HasValue)
+                        {
+                            <div class="mb-3">
+                                <label for="scheduledPickup" class="form-label">Agreed pickup date and time</label>
+                                <input type="datetime-local"
+                                       id="scheduledPickup"
+                                       name="scheduledPickup"
+                                       class="form-control"
+                                       value="@(Model.StartDate.ToString("yyyy-MM-dd") + "T09:00")"
+                                       required />
+                                <div class="form-text">Lebanon local time. Confirm the agreed pickup time before approving.</div>
+                            </div>
+                        }
 
                         <button type="submit"
                                 class="btn btn-success w-100">
