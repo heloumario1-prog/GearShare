@@ -419,3 +419,60 @@ body.gs-body {
     .gs-body .btn-outline-danger:hover {
         color: #ffffff;
     }
+
+/* GearShare UI/UX refresh: cohesive with the client marketplace */
+.gs-body { background: #f5f8fa; color: #14273c; }
+.gs-sidebar {
+    background: linear-gradient(169deg,#11263d 0%,#0d1d32 66%,#122b39 100%);
+    box-shadow: 7px 0 28px rgba(11,31,49,.07);
+}
+.gs-brand { font-size:1.4rem; letter-spacing:-.045em; margin-bottom:42px; }
+.gs-logo { border-radius:13px; background:#0f9589; box-shadow: 0 8px 16px rgba(4,124,114,.25); }
+.gs-nav-label { letter-spacing:.14em; color:#8faec0; }
+.gs-nav-link { border:1px solid transparent; border-radius:12px; padding:12px 15px; }
+.gs-sidebar .gs-nav-link:hover { background:rgba(255,255,255,.075); border-color:rgba(255,255,255,.07); }
+.gs-sidebar .gs-nav-link.active { background:rgba(24,171,156,.17); border-color:rgba(81,217,201,.16); box-shadow:inset 3px 0 0 #56ddca; }
+.gs-sidebar-note { border-top:1px solid rgba(255,255,255,.09); font-size:.77rem; letter-spacing:.015em; line-height:1.9; }
+.gs-topbar { min-height:85px; padding:17px 37px; }
+.gs-topbar-title { font-size:1rem; letter-spacing:-.025em; color:#112b3e; }
+.gs-topbar-subtitle { font-size:.81rem; }
+.gs-main { padding:37px; }
+.gs-body h1 { font-weight:800; letter-spacing:-.045em; }
+.gs-body .card { border-radius:19px; box-shadow:0 12px 38px rgba(18,45,64,.045); }
+.gs-body .card-header { background:#fff!important; }
+.gs-body .card-header h2 { font-size:1.05rem; }
+.gs-body .shadow-sm { box-shadow:0 12px 38px rgba(18,45,64,.05)!important; }
+.gs-body .card-body { line-height:1.65; }
+.gs-body .btn { border-radius:10px; font-weight:700; }
+.gs-body .btn-primary { background:#0b8b82; border-color:#0b8b82; }
+.gs-body .btn-primary:hover { background:#08736c; border-color:#08736c; }
+.gs-body .btn-outline-primary { color:#08746e; border-color:#9ccfc9; }
+.gs-body .btn-outline-primary:hover { background:#0b8b82; border-color:#0b8b82; }
+.gs-body .table-hover tbody tr:hover td { background:#f7fafb; }
+.gs-body .table thead th { background:#f5f9fa!important; color:#64798b; }
+.gs-body .table > :not(caption) > * > * { vertical-align:middle; }
+.gs-body .badge.bg-warning { background:#fff0cf!important; color:#865b13!important; }
+.gs-body .badge.bg-danger { background:#fce7eb!important; color:#ac3048!important; }
+.gs-body .badge.bg-primary { background:#e4f4f3!important; color:#126a63!important; }
+.gs-body .form-control,.gs-body .form-select { border-color:#d8e4e9; min-height:45px; }
+.gs-body .form-control:focus,.gs-body .form-select:focus { border-color:#0b8b82; box-shadow:0 0 0 4px rgba(11,139,130,.12); }
+.gs-body .alert-info { border:1px solid #c9eae7; background:#eaf8f5; color:#176963; }
+.gs-body .alert-warning { border:1px solid #f3d9a3; background:#fff8e9; }
+.gs-body .alert-danger { border:1px solid #f0cad0; background:#fff0f2; }
+.gs-body .table-responsive { border-radius:0 0 18px 18px; }
+.gs-body .display-6 { font-weight:800; letter-spacing:-.05em; }
+.gs-body .gs-footer { background:transparent; }
+.gs-body :focus-visible { outline-color:#1bb3a3; }
+@media (max-width:991.98px) {
+    .gs-topbar { padding:17px 21px; }
+    .gs-main { padding:25px 19px; }
+    .gs-sidebar { box-shadow:none; }
+}
+@media (max-width:575.98px) {
+    .gs-main { padding:20px 13px; }
+    .gs-body .card-body { padding:21px!important; }
+    .gs-body .table > :not(caption) > * > * { padding:12px 11px; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .gs-body * { scroll-behavior:auto!important; }
+}
