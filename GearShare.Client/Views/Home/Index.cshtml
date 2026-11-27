@@ -1,70 +1,80 @@
 @{
-    ViewData["Title"] = "Rent the right gear";
-    var isSignedIn = User.Identity?.IsAuthenticated == true;
+    ViewData["Title"] = "Equipment rental, simplified";
+    var signedIn = User.Identity?.IsAuthenticated == true;
 }
-<section class="gs-hero" aria-labelledby="heroTitle">
-    <div class="row align-items-center g-5">
+
+<section class="gs-home-hero" aria-labelledby="heroTitle">
+    <div class="row g-4 g-lg-5 align-items-stretch">
         <div class="col-lg-7">
-            <span class="gs-eyebrow"><span class="gs-live-dot" aria-hidden="true"></span> Gear rental, made simple</span>
-            <h1 id="heroTitle">Bring your ideas to life. <span>We'll bring the gear.</span></h1>
-            <p class="gs-hero-copy">From cameras to projectors and beyond, find the equipment that fits your plans. Explore real rental options, request a quote and track everything in one place.</p>
-            <div class="d-flex gap-3 flex-wrap align-items-center gs-hero-actions">
-                <a asp-controller="Catalog" asp-action="Index" class="btn btn-primary btn-lg">
-                    Explore equipment <span aria-hidden="true">↗</span>
-                </a>
-                @if (isSignedIn)
-                {
-                    <a asp-controller="RentalBasket" asp-action="History" class="btn btn-outline-primary btn-lg">Track my inquiries</a>
-                }
-                else
-                {
-                    <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-outline-primary btn-lg">Get started</a>
-                }
-            </div>
-            <div class="gs-hero-assurance">
-                <span><span class="gs-checkmark" aria-hidden="true">✓</span> Clear rental quotes</span>
-                <span><span class="gs-checkmark" aria-hidden="true">✓</span> Simple inquiry tracking</span>
+            <div class="gs-home-intro">
+                <div class="gs-home-kicker"><span class="gs-kicker-line"></span> A better way to rent equipment</div>
+                <h1 id="heroTitle">Great projects need great gear. <em>Not great expenses.</em></h1>
+                <p class="gs-home-lead">
+                    Find equipment for your next shoot, event or presentation.
+                    Build your rental request, review the offer and keep track of everything online.
+                </p>
+                <div class="gs-home-actions">
+                    <a asp-controller="Catalog" asp-action="Index" class="btn btn-primary btn-lg">Browse equipment <span aria-hidden="true">↗</span></a>
+                    @if (signedIn)
+                    {
+                        <a asp-controller="RentalBasket" asp-action="History" class="gs-text-link">View my inquiries <span aria-hidden="true">→</span></a>
+                    }
+                    else
+                    {
+                        <a asp-area="Identity" asp-page="/Account/Register" class="gs-text-link">Create an account <span aria-hidden="true">→</span></a>
+                    }
+                </div>
             </div>
         </div>
         <div class="col-lg-5">
-            <div class="gs-hero-art" aria-hidden="true">
-                <div class="gs-hero-orb gs-hero-orb-one"></div>
-                <div class="gs-hero-orb gs-hero-orb-two"></div>
-                <div class="gs-hero-visual-card">
-                    <div class="gs-visual-header"><span class="gs-visual-badge">GEARSHARE / RENTALS</span><span class="gs-visual-icon">✦</span></div>
-                    <div class="gs-visual-device">
-                        <div class="gs-device-lens"><div class="gs-lens-inner"><div class="gs-lens-core"></div></div></div>
-                        <div class="gs-device-grip"></div>
-                        <div class="gs-device-top"></div>
-                    </div>
-                    <div class="gs-visual-bottom"><span>Good tools.<br /><strong>Great work.</strong></span><span class="gs-visual-arrow">↗</span></div>
+            <aside class="gs-home-aside" aria-labelledby="startTitle">
+                <div class="gs-home-aside-top">
+                    <span>THE PROCESS</span>
+                    <span>01 — 03</span>
                 </div>
-                <div class="gs-hero-note"><span class="gs-note-symbol" aria-hidden="true">✦</span><div class="gs-note-copy"><strong>Ready when you are</strong><small>Your next project starts here</small></div></div>
-            </div>
+                <h2 id="startTitle">A straightforward way to rent.</h2>
+                <ol class="gs-home-steps">
+                    <li><span class="gs-step-num">01</span><div><strong>Choose your equipment</strong><p>Browse the catalogue and add what you need.</p></div></li>
+                    <li><span class="gs-step-num">02</span><div><strong>Send your inquiry</strong><p>Tell us your dates. Admin reviews availability and sends an offer.</p></div></li>
+                    <li><span class="gs-step-num">03</span><div><strong>Confirm your rental</strong><p>Accept the offer and follow the booking through pickup and return.</p></div></li>
+                </ol>
+                <a asp-controller="Catalog" asp-action="Index" class="gs-aside-link">Explore the catalogue <span aria-hidden="true">↗</span></a>
+            </aside>
         </div>
     </div>
 </section>
 
-<section class="gs-section" aria-labelledby="processTitle">
-    <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 gs-section-heading">
+<section class="gs-home-feature" aria-labelledby="whyTitle">
+    <div class="gs-home-section-heading">
         <div>
-            <span class="gs-section-kicker">HOW IT WORKS</span>
-            <h2 id="processTitle">From idea to action in three steps.</h2>
+            <p class="gs-small-label">WHY GEARSHARE</p>
+            <h2 id="whyTitle">Everything in one place.</h2>
         </div>
-        <a asp-controller="Catalog" asp-action="Index" class="gs-inline-link">Browse the catalogue <span aria-hidden="true">↗</span></a>
+        <p>Less back-and-forth. Clearer rental requests.</p>
     </div>
-    <div class="row g-4">
-        <div class="col-md-4"><article class="gs-feature-card"><div class="gs-feature-number">01</div><div class="gs-feature-icon" aria-hidden="true">⌕</div><h3>Find your equipment</h3><p>Explore the catalogue and choose the gear and quantities that suit your project.</p></article></div>
-        <div class="col-md-4"><article class="gs-feature-card"><div class="gs-feature-number">02</div><div class="gs-feature-icon" aria-hidden="true">▤</div><h3>Request a quote</h3><p>Choose rental dates, submit your inquiry and review the offer before committing.</p></article></div>
-        <div class="col-md-4"><article class="gs-feature-card"><div class="gs-feature-number">03</div><div class="gs-feature-icon" aria-hidden="true">✓</div><h3>Manage your booking</h3><p>Follow approval, payment and rental updates from your own GearShare account.</p></article></div>
+    <div class="gs-home-benefits">
+        <article>
+            <span class="gs-benefit-index">01 /</span>
+            <h3>Know your costs</h3>
+            <p>Preview rental estimates before submitting your request. Your final price is confirmed in the offer.</p>
+        </article>
+        <article>
+            <span class="gs-benefit-index">02 /</span>
+            <h3>Track each step</h3>
+            <p>Keep your inquiries, booking status, payment and return updates together.</p>
+        </article>
+        <article>
+            <span class="gs-benefit-index">03 /</span>
+            <h3>Rent on your terms</h3>
+            <p>Select the quantities and rental dates that fit your project rather than buying equipment outright.</p>
+        </article>
     </div>
 </section>
 
-<section class="gs-cta-panel">
+<section class="gs-home-bottom" aria-labelledby="bottomTitle">
     <div>
-        <span class="gs-section-kicker">YOUR NEXT PROJECT AWAITS</span>
-        <h2>Less searching. More creating.</h2>
-        <p>Start with the right equipment and keep every rental detail organized.</p>
+        <p class="gs-small-label">GET STARTED</p>
+        <h2 id="bottomTitle">What are you working on next?</h2>
     </div>
-    <a class="btn btn-light btn-lg" asp-controller="Catalog" asp-action="Index">See available gear <span aria-hidden="true">↗</span></a>
+    <a class="btn btn-primary" asp-controller="Catalog" asp-action="Index">Find equipment <span aria-hidden="true">↗</span></a>
 </section>
