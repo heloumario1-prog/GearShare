@@ -1,67 +1,41 @@
 @model IReadOnlyList<GearShare.Client.Models.Equipment>
 @if (Model.Count == 0)
 {
-    <div class="gs-showcase-empty">
-        <div class="gs-showcase-empty-kicker">GEARSHARE COLLECTION</div>
-        <div class="gs-showcase-empty-mark" aria-hidden="true">G<span>.</span></div>
-        <h2>Make space for what’s next.</h2>
-        <p>The equipment collection will appear here once it’s synced from Admin.</p>
-        <a asp-controller="Catalog" asp-action="Index" class="gs-showcase-empty-link">Open catalogue <span aria-hidden="true">↗</span></a>
+    <div class="gs-cinema-collection-empty">
+        <span>COLLECTION / COMING ONLINE</span>
+        <h3>Good equipment is worth the wait.</h3>
+        <p>Rentable items will appear here as soon as the Admin catalogue is synchronized.</p>
+        <a asp-controller="Catalog" asp-action="Index">BROWSE CATALOGUE <span aria-hidden="true">↗</span></a>
     </div>
 }
 else
 {
-    var main = Model[0];
-    <div class="gs-showcase" aria-label="Featured catalogue equipment">
-        <a class="gs-showcase-main" asp-controller="Catalog" asp-action="Details" asp-route-id="@main.Id"
-           aria-label="View @main.Name in the equipment catalogue">
-            @if (!string.IsNullOrWhiteSpace(main.ImageUrl))
-            {
-                <img src="@main.ImageUrl" alt="@main.Name" loading="eager" />
-            }
-            else
-            {
-                <div class="gs-showcase-photo-fallback" aria-hidden="true">
-                    <span>GEARSHARE / EQUIPMENT</span>
-                    <span class="gs-showcase-photo-monogram">G.</span>
-                </div>
-            }
-            <div class="gs-showcase-main-caption">
-                <span class="gs-showcase-label">FROM THE COLLECTION</span>
-                <h2>@main.Name</h2>
-                <div class="gs-showcase-main-meta">
-                    <span>@main.Category.Name</span>
-                    <strong>@main.DailyPrice.ToString("N2") @main.Currency <small>/ day</small></strong>
-                </div>
-            </div>
-            <span class="gs-showcase-open" aria-hidden="true">↗</span>
-        </a>
-        @if (Model.Count > 1)
+    <div class="gs-cinema-featured-grid">
+        @for (var index = 0; index < Model.Count; index++)
         {
-            <div class="gs-showcase-mini-row">
-                @foreach (var item in Model.Skip(1))
+            var item = Model[index];
+            <a class="gs-cinema-featured-item @(index == 0 ? "gs-cinema-featured-lead" : "")"
+               asp-controller="Catalog" asp-action="Details" asp-route-id="@item.Id"
+               aria-label="View @item.Name and its daily rental rate">
+                @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
                 {
-                    <a class="gs-showcase-mini" asp-controller="Catalog" asp-action="Details" asp-route-id="@item.Id"
-                       aria-label="View @item.Name">
-                        <div class="gs-showcase-mini-image">
-                            @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
-                            {
-                                <img src="@item.ImageUrl" alt="" loading="lazy" />
-                            }
-                            else
-                            {
-                                <span aria-hidden="true">GS</span>
-                            }
-                        </div>
-                        <div class="gs-showcase-mini-content">
-                            <span>@item.Category.Name</span>
-                            <strong>@item.Name</strong>
-                            <small>@item.DailyPrice.ToString("N2") @item.Currency / day</small>
-                        </div>
-                        <span class="gs-showcase-mini-arrow" aria-hidden="true">↗</span>
-                    </a>
+                    <img src="@item.ImageUrl" alt="@item.Name" loading="lazy" />
                 }
-            </div>
+                else
+                {
+                    <div class="gs-cinema-featured-placeholder" aria-hidden="true">
+                        <span>GEARSHARE / COLLECTION</span>
+                        <strong>@item.Category.Name</strong>
+                    </div>
+                }
+                <div class="gs-cinema-featured-number">0@(index + 1) / 0@Model.Count</div>
+                <div class="gs-cinema-featured-details">
+                    <span>@item.Category.Name.ToUpperInvariant()</span>
+                    <h3>@item.Name</h3>
+                    <div class="gs-cinema-featured-price">@item.DailyPrice.ToString("N2") @item.Currency <small>/ DAY</small></div>
+                </div>
+                <span class="gs-cinema-featured-arrow" aria-hidden="true">↗</span>
+            </a>
         }
     </div>
 }
