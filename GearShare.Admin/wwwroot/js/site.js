@@ -38,8 +38,8 @@
                 if (status) {
                     status.textContent = "Inventory updated at " +
                         new Intl.DateTimeFormat(undefined, {
-                            hour: "2-digit", minute: "2-digit"
-                        }).format(new Date());
+                            hour: "2-digit", minute: "2-digit", timeZone: "Asia/Beirut"
+                        }).format(new Date()) + " (Lebanon time)";
                 }
             } catch {
                 if (status) status.textContent = "Could not refresh the dashboard. Reload the page to try again.";
