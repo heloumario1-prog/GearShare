@@ -1,3 +1,17 @@
+## Interactive marketplace upgrade — November 27, 2026
+
+Feedback: a restrained theme alone still felt static. The application is ASP.NET Core MVC, but can use progressive enhancement and dynamic server-rendered components.
+
+Implemented on `feature/maher-uiux-refactor`:
+- **Data-driven homepage:** `FeaturedEquipmentViewComponent` uses `IEquipmentCatalogService.GetEquipmentAsync`, displaying up to 3 real, active products with catalogue photos, categories and daily rates. No invented listing data.
+- **Search-first homepage:** prominent GET search form leads to the existing catalogue route, with no new API or workflow dependency.
+- **Progressively enhanced catalogue:** debounce search (330 ms), category chips and async HTML refresh from the existing GET `/Catalog` route; ordinary form submission still works without JavaScript.
+- **Subtle animations:** image/card hover, scroll-in reveals using IntersectionObserver; all respect `prefers-reduced-motion`.
+- **Admin dashboard refresh:** user-triggered same-origin GET reloads the inventory count, equipment table and stock health sections without navigating, with success/error feedback and Lebanon-local refresh time.
+- **Preserved contract:** controllers, EF schema, RabbitMQ workflows, rental forms, authentication rules and UTC-to-Lebanon business timestamp rendering unchanged.
+
+Verification so far: source-level form comparison found no removed catalogue/basket actions or antiforgery tokens; JavaScript parses successfully. **The project still requires a local .NET build, automated tests and browser visual review before merging to develop.**
+
 ## Visual direction refresh — November 2026
 
 User feedback: previous teal/navy gradients, oversized motivational copy, fake camera illustration, pill badges and floating cards felt generic and generated.
