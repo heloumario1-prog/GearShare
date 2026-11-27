@@ -1,225 +1,151 @@
-﻿
 @model GearShare.Client.ViewModels.CatalogIndexViewModel
-
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
-
-
 @{
-    ViewData["Title"] = "Equipment Catalogue";
+    ViewData["Title"] = "Explore equipment";
 }
 
-<div class="py-4">
-    @if (HostEnvironment.EnvironmentName == "Development" &&
-         User.Identity?.IsAuthenticated == true)
-    {
-        <div class="card border-primary mb-4">
-            <div class="card-body">
-                <h5 class="card-title">
-                    Catalogue Synchronization
-                </h5>
-
-                <p class="text-muted">
-                    Request the latest equipment catalogue
-                    from GearShare.Admin through RabbitMQ.
-                </p>
-
-                <form asp-controller="CatalogSync"
-                      asp-action="Request"
-                      method="post">
-
-                    @Html.AntiForgeryToken()
-
-                    <button type="submit"
-                            class="btn btn-outline-primary">
-                        Request Catalogue Sync
-                    </button>
-                </form>
-            </div>
+<section class="gs-catalog-heading">
+    <span class="gs-section-kicker">THE GEARSHARE COLLECTION</span>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mt-2 mb-4">
+        <div>
+            <h1 class="mb-2">Find the right tools for the job.</h1>
+            <p class="text-muted mb-0">Explore equipment for your next shoot, event, presentation or project.</p>
         </div>
-    }
-
-    @if (TempData["CatalogSyncNotice"] is string notice)
-    {
-        <div class="alert alert-success">
-            @notice
-        </div>
-    }
-
-    <div class="mb-4">
-        <h1 class="fw-bold">Explore Equipment</h1>
-        <p class="text-muted">
-            Discover cameras, projectors, camping equipment and more.
-        </p>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a class="btn btn-outline-primary" asp-controller="RentalBasket" asp-action="Index">View my basket <span aria-hidden="true">↗</span></a>
+        }
     </div>
+</section>
 
-    <form method="get"
-          asp-controller="Catalog"
-          asp-action="Index"
-          class="row g-3 mb-4">
+@if (TempData["CatalogSyncNotice"] is string notice)
+{
+    <div class="alert alert-success" role="status">@notice</div>
+}
 
+<div class="gs-catalog-filter mb-4">
+    <form method="get" asp-controller="Catalog" asp-action="Index" class="row g-3 align-items-end">
         <div class="col-md-6">
-            <label for="search" class="form-label">
-                Search equipment
-            </label>
-
-            <input type="search"
-                   id="search"
-                   name="search"
-                   value="@Model.Search"
-                   maxlength="100"
-                   class="form-control"
-                   placeholder="Search by equipment name..." />
+            <label for="search" class="form-label">What are you looking for?</label>
+            <input type="search" id="search" name="search" value="@Model.Search" maxlength="100"
+                   class="form-control" placeholder="Search equipment by name" />
         </div>
-
         <div class="col-md-4">
-            <label for="categoryId" class="form-label">
-                Category
-            </label>
-
-            <select id="categoryId"
-                    name="categoryId"
-                    class="form-select">
-
-                <option value="">All Categories</option>
-
+            <label for="categoryId" class="form-label">Equipment category</label>
+            <select id="categoryId" name="categoryId" class="form-select">
+                <option value="">All categories</option>
                 @foreach (var category in Model.Categories)
                 {
                     if (Model.CategoryId == category.Id)
                     {
-                        <option value="@category.Id" selected>
-                            @category.Name
-                        </option>
+                        <option value="@category.Id" selected>@category.Name</option>
                     }
                     else
                     {
-                        <option value="@category.Id">
-                            @category.Name
-                        </option>
+                        <option value="@category.Id">@category.Name</option>
                     }
                 }
             </select>
         </div>
-
-        <div class="col-md-2 d-flex align-items-end">
-            <button type="submit"
-                    class="btn btn-primary w-100">
-                Search
-            </button>
+        <div class="col-md-2 d-grid">
+            <button class="btn btn-primary" type="submit">Search <span aria-hidden="true">↗</span></button>
         </div>
     </form>
+</div>
 
-    <p class="text-muted">
-        @Model.Items.Count equipment items found
+@if (HostEnvironment.IsDevelopment() && User.Identity?.IsAuthenticated == true)
+{
+    <details class="mb-4">
+        <summary class="small text-muted" style="cursor:pointer">Developer tools · Catalogue synchronization</summary>
+        <div class="alert alert-info mt-2 mb-0">
+            <p class="mb-2">Request the latest catalogue from Admin through RabbitMQ.</p>
+            <form asp-controller="CatalogSync" asp-action="Request" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-primary btn-sm">Request catalogue sync</button>
+            </form>
+        </div>
+    </details>
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+    <p class="mb-0 text-muted">
+        <strong class="text-dark">@Model.Items.Count</strong>
+        @(Model.Items.Count == 1 ? "item" : "items") available to explore
     </p>
+    <span class="text-muted small">Daily rental prices · Quotes confirmed after inquiry</span>
+</div>
 
-    
-    @if (Model.Items.Count == 0)
-    {
-        if (string.IsNullOrWhiteSpace(Model.Search)
-            && !Model.CategoryId.HasValue)
-        {
-            <div class="alert alert-info">
-                <h5>Catalogue Coming Soon</h5>
-                <p class="mb-0">
-                    Equipment will appear here once the catalogue
-                    has been synchronized from GearShare.Admin.
-                </p>
-            </div>
-        }
-        else
-        {
-            <div class="alert alert-warning">
-                No equipment matches your search or filters.
-            </div>
-        }
-    }
-    else
-    {
-        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-            @foreach (var item in Model.Items)
+@if (Model.Items.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <div class="gs-feature-icon mx-auto" aria-hidden="true">⌕</div>
+            @if (string.IsNullOrWhiteSpace(Model.Search) && !Model.CategoryId.HasValue)
             {
-                <div class="col">
-                    <div class="card h-100 shadow-sm">
-
-                        @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
-                        {
-                            <img src="@item.ImageUrl"
-                                 class="card-img-top"
-                                 style="height:200px;object-fit:cover"
-                                 alt="@item.Name" />
-                        }
-                        else
-                        {
-                            <div class="bg-light d-flex align-items-center justify-content-center"
-                                 style="height:200px">
-                                <span class="text-muted">
-                                    Image coming soon
-                                </span>
+                <h2 class="h4">More gear is on the way.</h2>
+                <p class="text-muted">Equipment will appear here once Admin's catalogue is synchronized.</p>
+            }
+            else
+            {
+                <h2 class="h4">No matching equipment yet.</h2>
+                <p class="text-muted">Try another search term or explore all categories.</p>
+                <a asp-controller="Catalog" asp-action="Index" class="btn btn-outline-primary">Clear filters</a>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+        @foreach (var item in Model.Items)
+        {
+            <div class="col">
+                <article class="card gs-product-card h-100">
+                    @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                    {
+                        <img src="@item.ImageUrl" class="gs-product-image" alt="@item.Name" loading="lazy" />
+                    }
+                    else
+                    {
+                        <div class="gs-product-placeholder" role="img" aria-label="No image available for @item.Name">
+                            <span class="gs-product-placeholder-art" aria-hidden="true"></span>
+                            <span class="small">Equipment image coming soon</span>
+                        </div>
+                    }
+                    <div class="card-body d-flex flex-column">
+                        <span class="badge bg-secondary mb-3">@item.Category.Name</span>
+                        <h2 class="h5 card-title mb-2">@item.Name</h2>
+                        <p class="gs-product-description mb-3">@item.Description</p>
+                        <div class="mt-auto">
+                            <div class="gs-product-price">
+                                @item.DailyPrice.ToString("0.00") @item.Currency
+                                <small>/ day</small>
                             </div>
-                        }
-
-                        <div class="card-body d-flex flex-column">
-                            <span class="badge bg-secondary align-self-start mb-2">
-                                @item.Category.Name
-                            </span>
-
-                            <h5 class="card-title">@item.Name</h5>
-
-                            <p class="card-text text-muted">
-                                @item.Description
-                            </p>
-
-                            <div class="mt-auto">
-                                <h5 class="text-primary">
-                                    @item.DailyPrice.ToString("0.00")
-                                    @item.Currency / day
-                                </h5>
-
-                                <a asp-controller="Catalog"
-                                   asp-action="Details"
-                                   asp-route-id="@item.Id"
-                                   class="btn btn-outline-primary w-100 mt-3">
-                                    View Details &amp; Price
-                                </a>
-
+                            <div class="gs-product-actions">
+                                <a asp-controller="Catalog" asp-action="Details" asp-route-id="@item.Id"
+                                   class="btn btn-outline-primary w-100">View details <span aria-hidden="true">↗</span></a>
                                 @if (User.Identity?.IsAuthenticated == true)
                                 {
-                                    <form asp-controller="RentalBasket"
-                                          asp-action="Add"
-                                          method="post"
-                                          class="mt-2">
-
+                                    <form asp-controller="RentalBasket" asp-action="Add" method="post" class="mt-2">
                                         @Html.AntiForgeryToken()
-
-                                        <input type="hidden"
-                                               name="equipmentId"
-                                               value="@item.Id" />
-
+                                        <input type="hidden" name="equipmentId" value="@item.Id" />
                                         <div class="input-group">
-                                            <input type="number"
-                                                   name="quantity"
-                                                   value="1"
-                                                   min="1"
-                                                   max="100"
-                                                   class="form-control" />
-
-                                            <button type="submit"
-                                                    class="btn btn-success">
-                                                Add to Basket
-                                            </button>
+                                            <label class="visually-hidden" for="qty-@item.Id">Quantity for @item.Name</label>
+                                            <input type="number" id="qty-@item.Id" name="quantity" value="1" min="1" max="100"
+                                                   class="form-control" aria-label="Quantity for @item.Name" />
+                                            <button type="submit" class="btn btn-primary">Add to basket</button>
                                         </div>
                                     </form>
                                 }
-
-                                <small class="text-muted">
-                                    Preview only — reservations
-                                    are not enabled yet.
-                                </small>
+                                else
+                                {
+                                    <p class="small text-muted mt-2 mb-0">Sign in to add this equipment to your basket.</p>
+                                }
                             </div>
                         </div>
                     </div>
-                </div>
-            }
-        </div>
-    }
-</div>
+                </article>
+            </div>
+        }
+    </div>
+}
