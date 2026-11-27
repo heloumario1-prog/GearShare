@@ -283,3 +283,102 @@ body.gs-client-body {
     .gs-product-detail-info .gs-product-detail-title { font-size:2.2rem; }
 }
 @media (prefers-reduced-motion:reduce) { .gs-history-card { transition:none; } }
+
+/* Basket live estimate preview */
+.gs-basket-estimate-card {
+    padding: 22px 23px; border-radius: 16px;
+    background: linear-gradient(150deg, #f5fbf9, #fff);
+    border: 1px solid #d2e8e2;
+}
+.gs-basket-estimate-card h3 { font-weight: 800; letter-spacing: -.03em; }
+.gs-estimate-row {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 8px; border-bottom: 1px solid #dfebe8;
+    padding: 12px 0; color: var(--gs-ink-soft); font-size: .9rem;
+}
+.gs-estimate-row strong { color: var(--gs-ink); font-weight: 800; }
+.gs-estimate-row-total { margin-top: 4px; border-bottom: 0; padding-top: 18px; }
+.gs-estimate-row-total span { color: #0d6b64; font-weight: 750; }
+.gs-estimate-row-total strong { font-size: 1.27rem; color: var(--gs-teal-dark); }
+.gs-estimate-disclaimer { color: #68837e; line-height: 1.55; }
+.gs-basket-estimate-card #basketEstimateNotice { min-height: 36px; line-height: 1.5; }
+
+/* ASP.NET Core Identity (built-in Manage Account UI).
+   Scope everything to /Identity/Account/Manage; no scaffolded PageModel required. */
+.gs-identity-manage #mainContent > h1 {
+    font-size: clamp(2rem, 3.5vw, 2.9rem);
+    font-weight: 850; letter-spacing: -.045em; margin: 8px 0 9px;
+}
+.gs-identity-manage #mainContent > h2 {
+    color: var(--gs-muted); font-size: 1.03rem; letter-spacing: 0;
+    font-weight: 500; margin-bottom: 23px;
+}
+.gs-identity-manage #mainContent > hr {
+    margin: 20px 0 28px; border-color: var(--gs-line); opacity: 1;
+}
+.gs-identity-manage #mainContent > .row { row-gap: 24px; }
+.gs-identity-manage .nav-pills.flex-column {
+    background: #fff; border: 1px solid var(--gs-line);
+    border-radius: 18px; padding: 12px; box-shadow: var(--gs-shadow); gap: 5px;
+}
+.gs-identity-manage .nav-pills .nav-link {
+    border-radius: 11px; color: var(--gs-ink-soft);
+    font-size: .94rem; font-weight: 700; padding: 13px 16px;
+    transition: background .16s ease, color .16s ease;
+}
+.gs-identity-manage .nav-pills .nav-link:hover {
+    background: var(--gs-teal-tint); color: var(--gs-teal-dark);
+}
+.gs-identity-manage .nav-pills .nav-link.active,
+.gs-identity-manage .nav-pills .show > .nav-link {
+    background: var(--gs-teal)!important; color: #fff!important;
+    box-shadow: 0 5px 12px rgba(9,135,126,.13);
+}
+.gs-identity-manage #mainContent .row > .col-md-9 > h3 {
+    margin: 0 0 19px; font-size: 1.42rem;
+}
+.gs-identity-manage #mainContent #profile-form,
+.gs-identity-manage #mainContent .row > .col-md-9 > .row {
+    max-width: 760px;
+}
+.gs-identity-manage #mainContent .row .col-md-6:has(> #profile-form) {
+    width: 100%; max-width: 100%; flex: 0 0 100%;
+}
+.gs-identity-manage #profile-form {
+    background: #fff; padding: 30px; border: 1px solid var(--gs-line);
+    border-radius: 18px; box-shadow: var(--gs-shadow);
+}
+.gs-identity-manage #profile-form .form-floating { margin-bottom: 19px!important; }
+.gs-identity-manage #profile-form .form-floating > .form-control {
+    height: 62px; min-height: 62px; border-radius: 11px;
+    padding: 1.65rem 1rem .55rem; background: #fff;
+}
+.gs-identity-manage #profile-form .form-floating > .form-control:disabled {
+    background: #f1f5f8; color: #4e6071;
+}
+.gs-identity-manage #profile-form .form-floating > label {
+    color: #526779; font-weight: 600; padding: 1.05rem 1rem;
+    line-height: 1.4; white-space: normal;
+}
+/* Avoid the label + placeholder occupying the same position on an empty field. */
+.gs-identity-manage #profile-form .form-floating > .form-control::placeholder {
+    color: transparent!important; opacity: 0!important;
+}
+.gs-identity-manage #profile-form button[type="submit"] {
+    border-radius: 11px; min-height: 49px; font-weight: 750;
+    background: var(--gs-teal); color: #fff; border-color: var(--gs-teal);
+}
+.gs-identity-manage #profile-form button[type="submit"]:hover {
+    background: var(--gs-teal-dark); border-color: var(--gs-teal-dark);
+}
+.gs-identity-manage #mainContent .form-control:focus {
+    border-color: var(--gs-teal);
+    box-shadow: 0 0 0 4px rgba(9,135,126,.12);
+}
+@media (max-width: 767.98px) {
+    .gs-identity-manage #profile-form { padding: 22px; }
+    .gs-identity-manage .nav-pills.flex-column { margin-bottom: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gs-identity-manage .nav-pills .nav-link { transition: none; }
+}
