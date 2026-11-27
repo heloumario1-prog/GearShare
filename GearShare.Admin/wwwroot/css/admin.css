@@ -476,3 +476,34 @@ body.gs-body {
 @media (prefers-reduced-motion:reduce) {
     .gs-body * { scroll-behavior:auto!important; }
 }
+
+/* Operations dashboard — UI refactor milestone */
+.gs-dashboard-hero { background:linear-gradient(110deg,#12283f,#075d58); color:#ccdfdf; border-radius:23px; padding:35px 38px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:22px; margin-bottom:31px; }
+.gs-dashboard-hero h1 { color:#fff; font-size:clamp(1.8rem,2.7vw,2.5rem); letter-spacing:-.045em; }
+.gs-dashboard-hero p { color:#c4d8de; font-size:.93rem; }
+.gs-dashboard-eyebrow { display:block; color:#55dbce; font-size:.72rem; font-weight:850; letter-spacing:.15em; margin-bottom:10px; }
+.gs-dashboard-hero-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.gs-dashboard-hero-actions .btn-light { background:#fff; color:#124239; border-color:#fff; }
+.gs-dashboard-hero-actions .btn-light:hover { color:#124239; background:#eaf8f5; }
+.gs-body .gs-dashboard-hero-secondary { color:#eafaf7; border:1px solid rgba(255,255,255,.48); }
+.gs-body .gs-dashboard-hero-secondary:hover { color:#15394b; background:#fff; }
+.gs-dashboard-kicker { display:block; color:#0e8279; font-size:.71rem; font-weight:800; letter-spacing:.11em; }
+.gs-metric-card { transition:transform .18s ease,box-shadow .18s ease; }
+.gs-metric-card:hover { transform:translateY(-2px); box-shadow:0 19px 35px rgba(18,45,64,.08); }
+.gs-metric-icon { width:46px; height:46px; display:grid; place-items:center; border-radius:13px; margin-bottom:18px; font-size:1.45rem; font-weight:900; }
+.gs-metric-blue { background:#e7effe; color:#395cae; }
+.gs-metric-teal { background:#e1f6f3; color:#08776f; }
+.gs-metric-green { background:#e6f6ec; color:#178452; }
+.gs-metric-purple { background:#efecfc; color:#745bba; }
+.gs-metric-value { font-size:clamp(2.05rem,3.2vw,2.9rem); color:#142e40; font-weight:850; line-height:1.2; letter-spacing:-.055em; margin-bottom:6px; }
+.gs-metric-link { text-decoration:none; font-size:.8rem; font-weight:800; }
+.gs-dashboard-table-card .card-header { padding:21px 24px; }
+.gs-dashboard-table-card .table caption { caption-side:bottom; color:#7e8fa0; }
+.gs-dashboard-side-card { box-shadow:0 12px 30px rgba(17,44,62,.05); }
+.gs-dashboard-shortcuts .btn { padding:12px 16px; display:flex; justify-content:space-between; align-items:center; border-color:#d5e8e6; background:#f8fbfb; color:#246862; font-size:.85rem; }
+.gs-dashboard-shortcuts .btn:hover { background:#e8f5f2; color:#184f4a; border-color:#99cbc3; }
+.gs-stock-healthy { background:#e6f6ee; color:#176747; border-radius:11px; padding:13px 15px; font-weight:700; font-size:.84rem; }
+.gs-stock-healthy span { margin-right:5px; }
+.gs-dashboard-empty-icon { width:55px; height:55px; display:grid; place-items:center; margin:0 auto 15px; border-radius:14px; background:#e3f6f2; color:#0e8176; font-size:1.8rem; }
+@media (max-width:575.98px) { .gs-dashboard-hero { padding:26px 22px; } .gs-dashboard-hero-actions { width:100%; } .gs-dashboard-hero-actions .btn { flex:1; } }
+@media (prefers-reduced-motion: reduce) { .gs-metric-card { transition:none; } }
