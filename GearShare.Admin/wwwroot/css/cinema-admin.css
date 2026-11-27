@@ -170,3 +170,71 @@ body.gs-body {background:#0c0d0e;color:#ebe9e2;font-family:"Segoe UI",Arial,sans
 @media(prefers-reduced-motion:reduce){
     .gs-body .btn,.gs-body .gs-sidebar .gs-nav-link {transition:none}
 }
+
+
+/* Rental operations: task-first editorial headings and grounded inventory metrics. */
+.gs-ops-heading {
+    position:relative;isolation:isolate;overflow:hidden;
+    display:flex;align-items:end;justify-content:space-between;gap:24px;
+    min-height:230px;padding:33px clamp(23px,3vw,47px);
+    margin-bottom:20px;border:1px solid #424643;
+    background:radial-gradient(ellipse at 83% 14%,rgba(179,156,124,.15),transparent 48%),#171a1b
+}
+.gs-ops-heading:after {
+    content:"GEARSHARE";position:absolute;right:-.02em;top:-.17em;
+    color:rgba(231,224,210,.045);pointer-events:none;z-index:-1;
+    font:900 clamp(5rem,13vw,13rem)/1 Impact,"Arial Black",sans-serif;
+    letter-spacing:-.055em
+}
+.gs-ops-heading-copy {min-width:0;position:relative;z-index:1}
+.gs-ops-kicker {
+    display:block;color:#c7b495;font-size:.67rem;
+    letter-spacing:.17em;font-weight:750
+}
+.gs-body .gs-ops-heading h1 {
+    margin:16px 0 13px;color:#f0eee7;
+    font:850 clamp(2.9rem,5.6vw,6rem)/.99 Impact,"Arial Black",sans-serif;
+    letter-spacing:-.03em
+}
+.gs-ops-heading h1 em {font-style:normal;color:#aa9c87}
+.gs-ops-heading h1 span {color:#c5aa83}
+.gs-ops-heading p {max-width:590px;margin:0;color:#a8aca8;font-size:.86rem;line-height:1.65}
+.gs-ops-heading .btn {z-index:1;flex-shrink:0;white-space:nowrap}
+.gs-ops-heading-compact {min-height:190px}
+.gs-ops-metrics {
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:1px;background:#404444;border:1px solid #404444;
+    margin-bottom:26px
+}
+.gs-ops-metric {
+    background:#191c1d;padding:20px clamp(14px,2vw,26px);
+    min-width:0;display:flex;flex-direction:column;gap:10px
+}
+.gs-ops-metric span {
+    color:#a2a6a1;font-size:.65rem;line-height:1.45;
+    font-weight:760;letter-spacing:.11em
+}
+.gs-ops-metric strong {
+    color:#efebe2;font-size:clamp(1.8rem,2.6vw,3rem);
+    font-weight:740;line-height:1.1;font-variant-numeric:tabular-nums
+}
+.gs-ops-panel {overflow:hidden}
+.gs-ops-panel .table-responsive {max-width:100%}
+.gs-ops-panel .table tbody td {vertical-align:middle}
+.gs-body .gs-ops-panel .card-header {background:#202324!important}
+.gs-ops-panel .list-group-item {
+    color:#e1ded7;background:#191b1d;border-color:#393d3d
+}
+.gs-ops-panel .list-group-item ul {padding-left:1.2rem}
+.gs-ops-panel .table td a:not(.btn) {text-decoration-thickness:1px;text-underline-offset:3px}
+@media(max-width:991.98px){
+    .gs-ops-heading {min-height:200px}
+    .gs-ops-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:575.98px){
+    .gs-ops-heading {align-items:flex-start;flex-direction:column;padding:26px 22px}
+    .gs-body .gs-ops-heading h1 {font-size:clamp(2.6rem,10vw,3.8rem)}
+    .gs-ops-heading .btn {align-self:flex-start}
+    .gs-ops-metric {padding:16px 13px}
+    .gs-ops-metric span {font-size:.6rem}
+}
