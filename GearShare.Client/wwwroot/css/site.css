@@ -69,10 +69,10 @@ body.gs-client-body {
 .gs-client-body .btn:hover { transform:none; }
 .gs-client-body .btn-lg { padding:13px 20px; font-size:.94rem; }
 .gs-client-body .btn-sm { padding:7px 12px; font-size:.78rem; }
-.gs-client-body .btn-primary,
-.gs-client-body .btn-success { background:var(--gs-blue); border-color:var(--gs-blue); color:#fff; }
-.gs-client-body .btn-primary:hover,
-.gs-client-body .btn-success:hover { background:var(--gs-blue-deep); border-color:var(--gs-blue-deep); color:#fff; }
+.gs-client-body .btn-primary { background:var(--gs-blue); border-color:var(--gs-blue); color:#fff; }
+.gs-client-body .btn-success { background:#27734c; border-color:#27734c; color:#fff; }
+.gs-client-body .btn-primary:hover { background:var(--gs-blue-deep); border-color:var(--gs-blue-deep); color:#fff; }
+.gs-client-body .btn-success:hover { background:#195d3b; border-color:#195d3b; color:#fff; }
 .gs-client-body .btn-outline-primary {
     background:transparent; border-color:#bcc4e8; color:var(--gs-blue-deep);
 }
