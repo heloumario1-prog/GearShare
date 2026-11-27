@@ -1,6 +1,10 @@
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var isSignedIn = User.Identity?.IsAuthenticated == true;
+    var isAccountManagement = ViewContext.RouteData.Values["page"]?.ToString()
+        ?.StartsWith("/Account/Manage", StringComparison.OrdinalIgnoreCase) == true
+        || Context.Request.Path.Value?.StartsWith(
+            "/Identity/Account/Manage", StringComparison.OrdinalIgnoreCase) == true;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -14,7 +18,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/GearShare.Client.styles.css" asp-append-version="true" />
 </head>
-<body class="gs-client-body">
+<body class="gs-client-body @(isAccountManagement ? "gs-identity-manage" : "")">
     <a class="gs-skip-link" href="#mainContent">Skip to content</a>
     <header class="gs-client-header">
         <div class="gs-utility-bar">
