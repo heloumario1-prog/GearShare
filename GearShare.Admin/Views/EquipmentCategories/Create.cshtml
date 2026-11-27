@@ -1,0 +1,41 @@
+@model GearShare.Admin.Models.EquipmentCategory
+
+@{
+    ViewData["Title"] = "Add category";
+}
+
+<div class="mb-4">
+    <h1 class="h2 mb-1">Add category</h1>
+    <p class="text-muted">Organize your rental equipment.</p>
+</div>
+
+<div class="row">
+    <div class="col-lg-8 col-xl-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <form asp-controller="EquipmentCategories"
+                      asp-action="Create"
+                      method="post">
+
+                    <partial name="_CategoryForm" model="Model" />
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4">
+                            Save category
+                        </button>
+                        <a asp-action="Index"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

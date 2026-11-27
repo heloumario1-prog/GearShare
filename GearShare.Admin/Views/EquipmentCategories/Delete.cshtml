@@ -1,0 +1,90 @@
+@model GearShare.Admin.Models.EquipmentCategory
+
+@{
+    ViewData["Title"] = "Deactivate category";
+    var hasEquipment = Model.EquipmentItems.Count > 0;
+}
+
+<h1 class="h2 mb-4">Deactivate category</h1>
+
+<div asp-validation-summary="All"
+     class="text-danger mb-3"
+     role="alert"></div>
+
+@if (!Model.IsActive)
+{
+    <div class="alert alert-info" role="alert">
+        This category is already inactive.
+        You can reactivate it from the Edit page.
+    </div>
+}
+else if (hasEquipment)
+{
+    <div class="alert alert-warning" role="alert">
+        This category contains @Model.EquipmentItems.Count equipment record(s).
+        Move them to another category before using this action.
+        You can also edit this category and deactivate it.
+    </div>
+}
+else
+{
+    <div class="alert alert-warning" role="alert">
+        Deactivating this category marks it as inactive
+        without permanently deleting its record.
+
+        The updated status will be synchronized with the
+        Client catalogue.
+    </div>
+}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <h2 class="h4">@Model.Name</h2>
+
+            @if (Model.IsActive)
+            {
+                <span class="badge bg-success">Active</span>
+            }
+            else
+            {
+                <span class="badge bg-secondary">Inactive</span>
+            }
+        </div>
+
+        <p class="text-muted text-break">
+            @(string.IsNullOrWhiteSpace(Model.Description)
+                ? "No description provided."
+                : Model.Description)
+        </p>
+
+        <form asp-controller="EquipmentCategories"
+              asp-action="Delete"
+              asp-route-id="@Model.Id"
+              method="post"
+              class="d-flex flex-wrap gap-2 mt-4">
+
+            <input type="hidden" asp-for="Id" />
+
+            @if (!hasEquipment && Model.IsActive)
+            {
+                <button type="submit" class="btn btn-danger">
+                    Deactivate category
+                </button>
+            }
+
+            <a asp-action="Edit"
+               asp-route-id="@Model.Id"
+               class="btn btn-outline-primary">
+                Edit category
+            </a>
+
+            <a asp-action="Index"
+               class="btn btn-outline-secondary">
+                Cancel
+            </a>
+
+        </form>
+    </div>
+</div>

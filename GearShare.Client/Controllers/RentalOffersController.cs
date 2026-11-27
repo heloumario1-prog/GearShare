@@ -142,4 +142,113 @@ public sealed class RentalOffersController(
             "Details", "RentalBasket",
             new { id = inquiryId });
     }
+
+    // An unaccepted offer does not reserve stock or create an Admin
+    // reservation. Declining it is an atomic Client-only state change.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Decline(
+        Guid inquiryId,
+        Guid offerId,
+        CancellationToken cancellationToken)
+    {
+        string? customerId = userManager.GetUserId(User);
+        if (customerId is null)
+            return Challenge();
+        if (inquiryId == Guid.Empty || offerId == Guid.Empty)
+            return BadRequest();
+
+        int changed = await db.RentalInquiries
+            .Where(x =>
+                x.InquiryId == inquiryId &&
+                x.CustomerId == customerId &&
+                x.Status == "OfferReady" &&
+                db.RentalOffers.Any(o =>
+                    o.InquiryId == inquiryId && o.OfferId == offerId))
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(
+                    x => x.Status, "OfferDeclined"),
+                cancellationToken);
+
+        TempData[changed == 1 ? "InquiryNotice" : "OfferError"] =
+            changed == 1
+                ? "Offer declined. You may submit a new inquiry."
+                : "This offer can no longer be declined.";
+
+        return RedirectToAction(
+            "Details", "RentalBasket", new { id = inquiryId });
+    }
+
+    // After accepting an offer but before Admin approval, request an
+    // authoritative withdrawal. Client does not assume it succeeded.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Withdraw(
+        Guid inquiryId,
+        Guid offerId,
+        CancellationToken cancellationToken)
+    {
+        string? customerId = userManager.GetUserId(User);
+        if (customerId is null)
+            return Challenge();
+        if (inquiryId == Guid.Empty || offerId == Guid.Empty)
+            return BadRequest();
+
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(cancellationToken);
+
+        int changed = await db.RentalInquiries
+            .Where(x =>
+                x.InquiryId == inquiryId &&
+                x.CustomerId == customerId &&
+                x.Status == "OfferAcceptancePending" &&
+                db.RentalOffers.Any(o =>
+                    o.OfferId == offerId &&
+                    o.InquiryId == inquiryId &&
+                    o.AcceptedAtUtc != null))
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(
+                    x => x.Status, "WithdrawalPending"),
+                cancellationToken);
+
+        if (changed != 1)
+        {
+            TempData["OfferError"] =
+                "This request is no longer awaiting Admin approval.";
+            return RedirectToAction(
+                "Details", "RentalBasket", new { id = inquiryId });
+        }
+
+        var payload = new RentalReservationWithdrawalRequested(
+            inquiryId, offerId);
+        var envelope = MessageEnvelopes.Create(
+            MessageTypes.RentalReservationWithdrawalRequested,
+            payload, inquiryId);
+
+        db.OutboxMessages.Add(new OutboxMessage
+        {
+            MessageId = envelope.MessageId,
+            CorrelationId = envelope.CorrelationId,
+            SchemaVersion = envelope.SchemaVersion,
+            MessageType = envelope.MessageType,
+            Exchange = RabbitMqTopology.EventsExchange,
+            RoutingKey = RoutingKeys.RentalReservationWithdrawalRequested,
+            PayloadJson = JsonSerializer.Serialize(
+                envelope, MessagingJson.CreateOptions()),
+            OccurredAtUtc = envelope.OccurredAtUtc.UtcDateTime,
+            CreatedAtUtc = envelope.OccurredAtUtc.UtcDateTime
+        });
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        logger.LogInformation(
+            "Customer requested withdrawal for offer {OfferId}.",
+            offerId);
+
+        TempData["InquiryNotice"] =
+            "Withdrawal requested. Awaiting Admin confirmation.";
+        return RedirectToAction(
+            "Details", "RentalBasket", new { id = inquiryId });
+    }
 }

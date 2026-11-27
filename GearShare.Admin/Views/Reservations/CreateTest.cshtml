@@ -1,0 +1,124 @@
+﻿@model GearShare.Admin.Models.CreateTestReservationViewModel
+
+@{
+    ViewData["Title"] = "Create test reservation";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h2 mb-2">Create test request</h1>
+        <p class="text-muted mb-0">
+            Test the reservation workflow before connecting the Client app.
+        </p>
+    </div>
+
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        Back to reservations
+    </a>
+</div>
+
+<div class="alert alert-info">
+    Development tool: this creates a local request.
+    It does not contact the Client app or reserve stock.
+</div>
+
+<div class="card">
+    <div class="card-body p-4">
+        <form asp-action="CreateTest" method="post">
+            <div asp-validation-summary="All"
+                 class="text-danger mb-3"
+                 role="alert"></div>
+
+            <h2 class="h5 mb-4">Customer</h2>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label asp-for="CustomerName" class="form-label"></label>
+                    <input asp-for="CustomerName" class="form-control" />
+                    <span asp-validation-for="CustomerName"
+                          class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="CustomerEmail" class="form-label"></label>
+                    <input asp-for="CustomerEmail" class="form-control" />
+                    <span asp-validation-for="CustomerEmail"
+                          class="text-danger small"></span>
+                </div>
+            </div>
+
+            <hr />
+
+            <h2 class="h5 my-4">Equipment and rental dates</h2>
+
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label asp-for="EquipmentId" class="form-label"></label>
+                    <select asp-for="EquipmentId"
+                            asp-items="ViewBag.EquipmentId"
+                            class="form-select">
+                        <option value="">Select equipment</option>
+                    </select>
+                    <span asp-validation-for="EquipmentId"
+                          class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="Quantity" class="form-label"></label>
+                    <input asp-for="Quantity"
+                           type="number"
+                           min="1"
+                           max="100000"
+                           step="1"
+                           class="form-control" />
+                    <span asp-validation-for="Quantity"
+                          class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="StartDate" class="form-label"></label>
+                    <input asp-for="StartDate"
+                           type="date"
+                           class="form-control" />
+                    <span asp-validation-for="StartDate"
+                          class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="EndDate" class="form-label"></label>
+                    <input asp-for="EndDate"
+                           type="date"
+                           class="form-control" />
+                    <span asp-validation-for="EndDate"
+                          class="text-danger small"></span>
+                    <div class="form-text">
+                        The return date is excluded from rental days.
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="CustomerNotes" class="form-label"></label>
+                    <textarea asp-for="CustomerNotes"
+                              rows="3"
+                              maxlength="2000"
+                              class="form-control"></textarea>
+                    <span asp-validation-for="CustomerNotes"
+                          class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 border-top pt-4 mt-4">
+                <button type="submit" class="btn btn-primary">
+                    Create request
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

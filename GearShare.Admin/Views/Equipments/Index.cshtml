@@ -1,0 +1,173 @@
+@model IEnumerable<GearShare.Admin.Models.Equipment>
+
+@{
+    ViewData["Title"] = "Equipment";
+    var items = Model.ToList();
+    var isAdmin = User.IsInRole("Admin");
+    var search = ViewData["Search"] as string;
+    var status = ViewData["SelectedIsActive"] is bool active
+        ? (active ? "true" : "false")
+        : "";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h2 mb-1">Equipment inventory</h1>
+        <p class="text-muted mb-0">
+            Browse rental equipment, pricing, and stock.
+        </p>
+    </div>
+
+    @if (isAdmin)
+    {
+        <a asp-action="Create" class="btn btn-primary">
+            + Add equipment
+        </a>
+    }
+</div>
+@if (TempData["Success"] is string message)
+{
+    <div class="alert alert-success" role="status">
+        @message
+    </div>
+}
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form asp-action="Index"
+              method="get"
+              class="row g-3 align-items-end">
+
+            <div class="col-lg-4">
+                <label for="search" class="form-label">Search</label>
+                <input id="search"
+                       name="search"
+                       value="@search"
+                       class="form-control"
+                       placeholder="Equipment name or SKU" />
+            </div>
+
+            <div class="col-lg-3">
+                <label for="categoryId" class="form-label">Category</label>
+                <select id="categoryId"
+                        name="categoryId"
+                        asp-items="ViewBag.Categories"
+                        class="form-select">
+                    <option value="">All categories</option>
+                </select>
+            </div>
+
+            <div class="col-lg-2">
+                <label for="isActive" class="form-label">Status</label>
+                <select id="isActive" name="isActive" class="form-select">
+                    <option value="" selected="@(status == "")">
+                        All statuses
+                    </option>
+                    <option value="true" selected="@(status == "true")">
+                        Active
+                    </option>
+                    <option value="false" selected="@(status == "false")">
+                        Inactive
+                    </option>
+                </select>
+            </div>
+
+            <div class="col-lg-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white fw-semibold">
+        @items.Count equipment record(s) matching your filters
+    </div>
+
+    @if (items.Count == 0)
+    {
+        <div class="card-body text-center py-5">
+            <h2 class="h5">No equipment found</h2>
+            <p class="text-muted">
+                There are no matching records. Try adjusting your filters.
+            </p>
+
+            @if (isAdmin)
+            {
+                <a asp-action="Create" class="btn btn-outline-primary">
+                    Add equipment
+                </a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Equipment</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Daily price</th>
+                        <th scope="col">Units owned</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@item.Name</div>
+                                <div class="text-muted small">@item.SKU</div>
+                            </td>
+                            <td>@(item.Category?.Name ?? "Unavailable")</td>
+                            <td>
+                                @item.DailyPrice.ToString("N2") @item.Currency
+                            </td>
+                            <td>@item.TotalQuantity</td>
+                            <td>
+                                <span class="badge @(item.IsActive ? "bg-success" : "bg-secondary")">
+                                    @(item.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap justify-content-end gap-2">
+                                    <a asp-action="Details"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-outline-secondary"
+                                       aria-label="@($"View {item.Name}")">
+                                        View
+                                    </a>
+
+                                    @if (isAdmin)
+                                    {
+                                        <a asp-action="Edit"
+                                           asp-route-id="@item.Id"
+                                           class="btn btn-sm btn-outline-primary"
+                                           aria-label="@($"Edit {item.Name}")">
+                                            Edit
+                                        </a>
+
+                                        @if (item.IsActive)
+                                        {
+                                            <a asp-action="Delete"
+                                               asp-route-id="@item.Id"
+                                               class="btn btn-sm btn-outline-danger"
+                                               aria-label="@($"Deactivate {item.Name}")">
+                                                Deactivate
+                                            </a>
+                                        }
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
