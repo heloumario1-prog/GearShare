@@ -20,7 +20,7 @@
         }
 
         for (const item of root.querySelectorAll(
-            ".gs-ref-product-card, .gs-product-card, .gs-market-guide-grid article, .gs-showcase-main, .gs-showcase-mini")) {
+            ".gs-cinema-product-card, .gs-cinema-featured-item, .gs-ref-product-card, .gs-product-card, .gs-market-guide-grid article, .gs-showcase-main, .gs-showcase-mini")) {
             if (item.dataset.revealEnhanced === "true") continue;
             item.dataset.revealEnhanced = "true";
             item.classList.add("gs-reveal-pending");
