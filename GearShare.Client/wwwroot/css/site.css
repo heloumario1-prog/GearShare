@@ -167,3 +167,25 @@ body.gs-client-body {
     html { scroll-behavior:auto; }
     .gs-client-body .btn,.gs-product-card { transition:none; }
 }
+
+/* Rental basket and inquiry flow */
+.gs-basket-items-card .card-body { padding:29px!important; }
+.gs-basket-item { border-top:1px solid var(--gs-line); padding:22px 0; }
+.gs-basket-item h3 { font-size:1rem; }
+.gs-basket-price { font-size:.92rem; white-space:nowrap; color:var(--gs-teal-dark); }
+.gs-basket-price small { font-size:.75rem; color:var(--gs-muted); font-weight:500; }
+.gs-basket-item-actions { display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:12px; }
+.gs-client-body .gs-basket-qty { width:83px; min-height:37px; }
+.gs-basket-item-actions .form-label { margin-bottom:3px; }
+.gs-basket-disclaimer,.gs-date-note { background:#edf8f5; padding:17px 19px; border:1px solid #cdeae4; border-radius:12px; color:#285a58; }
+.gs-basket-disclaimer strong,.gs-date-note strong { display:block; margin-bottom:5px; font-size:.88rem; }
+.gs-basket-disclaimer p,.gs-date-note p { color:#426f6b; }
+.gs-basket-inquiry-card .form-text { font-size:.76rem; }
+.gs-basket-inquiry-card .text-danger { font-size:.8rem; }
+.gs-empty-basket { max-width:800px; margin:0 auto; }
+.gs-empty-basket .card-body { padding:65px 24px!important; }
+@media (min-width:992px) { .gs-basket-items-card { position:sticky; top:24px; } }
+@media (max-width:575.98px) {
+    .gs-basket-items-card .card-body,.gs-basket-inquiry-card .card-body { padding:22px!important; }
+    .gs-basket-price { white-space:normal; text-align:right; }
+}
