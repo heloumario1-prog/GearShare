@@ -1,233 +1,151 @@
-﻿
 @model GearShare.Client.ViewModels.RentalBasketPageViewModel
-
 @{
-    ViewData["Title"] = "Rental Basket";
+    ViewData["Title"] = "My rental basket";
 }
 
-<div class="container py-4">
-    <h1>My Rental Basket</h1>
-
-    <p class="text-muted">
-        Select multiple items, choose rental dates,
-        and send one inquiry to our staff.
-    </p>
-
-    @if (TempData["BasketNotice"] is string notice)
-    {
-        <div class="alert alert-success">@notice</div>
-    }
-
-    @if (TempData["BasketError"] is string error)
-    {
-        <div class="alert alert-danger">@error</div>
-    }
-
-    <div asp-validation-summary="All"
-         class="text-danger mb-3"></div>
-
-    @if (Model.Items.Count == 0)
-    {
-        <div class="alert alert-info">
-            Your basket is empty.
+<section class="gs-catalog-heading">
+    <span class="gs-section-kicker">YOUR RENTAL PLAN</span>
+    <div class="d-flex align-items-end justify-content-between gap-3 flex-wrap mt-2 mb-4">
+        <div>
+            <h1 class="mb-2">Your rental basket.</h1>
+            <p class="text-muted mb-0">Choose your rental dates and send one inquiry for all your equipment.</p>
         </div>
+        <a asp-controller="Catalog" asp-action="Index" class="btn btn-outline-primary">Browse more equipment <span aria-hidden="true">↗</span></a>
+    </div>
+</section>
 
-        <a asp-controller="Catalog"
-           asp-action="Index"
-           class="btn btn-primary">
-            Browse Equipment
-        </a>
-    }
-    else
-    {
-        <div class="table-responsive mb-4">
-            <table class="table align-middle">
-                <thead>
-                    <tr>
-                        <th>Equipment</th>
-                        <th>Daily Rate</th>
-                        <th>Quantity</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
+@if (TempData["BasketNotice"] is string notice)
+{
+    <div class="alert alert-success" role="status">@notice</div>
+}
+@if (TempData["BasketError"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+<div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="card gs-empty-basket">
+        <div class="card-body text-center py-5">
+            <div class="gs-feature-icon mx-auto" aria-hidden="true">▤</div>
+            <h2 class="h4">Your basket is waiting for something great.</h2>
+            <p class="text-muted">Browse the collection and add the gear you need to get started.</p>
+            <a asp-controller="Catalog" asp-action="Index" class="btn btn-primary">Explore equipment</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-4 gs-basket-layout">
+        <div class="col-lg-5">
+            <section class="card gs-basket-items-card mb-4">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 class="h5 mb-0">Selected equipment</h2>
+                        <span class="badge bg-secondary">@Model.Items.Count items</span>
+                    </div>
+                    <p class="small text-muted mb-4">Review quantities before sending your inquiry.</p>
                     @foreach (var item in Model.Items)
                     {
-                        <tr>
-                            <td>
-                                <strong>@item.Equipment.Name</strong>
-
-                                <div class="small text-muted">
-                                    @item.Equipment.Sku
+                        <div class="gs-basket-item">
+                            <div class="d-flex justify-content-between gap-3 mb-1">
+                                <div>
+                                    <h3 class="h6 mb-1">@item.Equipment.Name</h3>
+                                    <p class="small text-muted mb-1">@item.Equipment.Sku</p>
                                 </div>
-
-                                @if (!item.Equipment.IsActive ||
-                                     !item.Equipment.Category.IsActive)
-                                {
-                                    <span class="badge bg-danger">
-                                        No longer active
-                                    </span>
-                                }
-                            </td>
-                            <td>
-                                @item.Equipment.DailyPrice.ToString("0.00")
-                                @item.Equipment.Currency
-                            </td>
-                            <td>
-                                <form asp-action="Update"
-                                      method="post"
-                                      class="d-flex gap-2">
-
+                                <strong class="gs-basket-price">@item.Equipment.DailyPrice.ToString("0.00") @item.Equipment.Currency <small>/day</small></strong>
+                            </div>
+                            @if (!item.Equipment.IsActive || !item.Equipment.Category.IsActive)
+                            {
+                                <span class="badge bg-danger mb-2">Currently unavailable</span>
+                            }
+                            <div class="gs-basket-item-actions">
+                                <form asp-action="Update" method="post" class="d-flex align-items-end flex-wrap gap-2">
                                     @Html.AntiForgeryToken()
-
-                                    <input type="hidden"
-                                           name="equipmentId"
-                                           value="@item.EquipmentId" />
-
-                                    <input type="number"
-                                           name="quantity"
-                                           value="@item.Quantity"
-                                           min="1"
-                                           max="100"
-                                           class="form-control"
-                                           style="width:90px" />
-
-                                    <button class="btn btn-outline-primary btn-sm"
-                                            type="submit">
-                                        Update
-                                    </button>
+                                    <input type="hidden" name="equipmentId" value="@item.EquipmentId" />
+                                    <div>
+                                        <label class="form-label small" for="quantity-@item.EquipmentId">Quantity</label>
+                                        <input id="quantity-@item.EquipmentId" type="number" name="quantity"
+                                               value="@item.Quantity" min="1" max="100" class="form-control gs-basket-qty" />
+                                    </div>
+                                    <button class="btn btn-outline-primary btn-sm" type="submit">Update</button>
                                 </form>
-                            </td>
-                            <td>
                                 <form asp-action="Remove" method="post">
                                     @Html.AntiForgeryToken()
-
-                                    <input type="hidden"
-                                           name="equipmentId"
-                                           value="@item.EquipmentId" />
-
-                                    <button class="btn btn-outline-danger btn-sm"
-                                            type="submit">
-                                        Remove
-                                    </button>
+                                    <input type="hidden" name="equipmentId" value="@item.EquipmentId" />
+                                    <button class="btn btn-outline-danger btn-sm" type="submit"
+                                            aria-label="Remove @item.Equipment.Name from basket">Remove</button>
                                 </form>
-                            </td>
-                        </tr>
+                            </div>
+                        </div>
                     }
-                </tbody>
-            </table>
-        </div>
-
-        <a asp-controller="Catalog"
-           asp-action="Index"
-           class="btn btn-outline-secondary mb-4">
-            Add More Equipment
-        </a>
-
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h4>Submit Rental Inquiry</h4>
-
-                <p class="text-muted">
-                    All equipment items will use the same rental
-                    dates. Admin will confirm available quantities
-                    and final prices.
-                </p>
-
-                <form asp-action="Submit" method="post">
-                    @Html.AntiForgeryToken()
-
-                    <input asp-for="SubmissionToken"
-                           type="hidden" />
-
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label asp-for="CustomerName"
-                                   class="form-label"></label>
-
-                            <input asp-for="CustomerName"
-                                   class="form-control" />
-
-                            <span asp-validation-for="CustomerName"
-                                  class="text-danger"></span>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label asp-for="CustomerPhone"
-                                   class="form-label"></label>
-
-                            <input asp-for="CustomerPhone"
-                                   class="form-control" />
-
-                            <span asp-validation-for="CustomerPhone"
-                                  class="text-danger"></span>
-                        </div>
-
-                        <div class="col-12">
-                            <label class="form-label">Account Email</label>
-
-                            <input value="@Model.CustomerEmail"
-                                   class="form-control"
-                                   readonly />
-
-                            <div class="form-text">
-                                We use your authenticated account email.
-                            </div>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label asp-for="StartDate"
-                                   class="form-label"></label>
-
-                            <input asp-for="StartDate"
-                                   type="date"
-                                   class="form-control" />
-
-                            <span asp-validation-for="StartDate"
-                                  class="text-danger"></span>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label asp-for="EndDate"
-                                   class="form-label"></label>
-
-                            <input asp-for="EndDate"
-                                   type="date"
-                                   class="form-control" />
-
-                            <span asp-validation-for="EndDate"
-                                  class="text-danger"></span>
-                        </div>
-
-                        <div class="col-12">
-                            <label asp-for="CustomerNotes"
-                                   class="form-label"></label>
-
-                            <textarea asp-for="CustomerNotes"
-                                      class="form-control"
-                                      rows="3"
-                                      maxlength="1000"></textarea>
-                        </div>
-
-                        <div class="col-12">
-                            <div class="alert alert-info">
-                                The end date is exclusive.
-                                For example, December 1 to December 3
-                                represents two rental days.
-                            </div>
-
-                            <button type="submit"
-                                    class="btn btn-success btn-lg"
-                                    disabled="@Model.HasUnavailableItems">
-                                Submit Rental Inquiry
-                            </button>
-                        </div>
+                    <div class="gs-basket-disclaimer">
+                        <strong>How pricing works</strong>
+                        <p class="mb-0 small">The prices shown are daily rates. Your final offer depends on your rental dates, quantities and availability.</p>
                     </div>
-                </form>
-            </div>
+                </div>
+            </section>
         </div>
-    }
-</div>
+
+        <div class="col-lg-7">
+            <section class="card gs-basket-inquiry-card">
+                <div class="card-body p-4 p-xl-5">
+                    <span class="gs-section-kicker">REQUEST YOUR RENTAL</span>
+                    <h2 class="h3 mt-2 mb-2">Tell us about your plans.</h2>
+                    <p class="text-muted mb-4">We'll confirm the details and send an offer for you to review. Submitting an inquiry does not immediately create a booking.</p>
+                    @if (Model.HasUnavailableItems)
+                    {
+                        <div class="alert alert-warning" role="alert">Remove inactive equipment from your basket before submitting this inquiry.</div>
+                    }
+                    <form asp-action="Submit" method="post">
+                        @Html.AntiForgeryToken()
+                        <input asp-for="SubmissionToken" type="hidden" />
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="CustomerName" class="form-label"></label>
+                                <input asp-for="CustomerName" class="form-control" autocomplete="name" />
+                                <span asp-validation-for="CustomerName" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="CustomerPhone" class="form-label"></label>
+                                <input asp-for="CustomerPhone" class="form-control" autocomplete="tel" />
+                                <span asp-validation-for="CustomerPhone" class="text-danger"></span>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="accountEmail">Account email</label>
+                                <input id="accountEmail" value="@Model.CustomerEmail" class="form-control" readonly />
+                                <p class="form-text mb-0">We'll use the email address linked to your account.</p>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="StartDate" class="form-label"></label>
+                                <input asp-for="StartDate" type="date" class="form-control" />
+                                <span asp-validation-for="StartDate" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="EndDate" class="form-label"></label>
+                                <input asp-for="EndDate" type="date" class="form-control" />
+                                <span asp-validation-for="EndDate" class="text-danger"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="CustomerNotes" class="form-label"></label>
+                                <textarea asp-for="CustomerNotes" class="form-control" rows="3" maxlength="1000"
+                                          placeholder="Tell us anything we should know about your project."></textarea>
+                            </div>
+                        </div>
+                        <div class="gs-date-note mt-4">
+                            <strong>About your dates</strong>
+                            <p class="mb-0 small">The end date is exclusive: December 1–3 is a two-day rental.</p>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg w-100 mt-4"
+                                disabled="@Model.HasUnavailableItems">Submit rental inquiry <span aria-hidden="true">↗</span></button>
+                        <p class="text-muted small text-center mt-3 mb-0">You'll be able to review the offer before accepting it.</p>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+}
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
