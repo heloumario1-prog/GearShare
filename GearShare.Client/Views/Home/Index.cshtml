@@ -1,79 +1,81 @@
 @{
-    ViewData["Title"] = "Equipment rental, simplified";
+    ViewData["Title"] = "Rent gear for the work you love";
     var signedIn = User.Identity?.IsAuthenticated == true;
 }
-
-<section class="gs-home-hero" aria-labelledby="heroTitle">
-    <div class="row g-4 g-lg-5 align-items-stretch">
-        <div class="col-lg-7">
-            <div class="gs-home-intro">
-                <div class="gs-home-kicker"><span class="gs-kicker-line"></span> A better way to rent equipment</div>
-                <h1 id="heroTitle">Rent equipment. <em>Get to work.</em></h1>
-                <p class="gs-home-lead">
-                    Explore cameras, projectors and more. Pick your dates, request an offer and manage the rental online.
+<section class="gs-market-hero" aria-labelledby="heroTitle">
+    <div class="row g-4 g-xl-5 align-items-center">
+        <div class="col-lg-6">
+            <div class="gs-market-copy">
+                <span class="gs-market-eyebrow"><span class="gs-market-rule" aria-hidden="true"></span> EQUIPMENT RENTAL, SIMPLIFIED</span>
+                <h1 id="heroTitle">The right gear.<br /><em>Right when you need it.</em></h1>
+                <p class="gs-market-description">
+                    Cameras, lighting, projectors and more. Find the equipment for your next project, get a quote and manage your rental in one place.
                 </p>
-                <div class="gs-home-actions">
-                    <a asp-controller="Catalog" asp-action="Index" class="btn btn-primary btn-lg">Browse equipment <span aria-hidden="true">↗</span></a>
+                <form method="get" asp-controller="Catalog" asp-action="Index" class="gs-market-search" role="search">
+                    <label class="visually-hidden" for="homeGearSearch">Find equipment</label>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path>
+                    </svg>
+                    <input id="homeGearSearch" type="search" name="search" maxlength="100"
+                           autocomplete="off" placeholder="What equipment do you need?" />
+                    <button type="submit">Search <span aria-hidden="true">↗</span></button>
+                </form>
+                <div class="gs-market-links">
+                    <a asp-controller="Catalog" asp-action="Index" class="gs-market-primary-link">Browse all equipment <span aria-hidden="true">↗</span></a>
                     @if (signedIn)
                     {
-                        <a asp-controller="RentalBasket" asp-action="History" class="gs-text-link">View my inquiries <span aria-hidden="true">→</span></a>
+                        <a asp-controller="RentalBasket" asp-action="History">Track inquiries <span aria-hidden="true">→</span></a>
                     }
                     else
                     {
-                        <a asp-area="Identity" asp-page="/Account/Register" class="gs-text-link">Create an account <span aria-hidden="true">→</span></a>
+                        <a asp-area="Identity" asp-page="/Account/Register">How to get started <span aria-hidden="true">→</span></a>
                     }
+                </div>
+                <div class="gs-market-facts">
+                    <span>01 &nbsp; Browse equipment</span>
+                    <span>02 &nbsp; Review your quote</span>
+                    <span>03 &nbsp; Rent with confidence</span>
                 </div>
             </div>
         </div>
-        <div class="col-lg-5">
-            <aside class="gs-home-aside" aria-labelledby="startTitle">
-                <div class="gs-home-aside-top">
-                    <span>THE PROCESS</span>
-                    <span>01 — 03</span>
-                </div>
-                <h2 id="startTitle">A straightforward way to rent.</h2>
-                <ol class="gs-home-steps">
-                    <li><span class="gs-step-num">01</span><div><strong>Choose your equipment</strong><p>Browse the catalogue and add what you need.</p></div></li>
-                    <li><span class="gs-step-num">02</span><div><strong>Send your inquiry</strong><p>Tell us your dates. Admin reviews availability and sends an offer.</p></div></li>
-                    <li><span class="gs-step-num">03</span><div><strong>Confirm your rental</strong><p>Accept the offer and follow the booking through pickup and return.</p></div></li>
-                </ol>
-                <a asp-controller="Catalog" asp-action="Index" class="gs-aside-link">Explore the catalogue <span aria-hidden="true">↗</span></a>
-            </aside>
+        <div class="col-lg-6">
+            @await Component.InvokeAsync("FeaturedEquipment")
         </div>
     </div>
 </section>
 
-<section class="gs-home-feature" aria-labelledby="whyTitle">
-    <div class="gs-home-section-heading">
+<section class="gs-market-guide" aria-labelledby="guideTitle">
+    <div class="gs-market-section-head">
         <div>
-            <p class="gs-small-label">WHY GEARSHARE</p>
-            <h2 id="whyTitle">Everything in one place.</h2>
+            <span class="gs-market-overline">HOW IT WORKS</span>
+            <h2 id="guideTitle">Simple from start to finish.</h2>
         </div>
-        <p>Less back-and-forth. Clearer rental requests.</p>
+        <p>Pick what you need, choose your dates and confirm when you're happy with the offer.</p>
     </div>
-    <div class="gs-home-benefits">
+    <div class="gs-market-guide-grid">
         <article>
-            <span class="gs-benefit-index">01 /</span>
-            <h3>Know your costs</h3>
-            <p>Preview rental estimates before submitting your request. Your final price is confirmed in the offer.</p>
+            <div class="gs-market-guide-number">01</div>
+            <h3>Find your equipment</h3>
+            <p>Search the catalogue and add the items you need to your basket.</p>
         </article>
         <article>
-            <span class="gs-benefit-index">02 /</span>
-            <h3>Track each step</h3>
-            <p>Keep your inquiries, booking status, payment and return updates together.</p>
+            <div class="gs-market-guide-number">02</div>
+            <h3>Send an inquiry</h3>
+            <p>Choose your rental dates. Admin will review availability and share an offer.</p>
         </article>
         <article>
-            <span class="gs-benefit-index">03 /</span>
-            <h3>Rent on your terms</h3>
-            <p>Select the quantities and rental dates that fit your project rather than buying equipment outright.</p>
+            <div class="gs-market-guide-number">03</div>
+            <h3>Confirm and collect</h3>
+            <p>Review your offer and follow booking, payment, pickup and return updates.</p>
         </article>
     </div>
 </section>
 
-<section class="gs-home-bottom" aria-labelledby="bottomTitle">
+<section class="gs-market-bottom" aria-labelledby="marketBottomTitle">
     <div>
-        <p class="gs-small-label">GET STARTED</p>
-        <h2 id="bottomTitle">What are you working on next?</h2>
+        <span class="gs-market-overline">YOUR NEXT PROJECT</span>
+        <h2 id="marketBottomTitle">Get your next setup sorted.</h2>
+        <p>Explore the collection and request the exact gear you need.</p>
     </div>
-    <a class="btn btn-primary" asp-controller="Catalog" asp-action="Index">Find equipment <span aria-hidden="true">↗</span></a>
+    <a asp-controller="Catalog" asp-action="Index" class="btn btn-primary btn-lg">Explore equipment <span aria-hidden="true">↗</span></a>
 </section>
