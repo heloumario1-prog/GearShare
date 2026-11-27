@@ -24,15 +24,15 @@
 }
 
 <div class="gs-catalog-filter mb-4">
-    <form method="get" asp-controller="Catalog" asp-action="Index" class="row g-3 align-items-end">
+    <form method="get" asp-controller="Catalog" asp-action="Index" class="row g-3 align-items-end" data-catalog-form>
         <div class="col-md-6">
             <label for="search" class="form-label">Search equipment</label>
-            <input type="search" id="search" name="search" value="@Model.Search" maxlength="100"
+            <input type="search" id="search" name="search" value="@Model.Search" maxlength="100" autocomplete="off"
                    class="form-control" placeholder="Search equipment by name" />
         </div>
         <div class="col-md-4">
             <label for="categoryId" class="form-label">Category</label>
-            <select id="categoryId" name="categoryId" class="form-select">
+            <select id="categoryId" name="categoryId" class="form-select" data-catalog-category>
                 <option value="">All categories</option>
                 @foreach (var category in Model.Categories)
                 {
@@ -53,6 +53,20 @@
     </form>
 </div>
 
+<nav class="gs-catalog-chips mb-4" aria-label="Browse equipment categories" data-catalog-categories>
+    <a asp-controller="Catalog" asp-action="Index" asp-route-search="@Model.Search"
+       class="gs-catalog-chip @(!Model.CategoryId.HasValue ? "is-active" : "")"
+       data-catalog-chip data-category-id="" aria-current="@(!Model.CategoryId.HasValue ? "page" : null)">All equipment</a>
+    @foreach (var category in Model.Categories.Take(8))
+    {
+        <a asp-controller="Catalog" asp-action="Index"
+           asp-route-search="@Model.Search" asp-route-categoryId="@category.Id"
+           class="gs-catalog-chip @(Model.CategoryId == category.Id ? "is-active" : "")"
+           data-catalog-chip data-category-id="@category.Id"
+           aria-current="@(Model.CategoryId == category.Id ? "page" : null)">@category.Name</a>
+    }
+</nav>
+
 @if (HostEnvironment.EnvironmentName == "Development" && User.Identity?.IsAuthenticated == true)
 {
     <details class="mb-4">
@@ -67,7 +81,7 @@
     </details>
 }
 
-<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2" data-catalog-summary>
     <p class="mb-0 text-muted">
         <strong class="text-dark">@Model.Items.Count</strong>
         @(Model.Items.Count == 1 ? "item" : "items") available to explore
@@ -75,6 +89,7 @@
     <span class="text-muted small">Daily rates shown. Final prices confirmed in the offer.</span>
 </div>
 
+<div id="catalogResults" data-catalog-results aria-live="polite">
 @if (Model.Items.Count == 0)
 {
     <div class="card">
@@ -96,7 +111,7 @@
 }
 else
 {
-    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4 gs-catalog-grid">
         @foreach (var item in Model.Items)
         {
             <div class="col">
@@ -149,3 +164,4 @@ else
         }
     </div>
 }
+</div>
