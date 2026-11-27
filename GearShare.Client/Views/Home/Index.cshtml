@@ -1,81 +1,110 @@
 @{
-    ViewData["Title"] = "Rent gear for the work you love";
+    ViewData["Title"] = "Create without limits";
     var signedIn = User.Identity?.IsAuthenticated == true;
 }
-<section class="gs-market-hero" aria-labelledby="heroTitle">
-    <div class="row g-4 g-xl-5 align-items-center">
-        <div class="col-lg-6">
-            <div class="gs-market-copy">
-                <span class="gs-market-eyebrow"><span class="gs-market-rule" aria-hidden="true"></span> EQUIPMENT RENTAL, SIMPLIFIED</span>
-                <h1 id="heroTitle">The right gear.<br /><em>Right when you need it.</em></h1>
-                <p class="gs-market-description">
-                    Cameras, lighting, projectors and more. Find the equipment for your next project, get a quote and manage your rental in one place.
-                </p>
-                <form method="get" asp-controller="Catalog" asp-action="Index" class="gs-market-search" role="search">
-                    <label class="visually-hidden" for="homeGearSearch">Find equipment</label>
-                    <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path>
-                    </svg>
-                    <input id="homeGearSearch" type="search" name="search" maxlength="100"
-                           autocomplete="off" placeholder="What equipment do you need?" />
-                    <button type="submit">Search <span aria-hidden="true">↗</span></button>
-                </form>
-                <div class="gs-market-links">
-                    <a asp-controller="Catalog" asp-action="Index" class="gs-market-primary-link">Browse all equipment <span aria-hidden="true">↗</span></a>
-                    @if (signedIn)
-                    {
-                        <a asp-controller="RentalBasket" asp-action="History">Track inquiries <span aria-hidden="true">→</span></a>
-                    }
-                    else
-                    {
-                        <a asp-area="Identity" asp-page="/Account/Register">How to get started <span aria-hidden="true">→</span></a>
-                    }
-                </div>
-                <div class="gs-market-facts">
-                    <span>01 &nbsp; Browse equipment</span>
-                    <span>02 &nbsp; Review your quote</span>
-                    <span>03 &nbsp; Rent with confidence</span>
-                </div>
+
+<section class="gs-cinema-hero" aria-labelledby="cinemaHeroTitle">
+    <div class="gs-cinema-stage" aria-hidden="true">
+        <div class="gs-cinema-atmosphere"></div>
+        <div class="gs-cinema-statement">
+            <span>RENT</span>
+            <span>CREATE</span>
+            <span>REPEAT</span>
+        </div>
+        <img class="gs-cinema-hero-camera"
+             src="https://images.unsplash.com/photo-1705107959307-9224157bd0eb?auto=format&amp;fit=crop&amp;w=1800&amp;q=88"
+             alt="" loading="eager" fetchpriority="high" />
+        <div class="gs-cinema-vignette"></div>
+        <div class="gs-cinema-light-beam"></div>
+    </div>
+
+    <div class="gs-cinema-hero-content">
+        <div class="gs-cinema-hero-left">
+            <span class="gs-cinema-kicker"><span aria-hidden="true"></span> PROFESSIONAL EQUIPMENT RENTAL</span>
+            <h1 id="cinemaHeroTitle">Create<br />Without Limits<span class="gs-cinema-period">.</span></h1>
+            <p>Rent the gear. Make something extraordinary. Browse cameras, lighting and more for your next production.</p>
+            <div class="gs-cinema-hero-actions">
+                <a class="gs-cinema-primary-cta" asp-controller="Catalog" asp-action="Index">
+                    BROWSE GEAR <span aria-hidden="true">↗</span>
+                </a>
+                <a class="gs-cinema-secondary-cta" href="#howGearShareWorks">
+                    <span class="gs-cinema-play-icon" aria-hidden="true">▶</span>
+                    HOW RENTALS WORK
+                </a>
             </div>
         </div>
-        <div class="col-lg-6">
-            @await Component.InvokeAsync("FeaturedEquipment")
+
+        <div class="gs-cinema-slide-marker" aria-label="Featured slide 1 of 1">
+            <span class="is-current">01</span>
+            <span class="gs-cinema-marker-line"></span>
+            <span>GEARSHARE</span>
+        </div>
+
+        <div class="gs-cinema-hero-bottom">
+            <div class="gs-cinema-hero-facts">
+                <div><strong>01</strong><span>FIND YOUR GEAR</span></div>
+                <div><strong>02</strong><span>REQUEST AN OFFER</span></div>
+                <div><strong>03</strong><span>CREATE MORE</span></div>
+            </div>
+            <a href="#featuredGear" class="gs-cinema-scroll-link">
+                <span class="gs-cinema-scroll-stroke" aria-hidden="true"></span> SCROLL TO EXPLORE
+            </a>
         </div>
     </div>
+
+    <a class="gs-cinema-hero-credit"
+       href="https://unsplash.com/photos/a-video-camera-sitting-on-top-of-a-tripod-Whvi1vXOiuU"
+       target="_blank" rel="noopener noreferrer">
+        HERO PHOTO: LEVI STUTE / UNSPLASH
+    </a>
 </section>
 
-<section class="gs-market-guide" aria-labelledby="guideTitle">
-    <div class="gs-market-section-head">
+<section class="gs-cinema-featured" id="featuredGear" aria-labelledby="featuredGearHeading">
+    <div class="gs-cinema-section-top">
         <div>
-            <span class="gs-market-overline">HOW IT WORKS</span>
-            <h2 id="guideTitle">Simple from start to finish.</h2>
+            <span class="gs-cinema-small-title">01 / THE COLLECTION</span>
+            <h2 id="featuredGearHeading">Your next project starts here<span>.</span></h2>
         </div>
-        <p>Pick what you need, choose your dates and confirm when you're happy with the offer.</p>
+        <a asp-controller="Catalog" asp-action="Index" class="gs-cinema-section-link">
+            VIEW ALL EQUIPMENT <span aria-hidden="true">↗</span>
+        </a>
     </div>
-    <div class="gs-market-guide-grid">
+    @await Component.InvokeAsync("FeaturedEquipment")
+</section>
+
+<section class="gs-cinema-how" id="howGearShareWorks" aria-labelledby="cinemaHowTitle">
+    <div class="gs-cinema-how-heading">
+        <span class="gs-cinema-small-title">02 / HOW IT WORKS</span>
+        <h2 id="cinemaHowTitle">Your vision. Our gear.</h2>
+        <p>From first inquiry to final return, the rental process stays in your hands.</p>
+    </div>
+    <div class="gs-cinema-how-grid">
         <article>
-            <div class="gs-market-guide-number">01</div>
-            <h3>Find your equipment</h3>
-            <p>Search the catalogue and add the items you need to your basket.</p>
+            <span>01 / DISCOVER</span>
+            <h3>Find your equipment.</h3>
+            <p>Explore the catalogue and select the right gear and quantities for your project.</p>
         </article>
         <article>
-            <div class="gs-market-guide-number">02</div>
-            <h3>Send an inquiry</h3>
-            <p>Choose your rental dates. Admin will review availability and share an offer.</p>
+            <span>02 / REQUEST</span>
+            <h3>Review your offer.</h3>
+            <p>Tell us your dates, submit an inquiry and decide whether to accept the offered price.</p>
         </article>
         <article>
-            <div class="gs-market-guide-number">03</div>
-            <h3>Confirm and collect</h3>
-            <p>Review your offer and follow booking, payment, pickup and return updates.</p>
+            <span>03 / CREATE</span>
+            <h3>Pick up. Make it happen.</h3>
+            <p>Follow your booking, payment, pickup and return updates from one account.</p>
         </article>
     </div>
 </section>
 
-<section class="gs-market-bottom" aria-labelledby="marketBottomTitle">
-    <div>
-        <span class="gs-market-overline">YOUR NEXT PROJECT</span>
-        <h2 id="marketBottomTitle">Get your next setup sorted.</h2>
-        <p>Explore the collection and request the exact gear you need.</p>
-    </div>
-    <a asp-controller="Catalog" asp-action="Index" class="btn btn-primary btn-lg">Explore equipment <span aria-hidden="true">↗</span></a>
+<section class="gs-cinema-final-cta" aria-labelledby="cinemaFinalTitle">
+    <span class="gs-cinema-small-title">READY WHEN YOU ARE</span>
+    <h2 id="cinemaFinalTitle">MAKE IT <span>HAPPEN.</span></h2>
+    <a class="gs-cinema-primary-cta" asp-controller="Catalog" asp-action="Index">
+        EXPLORE EQUIPMENT <span aria-hidden="true">↗</span>
+    </a>
+    @if (signedIn)
+    {
+        <a asp-controller="RentalBasket" asp-action="History" class="gs-cinema-final-secondary">VIEW YOUR INQUIRIES</a>
+    }
 </section>
