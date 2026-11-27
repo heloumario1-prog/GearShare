@@ -81,8 +81,10 @@ body.gs-body {
     padding:9px 15px; border-width:1px; transition:background-color .12s,border-color .12s;
 }
 .gs-body .btn-sm { font-size:.78rem; padding:6px 11px; }
-.gs-body .btn-primary,.gs-body .btn-success { background:var(--gs-teal); border-color:var(--gs-teal); color:#fff; }
-.gs-body .btn-primary:hover,.gs-body .btn-success:hover { color:#fff; background:var(--gs-teal-dark); border-color:var(--gs-teal-dark); }
+.gs-body .btn-primary { background:var(--gs-teal); border-color:var(--gs-teal); color:#fff; }
+.gs-body .btn-success { background:#27734c; border-color:#27734c; color:#fff; }
+.gs-body .btn-primary:hover { color:#fff; background:var(--gs-teal-dark); border-color:var(--gs-teal-dark); }
+.gs-body .btn-success:hover { color:#fff; background:#195d3b; border-color:#195d3b; }
 .gs-body .btn-outline-primary { color:var(--gs-teal-dark); border-color:#bfc8eb; }
 .gs-body .btn-outline-primary:hover { color:var(--gs-teal-dark); border-color:var(--gs-teal); background:#eff2ff; }
 .gs-body .btn-outline-secondary { color:#5c6169; border-color:#d1d1cd; }
