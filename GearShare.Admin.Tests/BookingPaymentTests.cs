@@ -3,12 +3,54 @@ using GearShare.Admin.Services;
 using GearShare.Admin.Services.Messaging;
 using GearShare.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using System.Text.Json;
 using Xunit;
 
 namespace GearShare.Admin.Tests;
 
 public sealed class BookingPaymentTests(SqlFixture sql) : IClassFixture<SqlFixture>
 {
+    [Fact]
+    public async Task Reservation_pages_show_awaiting_payment_then_paid_after_inbox_processing()
+    {
+        var reservation = await SeedBooking();
+        using var host = sql.Host();
+        using var client = host.Client("Staff");
+        var line = Assert.Single(reservation.Items);
+        string[] pages = [$"/Reservations?search={line.EquipmentSKU}", $"/Reservations/Details/{reservation.Id}"];
+        var deadline = reservation.PaymentDueAtUtc!.Value.ToUniversalTime().ToString("dd MMM yyyy HH:mm 'UTC'");
+
+        foreach (var page in pages)
+        {
+            var html = await client.GetStringAsync(page);
+            Assert.Contains("Approval status", html);
+            Assert.Contains("Booking status", html);
+            Assert.Matches(@"<span class=""badge bg-success"">\s*Approved\s*</span>", html);
+            Assert.Contains("<span class=\"badge bg-warning text-dark\">Awaiting Payment</span>", html);
+            Assert.Contains("Payment deadline", html);
+            Assert.Contains(deadline, html);
+            Assert.DoesNotContain("<span class=\"badge bg-success\">Paid</span>", html);
+        }
+
+        var payment = new PaymentResultRecorded(reservation.Id, Guid.NewGuid(), PaymentOutcome.Succeeded, 12m, "USD");
+        var envelope = MessageEnvelopes.Create(MessageTypes.PaymentResultRecorded, payment, reservation.Id);
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var processor = scope.ServiceProvider.GetRequiredService<AdminInboxProcessor>();
+            await processor.ProcessAsync(MessageTypes.PaymentResultRecorded,
+                JsonSerializer.Serialize(envelope, MessagingJson.CreateOptions()));
+        }
+
+        foreach (var page in pages)
+        {
+            var html = await client.GetStringAsync(page);
+            Assert.Matches(@"<span class=""badge bg-success"">\s*Approved\s*</span>", html);
+            Assert.Contains("<span class=\"badge bg-success\">Paid</span>", html);
+            Assert.DoesNotContain("Awaiting Payment", html);
+        }
+    }
+
     [Fact]
     public async Task Failed_payment_cancels_booking_and_duplicate_attempt_is_ignored()
     {
@@ -21,7 +63,8 @@ public sealed class BookingPaymentTests(SqlFixture sql) : IClassFixture<SqlFixtu
         Assert.Equal(BookingStatus.Cancelled, saved.BookingStatus);
         Assert.Equal(2, saved.BookingRevision);
         Assert.Single(await db.BookingPaymentRecords.Where(p => p.BookingId == reservation.Id).ToListAsync());
-        Assert.Single(await db.OutboxMessages.Where(m => m.MessageType == MessageTypes.BookingStatusChanged).ToListAsync());
+        Assert.Single(await db.OutboxMessages.Where(m =>
+            m.MessageType == MessageTypes.BookingStatusChanged && m.CorrelationId == reservation.Id).ToListAsync());
         var line = await db.ReservationItems.SingleAsync(i => i.ReservationId == reservation.Id);
         var availability = await new EquipmentAvailabilityService(db).GetAsync(line.EquipmentId, reservation.StartDate, reservation.EndDate);
         Assert.Equal(5, availability.AvailableQuantity);

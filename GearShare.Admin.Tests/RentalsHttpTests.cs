@@ -11,6 +11,7 @@ public sealed class RentalsHttpTests(SqlFixture sql) : IClassFixture<SqlFixture>
     [Fact]
     public async Task Staff_can_pick_up_render_rental_and_submit_partial_then_full_return()
     {
+        const string inspectionNotes = "Lens housing cracked <check> & test";
         var reservation = await SeedPaidReservation();
         using var host = sql.Host();
         using var client = host.Client("Staff");
@@ -44,7 +45,7 @@ public sealed class RentalsHttpTests(SqlFixture sql) : IClassFixture<SqlFixture>
         var partial = await client.PostAsync($"/Rentals/Return/{rentalId}", Form(returnToken,
             ("operationId", partialOperation.ToString()), ("items[0].RentalItemId", itemId.ToString()),
             ("items[0].ReturnedQuantity", "1"), ("items[0].DamagedQuantity", "1"),
-            ("items[0].InspectionNotes", "Lens housing cracked")));
+            ("items[0].InspectionNotes", inspectionNotes)));
         Assert.Equal(HttpStatusCode.Redirect, partial.StatusCode);
 
         await using (var db = sql.Context())
@@ -56,12 +57,13 @@ public sealed class RentalsHttpTests(SqlFixture sql) : IClassFixture<SqlFixture>
             Assert.Equal(1, line.OutstandingQuantity);
             Assert.Equal(1, line.DamagedQuantity);
             var history = await db.RentalReturns.Include(r => r.Items).SingleAsync(r => r.OperationId == partialOperation);
-            Assert.Equal("Lens housing cracked", Assert.Single(history.Items).InspectionNotes);
+            Assert.Equal(inspectionNotes, Assert.Single(history.Items).InspectionNotes);
         }
 
         details = await client.GetStringAsync($"/Rentals/Details/{rentalId}");
-        Assert.Contains("Lens housing cracked", details);
-        Assert.Contains("1 returned, 1 damaged", details);
+        Assert.Matches(@"<li>HTTP camera: 1 returned, 1 damaged\s*<span> — Lens housing cracked &lt;check&gt; &amp; test</span>\s*</li>", details);
+        Assert.DoesNotContain(inspectionNotes, details);
+        Assert.DoesNotContain("@if", details);
         returnToken = ExtractToken(details);
         var full = await client.PostAsync($"/Rentals/Return/{rentalId}", Form(returnToken,
             ("operationId", Guid.NewGuid().ToString()), ("items[0].RentalItemId", itemId.ToString()),
@@ -71,6 +73,8 @@ public sealed class RentalsHttpTests(SqlFixture sql) : IClassFixture<SqlFixture>
 
         details = await client.GetStringAsync($"/Rentals/Details/{rentalId}");
         Assert.Contains("All equipment returned successfully.", details);
+        Assert.Matches(@"<li>HTTP camera: 1 returned, 0 damaged\s*</li>", details);
+        Assert.DoesNotContain("@if", details);
         Assert.Contains("Returned", details);
         Assert.DoesNotContain("name=\"items[0].ReturnedQuantity\"", details);
         await using var verify = sql.Context();

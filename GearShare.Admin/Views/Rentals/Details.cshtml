@@ -47,7 +47,17 @@
                 @foreach (var record in history)
                 {
                     <div class="list-group-item p-4"><div class="d-flex flex-wrap justify-content-between gap-2 mb-2"><strong>@TimeZoneInfo.ConvertTime(record.ReturnedAtUtc, lebanonTimeZone).ToString("dd MMM yyyy HH:mm") (Lebanon time)</strong><span class="text-muted">Received by @record.ReceivedByName</span></div>
-                        <ul class="mb-0">@foreach (var line in record.Items.OrderBy(i => i.RentalItem?.ReservationItem?.EquipmentName)) { <li>@line.RentalItem?.ReservationItem?.EquipmentName: @line.ReturnedQuantity returned, @line.DamagedQuantity damaged@if (!string.IsNullOrWhiteSpace(line.InspectionNotes)) { <span> — @line.InspectionNotes</span> }</li> }</ul>
+                        <ul class="mb-0">
+                            @foreach (var line in record.Items.OrderBy(i => i.RentalItem?.ReservationItem?.EquipmentName))
+                            {
+                                <li>@line.RentalItem?.ReservationItem?.EquipmentName: @line.ReturnedQuantity returned, @line.DamagedQuantity damaged
+                                    @if (!string.IsNullOrWhiteSpace(line.InspectionNotes))
+                                    {
+                                        <span> — @line.InspectionNotes</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
                     </div>
                 }
             </div> }
