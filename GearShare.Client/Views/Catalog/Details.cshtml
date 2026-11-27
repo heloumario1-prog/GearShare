@@ -3,137 +3,148 @@
     ViewData["Title"] = Model.Equipment.Name;
 }
 
-<div class="gs-product-detail gs-ref-details-page">
-    <nav aria-label="Breadcrumb" class="mb-4">
-        <ol class="breadcrumb gs-breadcrumb">
-            <li class="breadcrumb-item"><a asp-controller="Catalog" asp-action="Index">Equipment</a></li>
-            <li class="breadcrumb-item active" aria-current="page">@Model.Equipment.Name</li>
-        </ol>
+<div class="gs-cinema-detail-page">
+    <nav aria-label="Breadcrumb" class="gs-cinema-detail-breadcrumb">
+        <a asp-controller="Home" asp-action="Index">HOME</a>
+        <span aria-hidden="true">/</span>
+        <a asp-controller="Catalog" asp-action="Index">EQUIPMENT</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">@Model.Equipment.Name.ToUpperInvariant()</span>
     </nav>
 
-    <div class="row g-4 g-xl-5">
-        <div class="col-lg-6">
-            <div class="gs-product-detail-media">
-                @if (!string.IsNullOrWhiteSpace(Model.Equipment.ImageUrl))
-                {
-                    <img src="@Model.Equipment.ImageUrl" alt="@Model.Equipment.Name"
-                         class="gs-product-detail-image" />
-                }
-                else
-                {
-                    <div class="gs-product-detail-placeholder" role="img" aria-label="No image available for @Model.Equipment.Name">
-                        <div class="gs-product-placeholder-art" aria-hidden="true"></div>
-                        <span>Equipment photo coming soon</span>
-                    </div>
-                }
-                <div class="gs-media-caption">
-                    <span class="gs-live-dot" aria-hidden="true"></span>
-                    <span>Rental equipment from the GearShare collection</span>
+    <div class="gs-cinema-detail-layout">
+        <section class="gs-cinema-detail-visual" aria-label="@Model.Equipment.Name product photography">
+            <div class="gs-cinema-detail-visual-top">
+                <span>GEARSHARE / THE COLLECTION</span>
+                <span>GEAR PROFILE</span>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.Equipment.ImageUrl))
+            {
+                <img src="@Model.Equipment.ImageUrl" alt="@Model.Equipment.Name"
+                     class="gs-cinema-detail-photo" fetchpriority="high" />
+            }
+            else
+            {
+                <div class="gs-cinema-detail-no-photo" role="img"
+                     aria-label="Product image not yet available for @Model.Equipment.Name">
+                    <span>NO PRODUCT IMAGE</span>
+                    <strong>GS.</strong>
+                    <small>PHOTO PENDING / @Model.Equipment.Category.Name</small>
                 </div>
+            }
+            <div class="gs-cinema-detail-visual-bottom">
+                <span>@Model.Equipment.Category.Name.ToUpperInvariant()</span>
+                <span>SKU / @Model.Equipment.Sku</span>
             </div>
-            <div class="gs-product-info-panel mt-3">
-                <h2 class="h6 mb-2">How booking works</h2>
-                <p class="text-muted small mb-0">Add this item to your basket, submit the dates and review the exact offer. Admin confirms final availability, quantity and pricing before your booking.</p>
-            </div>
-        </div>
+        </section>
 
-        <div class="col-lg-6">
-            <div class="gs-product-detail-info">
-                <span class="badge bg-secondary mb-3">@Model.Equipment.Category.Name</span>
-                <h1 class="gs-product-detail-title">@Model.Equipment.Name</h1>
-                <div class="gs-reference mb-3">SKU: @Model.Equipment.Sku</div>
-                <p class="gs-product-detail-description">@Model.Equipment.Description</p>
-                <div class="gs-product-detail-price mb-4">
-                    <div class="gs-detail-caption">DAILY RENTAL RATE</div>
-                    <div class="gs-product-price">@Model.Equipment.DailyPrice.ToString("0.00") @Model.Equipment.Currency <small>/ day</small></div>
+        <div class="gs-cinema-detail-content">
+            <span class="gs-cinema-small-title">EQUIPMENT / @Model.Equipment.Category.Name.ToUpperInvariant()</span>
+            <h1>@Model.Equipment.Name</h1>
+            <p class="gs-cinema-detail-description">@Model.Equipment.Description</p>
+
+            <div class="gs-cinema-detail-price">
+                <div>
+                    <span>DAILY RENTAL RATE</span>
+                    <strong>@Model.Equipment.DailyPrice.ToString("N2") @Model.Equipment.Currency</strong>
                 </div>
-                <section class="card gs-estimate-card mb-4 gs-ref-estimate-card" aria-labelledby="estimateTitle">
-                    <div class="card-body p-4">
-                        <div class="d-flex align-items-start justify-content-between gap-2 flex-wrap mb-2">
-                            <h2 id="estimateTitle" class="h5 mb-0">Calculate your estimate</h2>
-                            <span class="gs-estimate-label">NO COMMITMENT</span>
+                <span>/ DAY</span>
+            </div>
+
+            <section class="gs-cinema-detail-estimator" aria-labelledby="estimateTitle">
+                <div class="gs-cinema-estimator-heading">
+                    <span>01 / PLAN YOUR RENTAL</span>
+                    <h2 id="estimateTitle">Calculate your estimate.</h2>
+                    <p>Choose your dates and quantity. This is a preview, not a confirmed booking.</p>
+                </div>
+                <form method="get" asp-controller="Catalog" asp-action="Details"
+                      asp-route-id="@Model.Equipment.Id" data-ref-detail-estimate
+                      data-daily-price="@Model.Equipment.DailyPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                      data-currency="@Model.Equipment.Currency">
+                    <input type="hidden" name="calculate" value="true" />
+                    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+                    <div class="gs-cinema-estimator-fields">
+                        <div>
+                            <label for="startDate">START DATE</label>
+                            <input type="date" id="startDate" name="startDate"
+                                   value="@(Model.StartDate?.ToString("yyyy-MM-dd"))"
+                                   required />
                         </div>
-                        <p class="small text-muted mb-4">Select your rental dates and quantity to estimate the cost.</p>
-                        <form method="get" asp-controller="Catalog" asp-action="Details"
-                              asp-route-id="@Model.Equipment.Id" data-ref-detail-estimate
-                              data-daily-price="@Model.Equipment.DailyPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                              data-currency="@Model.Equipment.Currency">
-                            <input type="hidden" name="calculate" value="true" />
-                            <div asp-validation-summary="All" class="text-danger mb-3"></div>
-                            <div class="row g-3">
-                                <div class="col-sm-6">
-                                    <label for="startDate" class="form-label">Start date</label>
-                                    <input type="date" id="startDate" name="startDate"
-                                           value="@(Model.StartDate?.ToString("yyyy-MM-dd"))"
-                                           class="form-control" required />
-                                </div>
-                                <div class="col-sm-6">
-                                    <label for="endDate" class="form-label">End date (exclusive)</label>
-                                    <input type="date" id="endDate" name="endDate"
-                                           value="@(Model.EndDate?.ToString("yyyy-MM-dd"))"
-                                           class="form-control" required />
-                                </div>
-                                <div class="col-sm-6">
-                                    <label for="quantity" class="form-label">Quantity</label>
-                                    <input type="number" id="quantity" name="quantity"
-                                           value="@Model.Quantity" min="1" step="1"
-                                           class="form-control" required />
-                                </div>
-                                <div class="col-12">
-                                    <button type="submit" class="btn btn-outline-primary w-100">Calculate estimate <span aria-hidden="true">↗</span></button>
-                                </div>
-                            </div>
-                        </form>
-                        <div class="gs-ref-live-estimate" role="status" aria-live="polite">
-                            <div>
-                                <span>Estimated total</span>
-                                <strong data-ref-estimated-total>Select dates</strong>
-                            </div>
-                            <small>Daily rate × quantity × rental days. Final pricing is confirmed in the offer.</small>
+                        <div>
+                            <label for="endDate">END DATE (EXCLUSIVE)</label>
+                            <input type="date" id="endDate" name="endDate"
+                                   value="@(Model.EndDate?.ToString("yyyy-MM-dd"))"
+                                   required />
                         </div>
-                        @if (Model.Quote != null)
-                        {
-                            <div class="gs-estimate-result mt-4" role="status">
-                                <h3 class="h6 mb-3">Rental Estimate</h3>
-                                <dl class="gs-estimate-breakdown">
-                                    <div><dt>Duration</dt><dd>@Model.Quote.RentalDays days</dd></div>
-                                    <div><dt>Quantity</dt><dd>@Model.Quote.Quantity</dd></div>
-                                    <div><dt>Daily rate</dt><dd>@Model.Quote.DailyRate.ToString("0.00") @Model.Quote.Currency</dd></div>
-                                    <div class="gs-estimate-total"><dt>Estimated Total</dt><dd>@Model.Quote.EstimatedTotal.ToString("0.00") @Model.Quote.Currency</dd></div>
-                                </dl>
-                                <p class="small text-muted mb-0">This is an estimate, not a confirmed reservation. Admin's exact offer determines final availability and pricing.</p>
-                            </div>
-                        }
+                        <div class="gs-cinema-quantity-field">
+                            <label for="quantity">QUANTITY</label>
+                            <input type="number" id="quantity" name="quantity"
+                                   value="@Model.Quantity" min="1" max="100" step="1" required />
+                        </div>
                     </div>
-                </section>
+                    <button type="submit" class="gs-cinema-outline-action gs-cinema-validate-quote">
+                        VERIFY ESTIMATE <span aria-hidden="true">↗</span>
+                    </button>
+                </form>
+
+                <div class="gs-cinema-estimate-total" aria-live="polite" role="status">
+                    <span>LIVE ESTIMATED TOTAL</span>
+                    <strong data-ref-estimated-total>Select rental dates</strong>
+                    <small>Daily rate × quantity × rental days. Final price is determined by Admin's offer.</small>
+                </div>
+
+                @if (Model.Quote != null)
+                {
+                    <div class="gs-cinema-confirmed-estimate" role="status">
+                        <span>SERVER-CALCULATED ESTIMATE</span>
+                        <dl>
+                            <div><dt>Rental duration</dt><dd>@Model.Quote.RentalDays days</dd></div>
+                            <div><dt>Quantity</dt><dd>@Model.Quote.Quantity</dd></div>
+                            <div><dt>Daily rate</dt><dd>@Model.Quote.DailyRate.ToString("N2") @Model.Quote.Currency</dd></div>
+                            <div class="gs-cinema-quote-total">
+                                <dt>Estimated total</dt>
+                                <dd>@Model.Quote.EstimatedTotal.ToString("N2") @Model.Quote.Currency</dd>
+                            </div>
+                        </dl>
+                    </div>
+                }
+            </section>
+
+            <section class="gs-cinema-detail-rent" aria-labelledby="addToBasketTitle">
+                <span>02 / NEXT STEP</span>
+                <h2 id="addToBasketTitle">Ready for your next project?</h2>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <section class="gs-product-add-panel">
-                        <h2 class="h5 mb-1">Ready to plan your rental?</h2>
-                        <p class="small text-muted mb-3">Add this equipment to your basket to prepare an inquiry.</p>
-                        <form asp-controller="RentalBasket" asp-action="Add" method="post">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="equipmentId" value="@Model.Equipment.Id" />
-                            <div class="d-flex flex-wrap gap-2 align-items-end">
-                                <div class="gs-product-detail-qty">
-                                    <label for="basketQuantity" class="form-label">Quantity</label>
-                                    <input type="number" id="basketQuantity" name="quantity" value="@Model.Quantity"
-                                           min="1" max="100" class="form-control" />
-                                </div>
-                                <button type="submit" class="btn btn-primary flex-grow-1">Add to Rental Basket <span aria-hidden="true">↗</span></button>
-                            </div>
-                        </form>
-                    </section>
+                    <form asp-controller="RentalBasket" asp-action="Add" method="post"
+                          class="gs-cinema-detail-basket-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="equipmentId" value="@Model.Equipment.Id" />
+                        <div>
+                            <label for="basketQuantity">QUANTITY</label>
+                            <input type="number" id="basketQuantity" name="quantity"
+                                   min="1" max="100" value="@Model.Quantity" />
+                        </div>
+                        <button type="submit" class="gs-cinema-primary-cta">
+                            ADD TO RENTAL BASKET <span aria-hidden="true">↗</span>
+                        </button>
+                    </form>
                 }
                 else
                 {
-                    <div class="gs-product-add-panel">
-                        <h2 class="h5">Ready to rent?</h2>
-                        <p class="small text-muted">Sign in or create an account to add equipment to your basket.</p>
-                        <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-primary">Sign in to start <span aria-hidden="true">↗</span></a>
-                    </div>
+                    <p>Sign in to add equipment to your rental basket.</p>
+                    <a asp-area="Identity" asp-page="/Account/Login" class="gs-cinema-primary-cta">
+                        SIGN IN TO RENT <span aria-hidden="true">↗</span>
+                    </a>
                 }
-            </div>
+                <p class="gs-cinema-detail-policy">
+                    Admin confirms equipment availability and final pricing after you submit your inquiry.
+                </p>
+            </section>
         </div>
+    </div>
+
+    <div class="gs-cinema-detail-back">
+        <a asp-controller="Catalog" asp-action="Index">← BACK TO THE COLLECTION</a>
+        <span>GEARSHARE / EQUIPMENT RENTALS</span>
     </div>
 </div>
