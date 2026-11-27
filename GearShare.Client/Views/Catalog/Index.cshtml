@@ -53,7 +53,7 @@
     </form>
 </div>
 
-@if (HostEnvironment.IsDevelopment() && User.Identity?.IsAuthenticated == true)
+@if (HostEnvironment.EnvironmentName == "Development" && User.Identity?.IsAuthenticated == true)
 {
     <details class="mb-4">
         <summary class="small text-muted" style="cursor:pointer">Developer tools · Catalogue synchronization</summary>
