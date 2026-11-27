@@ -1,11 +1,11 @@
 ﻿@using GearShare.Admin.Models
+@using GearShare.Admin.Services
 @model Reservation
 
 @{
     ViewData["Title"] = "Reservation details";
 
-    var lebanonTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Beirut");
-    var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, lebanonTimeZone).DateTime);
+    var today = LebanonTime.Today();
     var version = Convert.ToBase64String(Model.RowVersion);
 
     var canReview = Model.Status == ReservationStatus.Requested;
@@ -111,13 +111,13 @@
                     {
                         <dt class="col-sm-4">Scheduled pickup</dt>
                         <dd class="col-sm-8">
-                            @(TimeZoneInfo.ConvertTime(Model.ScheduledPickupAtUtc.Value, lebanonTimeZone).ToString("dd MMM yyyy HH:mm")) (Lebanon time)
+                            @LebanonTime.Format(Model.ScheduledPickupAtUtc.Value)
                         </dd>
                     }
                     @if (Model.PaymentDueAtUtc.HasValue)
                     {
                         <dt class="col-sm-4">Payment deadline</dt>
-                        <dd class="col-sm-8">@(Model.PaymentDueAtUtc.Value.ToUniversalTime().ToString("dd MMM yyyy HH:mm 'UTC'"))</dd>
+                        <dd class="col-sm-8">@LebanonTime.Format(Model.PaymentDueAtUtc.Value)</dd>
                     }
 
                     <dt class="col-sm-4">Customer notes</dt>
@@ -234,7 +234,7 @@
             <div class="card mb-4">
                 <div class="card-body p-4">
                     <h2 class="h5">Customer cancellation</h2>
-                    <p>Requested: @Model.CancellationRequestedAtUtc.Value.ToString("u")</p>
+                    <p>Requested: @LebanonTime.Format(Model.CancellationRequestedAtUtc.Value)</p>
                     <p>@Model.CancellationRequestReason</p>
                     @if (Model.CancellationDecidedAtUtc.HasValue)
                     {
@@ -392,7 +392,7 @@
                 {
                     <p class="small text-muted">
                         Last decision:
-                        @Model.ReviewedAtUtc.Value.ToString("dd MMM yyyy HH:mm 'UTC'")
+                        @LebanonTime.Format(Model.ReviewedAtUtc.Value)
                     </p>
                 }
 
