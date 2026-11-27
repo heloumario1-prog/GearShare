@@ -1,3 +1,19 @@
+## Warm Studio reference experiment — November 27, 2026
+
+The user supplied a premium mobile equipment-rental concept with champagne-beige and peach surfaces, translucent product photography cards and bright yellow actions, and asked to try a GearShare-specific version.
+
+This stage is committed on `feature/maher-uiux-refactor`, without modifying `develop` or `main`.
+
+- `GearShare.Client/wwwroot/css/reference-theme.css`: isolated, reversible warm visual treatment layered after existing styles; responsive catalogue, product-detail, price preview and mobile-specific rules
+- `GearShare.Client/Views/Shared/_Layout.cshtml`: new signed-in mobile bottom navigation (Home, Explore, Inquiries, Basket), Account link for guests; theme CSS and estimate script
+- `GearShare.Client/Views/Catalog/Index.cshtml`: full-photo category tiles with real product names and **daily prices**, plus existing anti-forgery-protected Add to Basket forms
+- `GearShare.Client/Views/Catalog/Details.cshtml`: live daily rental estimate preview beside the retained GET server validation
+- `GearShare.Client/wwwroot/js/reference-ui.js`: timezone-safe calendar-day calculation using UTC day numbers, no pricing contract changes
+- `GearShare.Client/wwwroot/js/site.js`: ensure redesigned catalogue tiles participate in existing reduced-motion-aware reveals
+- Existing `FeaturedEquipmentViewComponent` and original homepage GET search remain the real data source; no invented stock, reviews, hourly/monthly rates or availability
+
+**Verification remaining:** build + test solution locally, inspect real product photo framing, mobile navigation and product prices, manual inquiry and rental form smoke checks. Avoid merging into `develop` until this is reviewed.
+ 
 ## Interactive marketplace upgrade — November 27, 2026
 
 Feedback: a restrained theme alone still felt static. The application is ASP.NET Core MVC, but can use progressive enhancement and dynamic server-rendered components.
