@@ -1,0 +1,164 @@
+@model GearShare.Admin.Models.Equipment
+
+@{
+    ViewData["Title"] = "Edit equipment";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h2 mb-1">Edit equipment</h1>
+        <p class="text-muted mb-0">@Model.Name</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        Back to equipment
+    </a>
+</div>
+
+<form asp-controller="Equipments"
+      asp-action="Edit"
+      asp-route-id="@Model.Id"
+      method="post">
+
+    <input type="hidden" asp-for="Id" />
+
+    <div asp-validation-summary="All"
+         class="text-danger mb-3"
+         role="alert"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-4">Equipment information</h2>
+
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label asp-for="Name" class="form-label"></label>
+                            <input asp-for="Name"
+                                   class="form-control"
+                                   maxlength="150" />
+                            <span asp-validation-for="Name"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="SKU" class="form-label"></label>
+                            <input asp-for="SKU"
+                                   class="form-control"
+                                   maxlength="50" />
+                            <span asp-validation-for="SKU"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="CategoryId" class="form-label">
+                                Category
+                            </label>
+                            <select asp-for="CategoryId"
+                                    asp-items="ViewBag.CategoryId"
+                                    class="form-select">
+                                <option value="">Select a category</option>
+                            </select>
+                            <span asp-validation-for="CategoryId"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="Description"
+                                   class="form-label"></label>
+                            <textarea asp-for="Description"
+                                      class="form-control"
+                                      rows="5"
+                                      maxlength="2000"></textarea>
+                            <span asp-validation-for="Description"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="ImageUrl" class="form-label">
+                                Image URL — optional
+                            </label>
+                            <input asp-for="ImageUrl"
+                                   class="form-control"
+                                   type="url"
+                                   maxlength="2048"
+                                   placeholder="https://example.com/camera.jpg" />
+                            <span asp-validation-for="ImageUrl"
+                                  class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-4">Pricing &amp; stock</h2>
+
+                    <div class="mb-3">
+                        <label asp-for="DailyPrice" class="form-label"></label>
+                        <div class="input-group">
+                            <span class="input-group-text">USD</span>
+                            <input asp-for="DailyPrice"
+                                   class="form-control"
+                                   type="number"
+                                   min="0.01"
+                                   max="999999.99"
+                                   step="0.01" />
+                        </div>
+                        <span asp-validation-for="DailyPrice"
+                              class="text-danger small"></span>
+                    </div>
+
+                    <input asp-for="Currency" type="hidden" />
+
+                    <div class="mb-4">
+                        <label asp-for="TotalQuantity"
+                               class="form-label"></label>
+                        <input asp-for="TotalQuantity"
+                               class="form-control"
+                               type="number"
+                               min="0"
+                               max="100000"
+                               step="1" />
+                        <div class="form-text">Total units owned.</div>
+                        <span asp-validation-for="TotalQuantity"
+                              class="text-danger small"></span>
+                    </div>
+
+                    <hr />
+
+                    <div class="form-check form-switch">
+                        <input asp-for="IsActive"
+                               class="form-check-input"
+                               role="switch" />
+                        <label asp-for="IsActive" class="form-check-label">
+                            Active equipment
+                        </label>
+                    </div>
+
+                    <p class="text-muted small mt-2 mb-0">
+                        Deactivate equipment instead of deleting it when
+                        you want to retain its record.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4 mb-4">
+        <button type="submit" class="btn btn-primary px-4">
+            Save changes
+        </button>
+        <a asp-action="Index" class="btn btn-outline-secondary px-4">
+            Cancel
+        </a>
+    </div>
+</form>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

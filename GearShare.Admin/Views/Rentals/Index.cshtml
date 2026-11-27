@@ -1,0 +1,48 @@
+@using GearShare.Admin.Models
+@model IReadOnlyList<Rental>
+
+@{
+    ViewData["Title"] = "Rentals";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h2 mb-2">Rentals</h1>
+        <p class="text-muted mb-0">Equipment currently with customers and completed returns.</p>
+    </div>
+    <a asp-controller="Reservations" asp-action="Index" class="btn btn-outline-secondary">Reservations</a>
+</div>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Customer</th><th>Reservation</th><th>Pickup</th><th>Equipment</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-muted py-4">No rentals have been recorded.</td></tr>
+            }
+            @foreach (var rental in Model)
+            {
+                <tr>
+                    <td><div class="fw-semibold">@rental.Reservation?.CustomerName</div><div class="small text-muted text-break">@rental.Reservation?.CustomerEmail</div></td>
+                    <td><a asp-controller="Reservations" asp-action="Details" asp-route-id="@rental.ReservationId">@rental.ReservationId</a></td>
+                    <td><div>@rental.PickedUpAtUtc.ToLocalTime().ToString("dd MMM yyyy HH:mm")</div><div class="small text-muted">@rental.PickedUpByName</div></td>
+                    <td>@rental.Items.Sum(i => i.PickedUpQuantity) units</td>
+                    <td><span class="badge @(rental.Status == RentalStatus.Returned ? "bg-success" : rental.Status == RentalStatus.PartiallyReturned ? "bg-warning text-dark" : "bg-primary")">@rental.Status</span></td>
+                    <td class="text-end"><a asp-action="Details" asp-route-id="@rental.Id" class="btn btn-sm btn-outline-primary">View rental</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

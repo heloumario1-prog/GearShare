@@ -1,0 +1,39 @@
+﻿@model GearShare.Admin.Models.StaffAccountViewModel
+
+@{
+    ViewData["Title"] = "Delete staff account";
+}
+
+<h1 class="h2 mb-4">Delete staff account</h1>
+
+<div asp-validation-summary="All"
+     class="text-danger mb-3"
+     role="alert"></div>
+
+<div class="alert alert-warning">
+    Deleting permanently removes this staff account.
+    Disable the account instead if you may need it again.
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-4">
+        <h2 class="h5 text-break">@Model.Email</h2>
+        <p class="text-muted">
+            Role: Staff · Access: @(Model.IsDisabled ? "Disabled" : "Enabled")
+        </p>
+
+        <form asp-action="Delete"
+              asp-route-id="@Model.Id"
+              method="post"
+              class="d-flex flex-wrap gap-2 mt-4">
+
+            <button type="submit" class="btn btn-danger">
+                Delete staff account
+            </button>
+
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                Cancel
+            </a>
+        </form>
+    </div>
+</div>

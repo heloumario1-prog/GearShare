@@ -1,0 +1,110 @@
+@model GearShare.Admin.Models.Equipment
+
+@{
+    ViewData["Title"] = "Equipment details";
+    var isAdmin = User.IsInRole("Admin");
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h2 mb-1">@Model.Name</h1>
+        <p class="text-muted mb-0">SKU: @Model.SKU</p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        @if (isAdmin)
+        {
+            <a asp-action="Edit"
+               asp-route-id="@Model.Id"
+               class="btn btn-primary">
+                Edit equipment
+            </a>
+        }
+
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            Back to equipment
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-4">Equipment information</h2>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Category</dt>
+                    <dd class="col-sm-9">
+                        @if (Model.Category != null)
+                        {
+                            <a asp-controller="EquipmentCategories"
+                               asp-action="Details"
+                               asp-route-id="@Model.CategoryId">
+                                @Model.Category.Name
+                            </a>
+                        }
+                        else
+                        {
+                            <span>Unavailable</span>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-3">Description</dt>
+                    <dd class="col-sm-9 text-break">
+                        @(string.IsNullOrWhiteSpace(Model.Description)
+                            ? "No description provided."
+                            : Model.Description)
+                    </dd>
+
+                    <dt class="col-sm-3">Image URL</dt>
+                    <dd class="col-sm-9 text-break">
+                        @(string.IsNullOrWhiteSpace(Model.ImageUrl)
+                            ? "No image provided."
+                            : Model.ImageUrl)
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-4">Pricing &amp; stock</h2>
+
+                <p class="text-muted small mb-1">Daily rental price</p>
+                <p class="h3 mb-4">
+                    @Model.DailyPrice.ToString("N2") @Model.Currency
+                </p>
+
+                <div class="d-flex justify-content-between mb-3">
+                    <span>Units owned</span>
+                    <strong>@Model.TotalQuantity</strong>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <span>Catalogue status</span>
+                    <span class="badge @(Model.IsActive ? "bg-success" : "bg-secondary")">
+                        @(Model.IsActive ? "Active" : "Inactive")
+                    </span>
+                </div>
+
+                <p class="text-muted small mt-3 mb-0">
+                    Units owned does not represent availability
+                    for particular rental dates.
+                </p>
+
+                @if (isAdmin)
+                {
+                    <hr />
+                    <a asp-action="Delete"
+                       asp-route-id="@Model.Id"
+                       class="btn btn-outline-danger">
+                        Delete equipment
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

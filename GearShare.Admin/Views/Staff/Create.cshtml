@@ -1,0 +1,115 @@
+﻿@model GearShare.Admin.Models.CreateStaffViewModel
+
+@{
+    ViewData["Title"] = "Add staff member";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h2 mb-1">Add staff member</h1>
+        <p class="text-muted mb-0">
+            Create an account for your operations team.
+        </p>
+    </div>
+
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        Back to staff
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-4">Account details</h2>
+
+                <form asp-controller="Staff"
+                      asp-action="Create"
+                      method="post">
+
+                    <div asp-validation-summary="All"
+                         class="text-danger mb-3"
+                         role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email"
+                               type="email"
+                               class="form-control"
+                               autocomplete="off"
+                               maxlength="256"
+                               placeholder="staff@example.com" />
+                        <span asp-validation-for="Email"
+                              class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Password"
+                                   class="form-label"></label>
+                            <input asp-for="Password"
+                                   class="form-control"
+                                   autocomplete="new-password"
+                                   maxlength="128" />
+                            <span asp-validation-for="Password"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="ConfirmPassword"
+                                   class="form-label"></label>
+                            <input asp-for="ConfirmPassword"
+                                   class="form-control"
+                                   autocomplete="new-password"
+                                   maxlength="128" />
+                            <span asp-validation-for="ConfirmPassword"
+                                  class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <p class="text-muted small mb-4">
+                        Use at least 12 characters with uppercase and lowercase
+                        letters, a number, and a symbol. Give the credentials
+                        directly to the intended staff member.
+                    </p>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            Create staff account
+                        </button>
+
+                        <a asp-action="Index"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <span class="badge bg-secondary mb-3">Staff access</span>
+                <h2 class="h5">Operations permissions</h2>
+
+                <p class="text-muted">
+                    Staff can access the dashboard and manage equipment
+                    and categories.
+                </p>
+
+                <p class="text-muted mb-0">
+                    Staff cannot access account management.
+                    This form cannot grant administrator privileges.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

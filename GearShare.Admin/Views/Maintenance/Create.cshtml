@@ -1,0 +1,151 @@
+﻿@model GearShare.Admin.Models.EquipmentMaintenance
+
+@{
+    ViewData["Title"] = "Schedule maintenance";
+    var hasEquipment = ViewData["HasEquipment"] is true;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="mb-2">Schedule maintenance</h1>
+        <p class="text-muted mb-0">
+            Record when equipment units will be out of service.
+        </p>
+    </div>
+
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        Back to maintenance
+    </a>
+</div>
+
+@if (!hasEquipment)
+{
+    <div class="alert alert-warning">
+        Add equipment before scheduling maintenance.
+        <a asp-controller="Equipments" asp-action="Create">
+            Add equipment
+        </a>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-4">Maintenance details</h2>
+
+                <form asp-action="Create" method="post">
+                    <div asp-validation-summary="All"
+                         class="text-danger mb-3"></div>
+
+                    <div class="mb-4">
+                        <label asp-for="EquipmentId" class="form-label"></label>
+                        <select asp-for="EquipmentId"
+                                asp-items="ViewBag.EquipmentId"
+                                class="form-select">
+                            <option value="">Select equipment</option>
+                        </select>
+                        <span asp-validation-for="EquipmentId"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label asp-for="StartDate" class="form-label"></label>
+                            <input asp-for="StartDate"
+                                   type="date"
+                                   class="form-control" />
+                            <span asp-validation-for="StartDate"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="EndDate" class="form-label"></label>
+                            <input asp-for="EndDate"
+                                   type="date"
+                                   class="form-control" />
+                            <span asp-validation-for="EndDate"
+                                  class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Quantity" class="form-label"></label>
+                        <input asp-for="Quantity"
+                               type="number"
+                               min="1"
+                               max="100000"
+                               step="1"
+                               class="form-control" />
+                        <span asp-validation-for="Quantity"
+                              class="text-danger"></span>
+                        <div class="form-text">
+                            Enter how many units need maintenance.
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Reason" class="form-label"></label>
+                        <textarea asp-for="Reason"
+                                  rows="4"
+                                  maxlength="1000"
+                                  class="form-control"
+                                  placeholder="For example: lens cleaning and inspection"></textarea>
+                        <span asp-validation-for="Reason"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="border-top pt-4 d-flex flex-wrap gap-2">
+                        @if (hasEquipment)
+                        {
+                            <button type="submit" class="btn btn-primary">
+                                Schedule maintenance
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="submit"
+                                    class="btn btn-primary"
+                                    disabled>
+                                Schedule maintenance
+                            </button>
+                        }
+
+                        <a asp-action="Index"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">How dates work</h2>
+                <p class="text-muted">
+                    Equipment is out of service from the start date,
+                    and returns on the return-to-service date.
+                </p>
+                <p class="text-muted">
+                    November 14 to November 16 means two maintenance days:
+                    November 14 and 15.
+                </p>
+
+                <hr />
+
+                <h2 class="h5 mb-3">Stock stays unchanged</h2>
+                <p class="text-muted mb-0">
+                    Maintenance does not change how many units you own.
+                    It records temporary unavailability.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -28,11 +28,15 @@ namespace GearShare.Client
 
             builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
                 .AddEntityFrameworkStores<ApplicationDbContext>();
+            // Keep Client and Admin sessions independent on localhost.
+            builder.Services.ConfigureApplicationCookie(options =>
+            {
+                options.Cookie.Name = "GearShare.Client.Auth";
+            });
+
 
             builder.Services.AddControllersWithViews();
 
-            builder.Services.Configure<CancellationPolicyOptions>(
-            builder.Configuration.GetSection("CancellationPolicy"));
 
             builder.Services.AddScoped<RentalCancellationPolicy>();
 
@@ -87,6 +91,7 @@ namespace GearShare.Client
             builder.Services.AddScoped<BookingStatusInboxProcessor>();
 
             builder.Services.AddScoped<RentalCancellationInboxProcessor>();
+            builder.Services.AddScoped<RentalReservationWithdrawalInboxProcessor>();
 
             builder.Services.AddScoped<RentalStatusInboxProcessor>();
 
