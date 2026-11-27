@@ -1,10 +1,10 @@
 @using GearShare.Admin.Models
+@using GearShare.Admin.Services
 @model Rental
 
 @{
     ViewData["Title"] = "Rental details";
-    var lebanonTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Beirut");
-    var history = ViewBag.ReturnHistory as IReadOnlyList<RentalReturn> ?? Array.Empty<RentalReturn>();
+     var history = ViewBag.ReturnHistory as IReadOnlyList<RentalReturn> ?? Array.Empty<RentalReturn>();
     var reservation = Model.Reservation!;
 }
 
@@ -25,10 +25,10 @@
                 <dt class="col-sm-4">Email</dt><dd class="col-sm-8 text-break">@reservation.CustomerEmail</dd>
                 <dt class="col-sm-4">Reservation</dt><dd class="col-sm-8"><a asp-controller="Reservations" asp-action="Details" asp-route-id="@reservation.Id">@reservation.Id</a></dd>
                 <dt class="col-sm-4">Rental period</dt><dd class="col-sm-8">@reservation.StartDate.ToString("dd MMM yyyy") – @reservation.EndDate.ToString("dd MMM yyyy")</dd>
-                @if (reservation.ScheduledPickupAtUtc.HasValue) { <dt class="col-sm-4">Scheduled pickup</dt><dd class="col-sm-8">@TimeZoneInfo.ConvertTime(reservation.ScheduledPickupAtUtc.Value, lebanonTimeZone).ToString("dd MMM yyyy HH:mm") (Lebanon time)</dd> }
-                <dt class="col-sm-4">Picked up</dt><dd class="col-sm-8">@TimeZoneInfo.ConvertTime(Model.PickedUpAtUtc, lebanonTimeZone).ToString("dd MMM yyyy HH:mm") (Lebanon time)</dd>
+                @if (reservation.ScheduledPickupAtUtc.HasValue) { <dt class="col-sm-4">Scheduled pickup</dt><dd class="col-sm-8">@LebanonTime.Format(reservation.ScheduledPickupAtUtc.Value)</dd> }
+                <dt class="col-sm-4">Picked up</dt><dd class="col-sm-8">@LebanonTime.Format(Model.PickedUpAtUtc)</dd>
                 <dt class="col-sm-4">Received by</dt><dd class="col-sm-8">@Model.PickedUpByName</dd>
-                @if (Model.ReturnedAtUtc.HasValue) { <dt class="col-sm-4">Fully returned</dt><dd class="col-sm-8">@TimeZoneInfo.ConvertTime(Model.ReturnedAtUtc.Value, lebanonTimeZone).ToString("dd MMM yyyy HH:mm") (Lebanon time)</dd> }
+                @if (Model.ReturnedAtUtc.HasValue) { <dt class="col-sm-4">Fully returned</dt><dd class="col-sm-8">@LebanonTime.Format(Model.ReturnedAtUtc.Value)</dd> }
             </dl>
         </div></section>
 
@@ -46,7 +46,7 @@
             else { <div class="list-group list-group-flush">
                 @foreach (var record in history)
                 {
-                    <div class="list-group-item p-4"><div class="d-flex flex-wrap justify-content-between gap-2 mb-2"><strong>@TimeZoneInfo.ConvertTime(record.ReturnedAtUtc, lebanonTimeZone).ToString("dd MMM yyyy HH:mm") (Lebanon time)</strong><span class="text-muted">Received by @record.ReceivedByName</span></div>
+                    <div class="list-group-item p-4"><div class="d-flex flex-wrap justify-content-between gap-2 mb-2"><strong>@LebanonTime.Format(record.ReturnedAtUtc)</strong><span class="text-muted">Received by @record.ReceivedByName</span></div>
                         <ul class="mb-0">
                             @foreach (var line in record.Items.OrderBy(i => i.RentalItem?.ReservationItem?.EquipmentName))
                             {
