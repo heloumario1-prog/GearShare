@@ -189,3 +189,93 @@ body.gs-client-body {
     .gs-basket-items-card .card-body,.gs-basket-inquiry-card .card-body { padding:22px!important; }
     .gs-basket-price { white-space:normal; text-align:right; }
 }
+
+/* Client lifecycle: history, reservations, equipment details and inquiry tracking */
+.gs-breadcrumb { margin:0; font-size:.85rem; }
+.gs-breadcrumb a { text-decoration:none; font-weight:650; }
+.gs-breadcrumb .active { color:var(--gs-muted); }
+.gs-history-card { transition:transform .18s ease,box-shadow .18s ease; }
+.gs-history-card:hover { transform:translateY(-2px); box-shadow:0 17px 30px rgba(17,40,58,.08); }
+.gs-history-overline,.gs-detail-caption { display:block; color:var(--gs-muted); font-size:.7rem; font-weight:800; letter-spacing:.085em; text-transform:uppercase; margin-bottom:6px; }
+.gs-history-overline { color:#0c857a; }
+.gs-history-price { color:var(--gs-ink); font-size:1.17rem; font-weight:850; letter-spacing:-.025em; }
+.gs-reference { font-size:.76rem; color:#7c8a99; overflow-wrap:anywhere; }
+.gs-status-chip { display:inline-flex; align-items:center; justify-content:center; gap:7px; font-size:.78rem; font-weight:800; padding:8px 12px; border:1px solid transparent; border-radius:999px; line-height:1.25; text-align:center; }
+.gs-status-chip:before { content:""; width:7px; height:7px; background:currentColor; border-radius:50%; flex-shrink:0; }
+.gs-state-ready { color:#0b7165; border-color:#c9ece1; background:#e7f9f2; }
+.gs-state-success { color:#196e48; border-color:#bdebd6; background:#e9f9f1; }
+.gs-state-pending { color:#875813; border-color:#f4dea9; background:#fff6df; }
+.gs-state-neutral { color:#566478; border-color:#e0e7ef; background:#f1f5f9; }
+.gs-state-danger { color:#a72840; border-color:#f2cdd5; background:#ffeff2; }
+.gs-history-action { text-align:right; }
+.gs-reservation-card .card-body { padding:28px!important; }
+.gs-reservation-facts,.gs-detail-facts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; padding:20px; border-radius:13px; background:#f6f9fa; border:1px solid #e9eff2; }
+.gs-reservation-facts > div,.gs-detail-facts > div { min-width:0; }
+.gs-reservation-facts strong,.gs-detail-facts strong { display:block; overflow-wrap:anywhere; font-size:.94rem; line-height:1.5; }
+.gs-reservation-facts .small,.gs-detail-facts .small { display:block; margin-top:3px; }
+.gs-reservation-bottom { display:flex; justify-content:space-between; align-items:end; flex-wrap:wrap; gap:16px; }
+.gs-product-detail { padding:4px 0 50px; }
+.gs-product-detail-media { overflow:hidden; border-radius:22px; background:linear-gradient(130deg,#e7f0f2,#f5f8fa); border:1px solid var(--gs-line); }
+.gs-product-detail-image,.gs-product-detail-placeholder { display:block; width:100%; aspect-ratio: 4/3; object-fit:contain; }
+.gs-product-detail-placeholder { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; color:#6e8796; font-weight:600; }
+.gs-product-detail-placeholder .gs-product-placeholder-art { transform:rotate(-9deg) scale(1.5); margin:18px; }
+.gs-media-caption { display:flex; gap:10px; align-items:center; padding:15px 19px; font-size:.8rem; background:white; border-top:1px solid var(--gs-line); color:var(--gs-muted); }
+.gs-product-info-panel { padding:23px 25px; background:white; border:1px solid var(--gs-line); border-radius:16px; }
+.gs-product-detail-title { font-size:clamp(2.1rem,4vw,3.2rem); line-height:1.12; letter-spacing:-.05em; }
+.gs-product-detail-description { color:#566b7c; font-size:1.02rem; line-height:1.85; }
+.gs-product-detail-price { border-bottom:1px solid var(--gs-line); padding-bottom:23px; }
+.gs-estimate-label { font-size:.68rem; font-weight:800; border:1px solid #cceae2; color:#0d7f74; padding:5px 8px; border-radius:100px; background:#eaf7f4; }
+.gs-estimate-result { border-radius:14px; background:#edf8f5; border:1px solid #cceae2; padding:22px; }
+.gs-estimate-breakdown { margin:0; }
+.gs-estimate-breakdown > div { display:flex; justify-content:space-between; gap:15px; padding:7px 0; font-size:.9rem; }
+.gs-estimate-breakdown dt { font-weight:500; color:#55716e; }
+.gs-estimate-breakdown dd { margin:0; font-weight:750; }
+.gs-estimate-breakdown .gs-estimate-total { border-top:1px solid #cce5de; margin-top:11px; padding-top:16px; font-size:1rem; color:#0a776d; }
+.gs-product-add-panel { background:linear-gradient(140deg,#eaf7f5,#f6faf9); border:1px solid #cce9e3; border-radius:18px; padding:26px; }
+.gs-product-detail-qty { width:110px; }
+.gs-product-detail-qty .form-control { min-height:48px; }
+.gs-inquiry-detail { padding:5px 0 45px; }
+.gs-detail-hero { padding:32px; background:#fff; border:1px solid var(--gs-line); border-radius:21px; margin-bottom:25px; box-shadow:var(--gs-shadow); }
+.gs-detail-hero h1 { font-size:clamp(2rem,3vw,3rem); font-weight:850; letter-spacing:-.045em; }
+.gs-inquiry-progress { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:9px; margin-top:29px; }
+.gs-progress-stage { min-width:0; display:flex; align-items:center; gap:10px; padding:12px; background:#f3f6f8; border-radius:12px; color:#83919f; font-size:.75rem; font-weight:700; line-height:1.4; }
+.gs-progress-step { width:29px; height:29px; flex-shrink:0; display:grid; place-items:center; border-radius:50%; background:#e2e8eb; color:#637785; font-weight:850; }
+.gs-progress-stage.is-complete { background:#e9f8f3; color:#126e63; }
+.gs-progress-stage.is-complete .gs-progress-step { background:#0b887c; color:white; }
+.gs-message-status { display:inline-block; margin-left:7px; padding:5px 9px; border-radius:8px; font-size:.75rem; font-weight:750; }
+.gs-message-success { background:#e4f6ed; color:#1b7153; }
+.gs-message-pending { background:#fff2d5; color:#80571a; }
+.gs-detail-facts { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.gs-break-text { overflow-wrap:anywhere; }
+.gs-detail-section-heading { font-weight:800; margin:26px 0 16px; font-size:1.3rem; }
+.gs-inquiry-table { background:white; border:1px solid var(--gs-line); border-radius:17px; overflow:hidden; }
+.gs-inquiry-table table { margin:0; }
+.gs-estimated-total { background:#fff; border:1px solid var(--gs-line); border-radius:14px; padding:18px 23px; }
+.gs-estimated-total h4 { font-size:1.3rem; color:var(--gs-teal-dark); }
+.gs-inquiry-detail > hr { opacity:.45; border-color:var(--gs-line); }
+.gs-inquiry-detail > .card .card-body { padding:26px!important; }
+.gs-inquiry-detail > .card .card-header { padding:17px 25px; font-weight:800; }
+.gs-inquiry-detail > .card h4 { font-size:1.14rem; }
+.gs-inquiry-detail .table-responsive { border-radius:10px; }
+.gs-booking-details .card-header { background:#eaf7f5!important; color:#126e64; }
+@media (max-width:1199.98px) {
+    .gs-inquiry-progress { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .gs-reservation-facts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:767.98px) {
+    .gs-history-action { text-align:left; }
+    .gs-inquiry-progress { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .gs-detail-facts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:575.98px) {
+    .gs-reservation-card .card-body,.gs-detail-hero { padding:22px!important; }
+    .gs-reservation-facts,.gs-detail-facts { padding:15px; gap:16px 12px; }
+    .gs-inquiry-progress { grid-template-columns:1fr 1fr; gap:7px; }
+    .gs-progress-stage { font-size:.69rem; padding:9px; gap:7px; }
+    .gs-progress-step { width:24px; height:24px; }
+    .gs-product-detail-placeholder { min-height:265px; }
+    .gs-product-add-panel { padding:19px; }
+    .gs-product-detail-qty { width:88px; }
+    .gs-product-detail-info .gs-product-detail-title { font-size:2.2rem; }
+}
+@media (prefers-reduced-motion:reduce) { .gs-history-card { transition:none; } }
