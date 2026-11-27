@@ -1,4 +1,5 @@
 ﻿@using GearShare.Admin.Models
+@using GearShare.Admin.Services
 @using GearShare.Contracts
 @model IEnumerable<Reservation>
 
@@ -146,7 +147,7 @@
                                      item.PaymentDueAtUtc is { } deadline)
                                 {
                                     <div class="small text-muted">
-                                        Payment deadline: @deadline.ToUniversalTime().ToString("dd MMM yyyy HH:mm 'UTC'")
+                                        Payment deadline: @LebanonTime.Format(deadline)
                                     </div>
                                 }
                             </td>
