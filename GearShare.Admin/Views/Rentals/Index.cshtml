@@ -4,14 +4,26 @@
 
 @{
     ViewData["Title"] = "Rentals";
+    var activeCount = Model.Count(rental => rental.Status != RentalStatus.Returned);
+    var partialCount = Model.Count(rental => rental.Status == RentalStatus.PartiallyReturned);
+    var completedCount = Model.Count(rental => rental.Status == RentalStatus.Returned);
+    var outstandingUnits = Model.Sum(rental => rental.Items.Sum(item => item.OutstandingQuantity));
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-    <div>
-        <h1 class="h2 mb-2">Rentals</h1>
-        <p class="text-muted mb-0">Equipment currently with customers and completed returns.</p>
+<section class="gs-ops-heading" aria-labelledby="rentalOperationsTitle">
+    <div class="gs-ops-heading-copy">
+        <span class="gs-ops-kicker">OPERATIONS / FULFILLMENT</span>
+        <h1 id="rentalOperationsTitle">Pickups <em>&amp;</em> returns<span>.</span></h1>
+        <p>Track equipment in customers' hands, record partial returns and close completed rentals.</p>
     </div>
-    <a asp-controller="Reservations" asp-action="Index" class="btn btn-outline-secondary">Reservations</a>
+    <a asp-controller="Reservations" asp-action="Index" class="btn btn-outline-secondary">View reservations <span aria-hidden="true">↗</span></a>
+</section>
+
+<div class="gs-ops-metrics" aria-label="Rental overview">
+    <div class="gs-ops-metric"><span>OPEN RENTALS</span><strong>@activeCount</strong></div>
+    <div class="gs-ops-metric"><span>PARTIAL RETURNS</span><strong>@partialCount</strong></div>
+    <div class="gs-ops-metric"><span>OUTSTANDING UNITS</span><strong>@outstandingUnits</strong></div>
+    <div class="gs-ops-metric"><span>COMPLETED</span><strong>@completedCount</strong></div>
 </div>
 
 @if (TempData["Success"] is string success)
@@ -23,10 +35,11 @@
     <div class="alert alert-danger" role="alert">@error</div>
 }
 
-<div class="card">
+<div class="card gs-ops-panel">
     <div class="table-responsive">
         <table class="table align-middle mb-0">
-            <thead><tr><th>Customer</th><th>Reservation</th><th>Pickup</th><th>Equipment</th><th>Status</th><th></th></tr></thead>
+            <caption class="visually-hidden">Pickup and return records</caption>
+            <thead><tr><th scope="col">Customer</th><th scope="col">Reservation</th><th scope="col">Pickup</th><th scope="col">Equipment</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
             <tbody>
             @if (Model.Count == 0)
             {
