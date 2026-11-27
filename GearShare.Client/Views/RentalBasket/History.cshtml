@@ -3,11 +3,11 @@
     ViewData["Title"] = "My Rental Inquiries";
 }
 <section class="gs-catalog-heading">
-    <span class="gs-section-kicker">MY GEARSHARE</span>
+    <span class="gs-section-kicker">Your activity</span>
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mt-2 mb-4">
         <div>
             <h1 class="mb-2">My Rental Inquiries</h1>
-            <p class="text-muted mb-0">Everything you've requested, with the latest offer and booking progress.</p>
+            <p class="text-muted mb-0">Review your requests, offers and current booking status.</p>
         </div>
         <a asp-controller="Catalog" asp-action="Index" class="btn btn-primary">
             Explore more equipment <span aria-hidden="true">↗</span>
@@ -19,8 +19,8 @@
     <div class="card gs-empty-basket">
         <div class="card-body text-center py-5">
             <div class="gs-feature-icon mx-auto" aria-hidden="true">▤</div>
-            <h2 class="h4 mb-2">Your rental journey begins here.</h2>
-            <p class="text-muted mb-4">You haven't submitted any inquiries yet. Browse equipment and request an offer.</p>
+            <h2 class="h4 mb-2">No inquiries yet</h2>
+            <p class="text-muted mb-4">You haven't submitted any inquiries yet. Browse equipment to submit your first inquiry.</p>
             <a asp-controller="Catalog" asp-action="Index" class="btn btn-primary">Browse equipment</a>
         </div>
     </div>
