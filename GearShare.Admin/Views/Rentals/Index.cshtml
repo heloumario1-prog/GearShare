@@ -1,4 +1,5 @@
 @using GearShare.Admin.Models
+@using GearShare.Admin.Services
 @model IReadOnlyList<Rental>
 
 @{
@@ -36,7 +37,7 @@
                 <tr>
                     <td><div class="fw-semibold">@rental.Reservation?.CustomerName</div><div class="small text-muted text-break">@rental.Reservation?.CustomerEmail</div></td>
                     <td><a asp-controller="Reservations" asp-action="Details" asp-route-id="@rental.ReservationId">@rental.ReservationId</a></td>
-                    <td><div>@rental.PickedUpAtUtc.ToLocalTime().ToString("dd MMM yyyy HH:mm")</div><div class="small text-muted">@rental.PickedUpByName</div></td>
+                    <td><div>@LebanonTime.Format(rental.PickedUpAtUtc)</div><div class="small text-muted">@rental.PickedUpByName</div></td>
                     <td>@rental.Items.Sum(i => i.PickedUpQuantity) units</td>
                     <td><span class="badge @(rental.Status == RentalStatus.Returned ? "bg-success" : rental.Status == RentalStatus.PartiallyReturned ? "bg-warning text-dark" : "bg-primary")">@rental.Status</span></td>
                     <td class="text-end"><a asp-action="Details" asp-route-id="@rental.Id" class="btn btn-sm btn-outline-primary">View rental</a></td>
