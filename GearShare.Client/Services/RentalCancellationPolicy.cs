@@ -1,13 +1,7 @@
-﻿using GearShare.Client.Models;
+using GearShare.Client.Models;
 using GearShare.Contracts;
-using Microsoft.Extensions.Options;
 
 namespace GearShare.Client.Services;
-
-public sealed class CancellationPolicyOptions
-{
-    public int MinimumNoticeHours { get; set; } = 24;
-}
 
 public sealed record CancellationEligibility(
     bool Allowed,
@@ -16,22 +10,6 @@ public sealed record CancellationEligibility(
 
 public sealed class RentalCancellationPolicy
 {
-    private readonly TimeSpan _minimumNotice;
-
-    public RentalCancellationPolicy(
-        IOptions<CancellationPolicyOptions> options)
-    {
-        int hours = options.Value.MinimumNoticeHours;
-
-        if (hours < 0 || hours > 720)
-        {
-            throw new InvalidOperationException(
-                "Cancellation notice hours must be between 0 and 720.");
-        }
-
-        _minimumNotice = TimeSpan.FromHours(hours);
-    }
-
     public CancellationEligibility Evaluate(
         RentalBooking booking,
         RentalFulfillment? fulfillment,
@@ -40,46 +18,61 @@ public sealed class RentalCancellationPolicy
         if (booking.Status is not
             (BookingStatus.AwaitingPayment or BookingStatus.Paid))
         {
-            return new(
-                false,
-                "This booking is not eligible for cancellation.",
-                null);
+            return new(false,
+                "This booking is not eligible for cancellation.", null);
         }
 
         if (fulfillment is not null &&
             fulfillment.Status != RentalStatus.NotPickedUp)
         {
-            return new(
-                false,
-                "Equipment has already been collected. " +
-                "Please contact Admin for assistance.",
+            return new(false,
+                "Equipment has already been collected. Please contact Admin.",
                 null);
         }
 
         if (booking.ScheduledPickupAtUtc is not DateTime pickupUtc)
         {
-            return new(
-                false,
-                "The pickup appointment has not been confirmed. " +
-                "Please contact Admin to request cancellation.",
+            return new(false,
+                "The pickup appointment is missing. Contact Admin for assistance.",
                 null);
         }
 
-        DateTime deadlineUtc = pickupUtc - _minimumNotice;
-
-        if (nowUtc >= deadlineUtc)
+        // The booking detail and cancellation POST both load its inquiry.
+        if (booking.Inquiry is null)
         {
-            return new(
-                false,
-                "The self-service cancellation deadline has passed. " +
-                "Please contact Admin for assistance.",
-                deadlineUtc);
+            throw new InvalidOperationException(
+                "Rental inquiry must be loaded when checking cancellation.");
         }
 
-        return new(
-            true,
-            "You can request cancellation. " +
-            "Admin must approve the request.",
-            deadlineUtc);
+        int rentalDays = booking.Inquiry.EndDate.DayNumber -
+                         booking.Inquiry.StartDate.DayNumber;
+        if (rentalDays < 1)
+        {
+            return new(false, "Invalid rental duration.", null);
+        }
+
+        DateTimeOffset confirmedAt = new(
+            DateTime.SpecifyKind(booking.ConfirmedAtUtc, DateTimeKind.Utc));
+        DateTimeOffset pickupAt = new(
+            DateTime.SpecifyKind(pickupUtc, DateTimeKind.Utc));
+        DateTimeOffset requestedAt = new(
+            DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc));
+
+        DateTimeOffset deadline =
+            CancellationWindowRules.DeadlineUtc(confirmedAt, pickupAt, rentalDays);
+
+        bool eligible =
+            CancellationWindowRules.CanRequest(
+                confirmedAt, pickupAt, rentalDays, requestedAt);
+
+        string notice = rentalDays == 1 ? "12 hours" : "24 hours";
+
+        return eligible
+            ? new(true,
+                $"You may request cancellation within {notice} after confirmation, before pickup. Admin must approve the request.",
+                deadline.UtcDateTime)
+            : new(false,
+                "The cancellation window has ended or pickup time has arrived. Please contact Admin for assistance.",
+                deadline.UtcDateTime);
     }
 }

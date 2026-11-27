@@ -46,6 +46,11 @@ public sealed class BookingAcceptanceService(
             return;
         }
 
+        // A withdrawal may be delivered before a queued offer acceptance.
+        // Never recreate a reservation for a withdrawn offer.
+        if (storedOffer.WithdrawnAtUtc.HasValue)
+            return;
+
         if (DateTimeOffset.UtcNow >= storedOffer.ExpiresAtUtc)
         {
             Reject(envelope, "The rental offer has expired.");

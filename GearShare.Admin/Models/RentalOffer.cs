@@ -11,4 +11,7 @@ public sealed class RentalOffer
     public required string InquiryJson { get; init; }
 
     public required string OfferJson { get; init; }
+
+    // Prevents late or replayed offer acceptance after withdrawal.
+    public DateTimeOffset? WithdrawnAtUtc { get; set; }
 }

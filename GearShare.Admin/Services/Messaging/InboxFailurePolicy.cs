@@ -25,6 +25,11 @@ public static class InboxFailurePolicy
                 .Any(error => !TransientSqlErrorNumbers.Contains(error.Number));
         }
 
+        // A racing Admin approval or withdrawal can cause an optimistic
+        // concurrency exception; RabbitMQ must retry, not dead-letter it.
+        if (exception is DbUpdateConcurrencyException)
+            return false;
+
         if (exception is JsonException or ArgumentException or
             NotSupportedException or InvalidOperationException)
         {

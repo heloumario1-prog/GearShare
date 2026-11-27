@@ -622,7 +622,8 @@ namespace GearShare.Admin.Controllers
                             MessageTypes.RentalBookingConfirmed,
                             RoutingKeys.RentalBookingConfirmed,
                             confirmation,
-                            acceptedOffer.InquiryId);
+                            acceptedOffer.InquiryId,
+                            occurredAtUtc: reservation.ReviewedAtUtc!.Value.ToUniversalTime());
                     }
                     else if (
                         targetStatus == ReservationStatus.Rejected ||

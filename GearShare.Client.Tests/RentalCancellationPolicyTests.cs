@@ -1,70 +1,113 @@
-﻿using GearShare.Client.Models;
+using GearShare.Client.Models;
 using GearShare.Client.Services;
 using GearShare.Contracts;
-using Microsoft.Extensions.Options;
 
 namespace GearShare.Client.Tests;
 
 public sealed class RentalCancellationPolicyTests
 {
+    private static readonly DateTime ConfirmedUtc =
+        new(2026, 12, 6, 8, 0, 0, DateTimeKind.Utc);
+
     private static readonly DateTime PickupUtc =
         new(2026, 12, 8, 8, 0, 0, DateTimeKind.Utc);
 
-    private static RentalCancellationPolicy CreatePolicy()
-    {
-        return new RentalCancellationPolicy(
-            Options.Create(new CancellationPolicyOptions
-            {
-                MinimumNoticeHours = 24
-            }));
-    }
-
     private static RentalBooking Booking(
+        int rentalDays = 2,
         BookingStatus status = BookingStatus.Paid,
-        DateTime? pickup = null)
+        DateTime? pickupUtc = null)
     {
         return new RentalBooking
         {
             Status = status,
-            ScheduledPickupAtUtc = pickup ?? PickupUtc
+            ConfirmedAtUtc = ConfirmedUtc,
+            ScheduledPickupAtUtc = pickupUtc ?? PickupUtc,
+            Inquiry = new RentalInquiry
+            {
+                StartDate = new DateOnly(2026, 12, 8),
+                EndDate = new DateOnly(2026, 12, 8).AddDays(rentalDays)
+            }
         };
     }
 
     [Fact]
-    public void BeforeDeadline_AllowsCancellation()
+    public void MultiDay_DeadlineIs24HoursAfterConfirmation()
     {
-        var result = CreatePolicy().Evaluate(
-            Booking(),
-            null,
-            PickupUtc.AddHours(-25));
+        var result = new RentalCancellationPolicy().Evaluate(
+            Booking(), null, ConfirmedUtc.AddHours(23));
 
         Assert.True(result.Allowed);
+        Assert.Equal(ConfirmedUtc.AddHours(24), result.DeadlineUtc);
     }
 
     [Fact]
-    public void ExactlyAtDeadline_BlocksCancellation()
+    public void MultiDay_Exactly24HoursAfterConfirmation_IsBlocked()
     {
-        var result = CreatePolicy().Evaluate(
-            Booking(),
-            null,
-            PickupUtc.AddHours(-24));
+        var result = new RentalCancellationPolicy().Evaluate(
+            Booking(), null, ConfirmedUtc.AddHours(24));
 
         Assert.False(result.Allowed);
     }
 
     [Fact]
-    public void AfterDeadline_BlocksCancellation()
+    public void OneDay_DeadlineIs12HoursAfterConfirmation()
     {
-        var result = CreatePolicy().Evaluate(
-            Booking(),
-            null,
-            PickupUtc.AddHours(-23));
+        var result = new RentalCancellationPolicy().Evaluate(
+            Booking(rentalDays: 1), null, ConfirmedUtc.AddHours(11));
+
+        Assert.True(result.Allowed);
+        Assert.Equal(ConfirmedUtc.AddHours(12), result.DeadlineUtc);
+    }
+
+    [Fact]
+    public void OneDay_Exactly12HoursAfterConfirmation_IsBlocked()
+    {
+        var result = new RentalCancellationPolicy().Evaluate(
+            Booking(rentalDays: 1), null, ConfirmedUtc.AddHours(12));
 
         Assert.False(result.Allowed);
     }
 
     [Fact]
-    public void AlreadyPickedUp_BlocksCancellation()
+    public void PickupBeforeWindowEnd_TruncatesDeadline()
+    {
+        DateTime earlyPickup = ConfirmedUtc.AddHours(5);
+        var result = new RentalCancellationPolicy().Evaluate(
+            Booking(pickupUtc: earlyPickup),
+            null, ConfirmedUtc.AddHours(4));
+
+        Assert.True(result.Allowed);
+        Assert.Equal(earlyPickup, result.DeadlineUtc);
+
+        Assert.False(new RentalCancellationPolicy().Evaluate(
+            Booking(pickupUtc: earlyPickup), null, earlyPickup).Allowed);
+    }
+
+    [Fact]
+    public void BeforeConfirmation_IsBlocked()
+    {
+        Assert.False(new RentalCancellationPolicy().Evaluate(
+            Booking(), null, ConfirmedUtc.AddTicks(-1)).Allowed);
+    }
+
+    [Fact]
+    public void AwaitingPayment_IsEligible()
+    {
+        Assert.True(new RentalCancellationPolicy().Evaluate(
+            Booking(status: BookingStatus.AwaitingPayment),
+            null, ConfirmedUtc.AddHours(1)).Allowed);
+    }
+
+    [Fact]
+    public void CancelledBooking_IsNotEligible()
+    {
+        Assert.False(new RentalCancellationPolicy().Evaluate(
+            Booking(status: BookingStatus.Cancelled),
+            null, ConfirmedUtc.AddHours(1)).Allowed);
+    }
+
+    [Fact]
+    public void PickedUpBooking_IsNotEligible()
     {
         var fulfillment = new RentalFulfillment
         {
@@ -72,57 +115,27 @@ public sealed class RentalCancellationPolicyTests
             Revision = 1
         };
 
-        var result = CreatePolicy().Evaluate(
-            Booking(),
-            fulfillment,
-            PickupUtc.AddHours(-48));
-
-        Assert.False(result.Allowed);
+        Assert.False(new RentalCancellationPolicy().Evaluate(
+            Booking(), fulfillment, ConfirmedUtc.AddHours(1)).Allowed);
     }
 
     [Fact]
-    public void AwaitingPayment_BeforeDeadline_IsEligible()
-    {
-        var result = CreatePolicy().Evaluate(
-            Booking(BookingStatus.AwaitingPayment),
-            null,
-            PickupUtc.AddHours(-48));
-
-        Assert.True(result.Allowed);
-    }
-
-    [Fact]
-    public void CancelledBooking_IsNotEligible()
-    {
-        var result = CreatePolicy().Evaluate(
-            Booking(BookingStatus.Cancelled),
-            null,
-            PickupUtc.AddHours(-48));
-
-        Assert.False(result.Allowed);
-    }
-
-    [Fact]
-    public void MissingPickupTime_BlocksSelfServiceCancellation()
+    public void MissingPickup_BlocksSelfServiceCancellation()
     {
         var booking = Booking();
         booking.ScheduledPickupAtUtc = null;
 
-        var result = CreatePolicy().Evaluate(
-            booking,
-            null,
-            PickupUtc.AddHours(-48));
-
-        Assert.False(result.Allowed);
+        Assert.False(new RentalCancellationPolicy().Evaluate(
+            booking, null, ConfirmedUtc.AddHours(1)).Allowed);
     }
 
     [Fact]
-    public void JustBeforeCutoff_RecordedRequestAndEnvelopeShareSameUtcInstant()
+    public void JustBeforeCutoff_EventAndDatabaseUseSameTimestamp()
     {
         var instant = new DateTimeOffset(
-            PickupUtc.AddHours(-24).AddTicks(-1));
+            ConfirmedUtc.AddHours(24).AddTicks(-1));
 
-        var decision = CreatePolicy().Evaluate(
+        var decision = new RentalCancellationPolicy().Evaluate(
             Booking(), null, instant.UtcDateTime);
 
         var envelope = MessageEnvelopes.Create(
@@ -131,7 +144,7 @@ public sealed class RentalCancellationPolicyTests
             Guid.NewGuid(),
             occurredAtUtc: instant);
 
-        var recordedRequest = new RentalCancellationRequest
+        var recorded = new RentalCancellationRequest
         {
             BookingId = envelope.Payload.BookingId,
             OutboxMessageId = envelope.MessageId,
@@ -140,21 +153,6 @@ public sealed class RentalCancellationPolicyTests
 
         Assert.True(decision.Allowed);
         Assert.Equal(instant, envelope.OccurredAtUtc);
-        Assert.Equal(instant.UtcDateTime, recordedRequest.RequestedAtUtc);
-        Assert.Equal(recordedRequest.RequestedAtUtc,
-            envelope.OccurredAtUtc.UtcDateTime);
-    }
-
-    [Fact]
-    public void CutoffIsExactlyTwentyFourHoursBeforePickup()
-    {
-        var result = CreatePolicy().Evaluate(
-            Booking(),
-            null,
-            PickupUtc.AddHours(-48));
-
-        Assert.Equal(
-            PickupUtc.AddHours(-24),
-            result.DeadlineUtc);
+        Assert.Equal(instant.UtcDateTime, recorded.RequestedAtUtc);
     }
 }

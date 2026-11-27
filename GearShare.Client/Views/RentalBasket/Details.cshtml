@@ -230,33 +230,80 @@
                     Admin must issue the booking confirmation.
                 </p>
 
-                @if (Model.Status == "OfferReady" && !offerExpired)
+                @if (Model.Status == "OfferReady")
                 {
-                    <form asp-controller="RentalOffers" asp-action="Accept" method="post">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="inquiryId" value="@Model.InquiryId" />
-                        <input type="hidden" name="offerId" value="@offer.OfferId" />
-                        <button type="submit" class="btn btn-success btn-lg">
-                            Accept This Exact Offer
-                        </button>
-                    </form>
+                    <div class="d-flex flex-wrap gap-2">
+                        @if (!offerExpired)
+                        {
+                            <form asp-controller="RentalOffers" asp-action="Accept" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="inquiryId" value="@Model.InquiryId" />
+                                <input type="hidden" name="offerId" value="@offer.OfferId" />
+                                <button type="submit" class="btn btn-success btn-lg">
+                                    Accept This Exact Offer
+                                </button>
+                            </form>
+                        }
+                        <form asp-controller="RentalOffers" asp-action="Decline" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="inquiryId" value="@Model.InquiryId" />
+                            <input type="hidden" name="offerId" value="@offer.OfferId" />
+                            <button type="submit" class="btn btn-outline-danger btn-lg">
+                                Decline Offer
+                            </button>
+                        </form>
+                    </div>
+                    @if (offerExpired)
+                    {
+                        <div class="alert alert-danger mt-3">
+                            This offer has expired and cannot be accepted.
+                        </div>
+                    }
+                }
+                else if (Model.Status == "OfferDeclined")
+                {
+                    <div class="alert alert-secondary">
+                        You declined this offer. You may submit a new inquiry.
+                    </div>
                 }
                 else if (Model.Status == "OfferAcceptancePending")
                 {
                     <div class="alert alert-info">
-                        Your acceptance is queued. Awaiting booking confirmation from Admin.
+                        Your acceptance is queued. Awaiting Admin's review.
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.BookingRejectionReason))
+                    {
+                        <div class="alert alert-warning">
+                            @Model.BookingRejectionReason
+                        </div>
+                    }
+                    <form asp-controller="RentalOffers" asp-action="Withdraw" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="inquiryId" value="@Model.InquiryId" />
+                        <input type="hidden" name="offerId" value="@offer.OfferId" />
+                        <button type="submit" class="btn btn-outline-danger">
+                            Withdraw Request Before Admin Approval
+                        </button>
+                    </form>
+                }
+                else if (Model.Status == "WithdrawalPending")
+                {
+                    <div class="alert alert-warning">
+                        Withdrawal requested. Waiting for Admin to confirm whether
+                        the reservation was still awaiting approval.
+                    </div>
+                }
+                else if (Model.Status == "Withdrawn")
+                {
+                    <div class="alert alert-secondary">
+                        Admin confirmed your request was withdrawn before approval.
                     </div>
                 }
                 else if (Model.Status == "BookingRejected")
                 {
                     <div class="alert alert-danger">
                         Admin could not confirm the accepted offer.
-                    </div>
-                }
-                else if (Model.Status == "OfferReady" && offerExpired)
-                {
-                    <div class="alert alert-danger">
-                        This offer has expired and cannot be accepted.
+                        @Model.BookingRejectionReason
                     </div>
                 }
                 else if (booking is not null)
@@ -454,15 +501,50 @@
 
                 @if (cancellationRequest is not null)
                 {
-                    @if (cancellationRequest.RejectedAtUtc.HasValue)
+                    var cancellationState =
+                        RentalCancellationPresentation.GetState(
+                            booking, cancellationRequest);
+
+                    @if (cancellationState == CancellationRequestDisplayState.BookingExpired)
+                    {
+                        <div class="alert alert-warning">
+                            <h5>Booking expired</h5>
+                            <p>
+                                The pending cancellation request was closed
+                                because the payment deadline expired.
+                            </p>
+                            @if (cancellationRequest.RejectedAtUtc.HasValue)
+                            {
+                                <p class="mb-0">Admin resolution: @cancellationRequest.RejectionReason</p>
+                            }
+                        </div>
+                    }
+                    else if (cancellationState == CancellationRequestDisplayState.PaymentFailed)
+                    {
+                        <div class="alert alert-danger">
+                            <h5>Payment failed</h5>
+                            <p>
+                                The booking was cancelled after payment
+                                failure. The cancellation request is no
+                                longer pending.
+                            </p>
+                            @if (cancellationRequest.RejectedAtUtc.HasValue)
+                            {
+                                <p class="mb-0">Admin resolution: @cancellationRequest.RejectionReason</p>
+                            }
+                        </div>
+                    }
+                    else if (cancellationState == CancellationRequestDisplayState.Rejected)
                     {
                         <div class="alert alert-danger">
                             <h5>Cancellation Request Rejected</h5>
                             <p>@cancellationRequest.RejectionReason</p>
-                            <p class="mb-0">Current booking status: @booking.Status</p>
+                            <p class="mb-0">
+                                Current booking status: @booking.Status
+                            </p>
                         </div>
                     }
-                    else if (booking.Status == BookingStatus.Cancelled)
+                    else if (cancellationState == CancellationRequestDisplayState.Approved)
                     {
                         <div class="alert alert-success">
                             <h5>Cancellation Approved</h5>
