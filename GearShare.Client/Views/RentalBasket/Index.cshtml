@@ -1,3 +1,4 @@
+@using System.Globalization
 @model GearShare.Client.ViewModels.RentalBasketPageViewModel
 @{
     ViewData["Title"] = "My rental basket";
@@ -37,6 +38,12 @@
 }
 else
 {
+    var basketCurrency = Model.Items[0].Equipment.Currency;
+    var sameCurrency = Model.Items.All(item =>
+        string.Equals(item.Equipment.Currency, basketCurrency, StringComparison.OrdinalIgnoreCase));
+    var savedDailySubtotal = Model.Items.Sum(item =>
+        item.Equipment.DailyPrice * item.Quantity);
+
     <div class="row g-4 gs-basket-layout">
         <div class="col-lg-5">
             <section class="card gs-basket-items-card mb-4">
@@ -67,7 +74,10 @@ else
                                     <div>
                                         <label class="form-label small" for="quantity-@item.EquipmentId">Quantity</label>
                                         <input id="quantity-@item.EquipmentId" type="number" name="quantity"
-                                               value="@item.Quantity" min="1" max="100" class="form-control gs-basket-qty" />
+                                               value="@item.Quantity" min="1" max="100" class="form-control gs-basket-qty"
+                                               data-estimate-quantity
+                                               data-saved-quantity="@item.Quantity"
+                                               data-daily-rate="@item.Equipment.DailyPrice.ToString(CultureInfo.InvariantCulture)" />
                                     </div>
                                     <button class="btn btn-outline-primary btn-sm" type="submit">Update</button>
                                 </form>
@@ -84,6 +94,40 @@ else
                         <strong>How pricing works</strong>
                         <p class="mb-0 small">The prices shown are daily rates. Your final offer depends on your rental dates, quantities and availability.</p>
                     </div>
+                    <section class="gs-basket-estimate-card mt-4" aria-labelledby="basketEstimateTitle"
+                             data-estimate-currency="@basketCurrency"
+                             data-single-currency="@sameCurrency.ToString().ToLowerInvariant()"
+                             data-saved-subtotal="@savedDailySubtotal.ToString(CultureInfo.InvariantCulture)">
+                        <span class="gs-section-kicker">ESTIMATE PREVIEW</span>
+                        <h3 id="basketEstimateTitle" class="h5 mt-2 mb-3">Your estimated rental price</h3>
+                        @if (sameCurrency)
+                        {
+                            <div class="gs-estimate-row">
+                                <span>Daily subtotal</span>
+                                <strong id="basketDailySubtotal">@savedDailySubtotal.ToString("N2") @basketCurrency</strong>
+                            </div>
+                            <div class="gs-estimate-row">
+                                <span>Rental duration</span>
+                                <strong id="basketRentalDays">Choose dates</strong>
+                            </div>
+                            <div class="gs-estimate-row gs-estimate-row-total" aria-live="polite" aria-atomic="true">
+                                <span>Estimated total</span>
+                                <strong id="basketEstimatedTotal">Choose dates</strong>
+                            </div>
+                            <p id="basketEstimateNotice" class="small text-muted mt-3 mb-0">
+                                Choose valid start/end dates to calculate an estimate. The end date is exclusive.
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="alert alert-warning small mb-0" role="status">
+                                Your basket includes different currencies. A single price estimate cannot be shown.
+                            </p>
+                        }
+                        <p class="gs-estimate-disclaimer small mb-0 mt-3">
+                            Preview only. Admin will confirm equipment availability, final quantities and price in the official offer.
+                        </p>
+                    </section>
                 </div>
             </section>
         </div>
@@ -149,4 +193,98 @@ else
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const panel = document.querySelector(".gs-basket-estimate-card");
+            if (!panel || panel.dataset.singleCurrency !== "true") return;
+
+            const quantityInputs = Array.from(document.querySelectorAll("[data-estimate-quantity]"));
+            const startInput = document.getElementById("StartDate");
+            const endInput = document.getElementById("EndDate");
+            const dailyEl = document.getElementById("basketDailySubtotal");
+            const daysEl = document.getElementById("basketRentalDays");
+            const totalEl = document.getElementById("basketEstimatedTotal");
+            const noticeEl = document.getElementById("basketEstimateNotice");
+            const submitButton = document.querySelector('form[action*="/RentalBasket/Submit"] button[type="submit"]');
+            const currency = panel.dataset.estimateCurrency || "";
+            const savedSubtotal = Number(panel.dataset.savedSubtotal || 0);
+
+            const money = value => value.toLocaleString("en-US", {
+                minimumFractionDigits: 2, maximumFractionDigits: 2
+            }) + " " + currency;
+
+            // DateOnly semantics: use calendar days, not local 24-hour differences
+            // that can be affected by Lebanon's daylight-saving transitions.
+            const dayNumber = value => {
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return null;
+                const [year, month, day] = value.split("-").map(Number);
+                const timestamp = Date.UTC(year, month - 1, day);
+                const parsed = new Date(timestamp);
+                if (parsed.getUTCFullYear() !== year ||
+                    parsed.getUTCMonth() !== month - 1 ||
+                    parsed.getUTCDate() !== day) return null;
+                return Math.floor(timestamp / 86400000);
+            };
+
+            const refresh = () => {
+                let subtotal = 0;
+                let validQuantities = true;
+                let unsavedChanges = false;
+
+                for (const input of quantityInputs) {
+                    const count = Number(input.value);
+                    const dailyPrice = Number(input.dataset.dailyRate);
+                    const savedCount = Number(input.dataset.savedQuantity);
+                    if (!Number.isInteger(count) || count < 1 || count > 100 ||
+                        !Number.isFinite(dailyPrice) || dailyPrice < 0) {
+                        validQuantities = false;
+                    } else {
+                        subtotal += count * dailyPrice;
+                    }
+                    if (count !== savedCount) unsavedChanges = true;
+                }
+
+                if (dailyEl) dailyEl.textContent = money(validQuantities ? subtotal : savedSubtotal);
+                if (submitButton) {
+                    // Never submit a different quantity than the basket estimate shows:
+                    // the quantity Update form must persist changed values first.
+                    submitButton.disabled = submitButton.dataset.originallyDisabled === "true" ||
+                                            unsavedChanges || !validQuantities;
+                }
+                const start = dayNumber(startInput?.value);
+                const end = dayNumber(endInput?.value);
+                const days = start === null || end === null ? null : end - start;
+
+                if (!validQuantities) {
+                    daysEl.textContent = "—";
+                    totalEl.textContent = "Check quantities";
+                    noticeEl.textContent = "Quantities must be whole numbers between 1 and 100.";
+                } else if (unsavedChanges) {
+                    daysEl.textContent = days !== null && days >= 1 && days <= 90 ? days + (days === 1 ? " day" : " days") : "Choose dates";
+                    totalEl.textContent = days !== null && days >= 1 && days <= 90 ? money(subtotal * days) : "Choose valid dates";
+                    noticeEl.textContent = "Preview reflects unsaved quantities. Click Update beside each changed item before submitting.";
+                } else if (days === null) {
+                    daysEl.textContent = "Choose dates";
+                    totalEl.textContent = "Choose dates";
+                    noticeEl.textContent = "Choose a start and end date to see your estimated total.";
+                } else if (days < 1 || days > 90) {
+                    daysEl.textContent = "Invalid dates";
+                    totalEl.textContent = "Check rental dates";
+                    noticeEl.textContent = "End date must follow start date; rentals must last between 1 and 90 days.";
+                } else {
+                    daysEl.textContent = days + (days === 1 ? " day" : " days");
+                    totalEl.textContent = money(subtotal * days);
+                    noticeEl.textContent = "Estimated only. Your final offer will be confirmed by Admin.";
+                }
+            };
+
+            if (submitButton) submitButton.dataset.originallyDisabled = String(submitButton.disabled);
+            for (const input of quantityInputs) input.addEventListener("input", refresh);
+            startInput?.addEventListener("input", refresh);
+            endInput?.addEventListener("input", refresh);
+            startInput?.addEventListener("change", refresh);
+            endInput?.addEventListener("change", refresh);
+            refresh();
+        })();
+    </script>
 }
