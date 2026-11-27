@@ -1,3 +1,28 @@
+## Cinema Edition — new reference direction (November 27, 2026)
+
+The user replaced the pastel mobile reference with a dark cinematic equipment rental website reference. This is a structural redesign rather than a theme tweak.
+
+### Delivered on `feature/maher-uiux-refactor`
+
+- Full-width cinematic Client homepage with a large photographic camera focal point, industrial background `RENT / CREATE / REPEAT` type, small uppercase navigation, overlay left hero copy, scroll anchors and a grounded three-step rental summary.
+- Rebuilt Client shared layout with dark header, nav search, signed-in reservation/inquiry links, account/login controls and mobile bottom navigation. The Home view is no longer wrapped in Bootstrap's standard container.
+- Featured equipment component now renders real Admin-synchronized listings as a dark photography gallery, with real categories and daily rates. Hero photo is explicitly editorial, not claimed to be rentable stock.
+- Replaced equipment catalogue markup with a dark editorial collection masthead, horizontal category chips, large image-led product cards and functional quick-add forms. Reused existing `data-catalog-form`, `data-catalog-results`, `data-catalog-summary` hooks for live browsing.
+- Rebuilt product details around a photograph-first gear dossier and integrated live estimate + server-validated quote + authenticated basket actions.
+- Created `GearShare.Client/wwwroot/css/cinema-theme.css` as the current design system; `reference-theme.css` remains in the branch for comparison but is no longer loaded.
+- Added `GearShare.Client/wwwroot/js/cinema-ui.js` for restrained desktop parallax, a scroll-aware header and reduced-motion support.
+- Updated Admin dashboard heading to a dark operational Control Room, and applied `GearShare.Admin/wwwroot/css/cinema-admin.css` to the existing functional sidebar, tables and forms.
+- All UTC-to-Lebanon display fixes remain in place. No changes to EF migrations, RabbitMQ contracts, offer/payment/cancellation/pickup/return actions or role restrictions.
+
+### Validation and known caveats
+
+- Source checks confirm the catalog's GET filters and POST basket action, detail GET quote and POST basket action, and their anti-forgery tokens remain.
+- JS parses and both new CSS files have balanced rule braces.
+- A local .NET build, full test suite, and desktop/mobile browser checks are **still required**. This has not been merged into develop.
+- Homepage's cinema-camera photo comes from a free-to-use Unsplash photograph by Levi Stute and requires an internet connection. A dark graphic/text background remains visible if it fails to load; gallery products use actual catalogue images.
+- The product detail uses daily pricing only, with an exclusive end date and a preview subject to server confirmation.
+- Follow up: real-device checks of long product names, empty catalogue, Identity pages and reservations/returns.
+ 
 ## Warm Studio reference experiment — November 27, 2026
 
 The user supplied a premium mobile equipment-rental concept with champagne-beige and peach surfaces, translucent product photography cards and bright yellow actions, and asked to try a GearShare-specific version.
