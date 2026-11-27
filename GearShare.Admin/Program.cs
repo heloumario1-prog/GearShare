@@ -1,28 +1,105 @@
 using GearShare.Admin.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using GearShare.Admin.Services;
+using GearShare.Admin.Services.Messaging;
+using RabbitMQ.Client;
 
 namespace GearShare.Admin
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Add services to the container.
-            var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+            // Configure the Admin application's database.
+            var connectionString =
+                builder.Configuration.GetConnectionString("DefaultConnection")
+                ?? throw new InvalidOperationException(
+                    "Connection string 'DefaultConnection' not found.");
+
             builder.Services.AddDbContext<ApplicationDbContext>(options =>
                 options.UseSqlServer(connectionString));
+
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-            builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
+            // Configure Identity with support for user roles.
+            builder.Services.AddDefaultIdentity<IdentityUser>(options =>
+                options.SignIn.RequireConfirmedAccount = true)
+                .AddRoles<IdentityRole>()
                 .AddEntityFrameworkStores<ApplicationDbContext>();
-            builder.Services.AddControllersWithViews();
+            // Keep Client and Admin sessions independent on localhost.
+            builder.Services.ConfigureApplicationCookie(options =>
+            {
+                options.Cookie.Name = "GearShare.Admin.Auth";
+            });
 
+
+            builder.Services.AddControllersWithViews();
+            builder.Services.AddScoped<EquipmentAvailabilityService>();
+            builder.Services.AddScoped<BookingCancellationService>();
+            builder.Services.AddScoped<BookingWithdrawalService>();
+            builder.Services.AddScoped<SimulatedSupplierAdapter>();
+            builder.Services.AddScoped<RentalOfferService>();
+            builder.Services.AddScoped<BookingAcceptanceService>();
+
+            // Payment processing
+            builder.Services.AddScoped<BookingPaymentService>();
+
+            // Automatic booking expiration
+            builder.Services.AddHostedService<BookingExpirationService>();
+            builder.Services.AddScoped<CatalogueEventService>();
+            builder.Services.AddScoped<CatalogueSyncService>();
+            builder.Services.AddScoped<AdminInboxProcessor>();
+            builder.Services.AddSingleton(sp =>
+            {
+                var config = sp.GetRequiredService<IConfiguration>();
+
+                return new ConnectionFactory
+                {
+                    HostName = config["RabbitMQ:HostName"] ?? "localhost",
+
+                    Port = int.TryParse(
+                        config["RabbitMQ:Port"], out int port)
+                        ? port : 5672,
+
+                    UserName = config["RabbitMQ:UserName"] ?? string.Empty,
+                    Password = config["RabbitMQ:Password"] ?? string.Empty,
+
+                    AutomaticRecoveryEnabled = true,
+                    TopologyRecoveryEnabled = true,
+                    NetworkRecoveryInterval = TimeSpan.FromSeconds(5),
+
+                    ClientProvidedName = "GearShare.Admin"
+                };
+            });
+
+            builder.Services.AddSingleton<RabbitMqConnectionManager>();
+
+            builder.Services.AddHostedService(sp =>
+                sp.GetRequiredService<RabbitMqConnectionManager>());
+            builder.Services.AddHostedService<OutboxPublisher>();
+            builder.Services.AddHostedService<AdminInboxConsumer>();
+            // Recheck Identity security stamps on each authenticated request.
+            // This makes disabled/deleted accounts lose existing access promptly.
+            builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+            {
+                options.ValidationInterval = TimeSpan.Zero;
+            });
             var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
+            // Create the initial Identity roles.
+            using (var scope = app.Services.CreateScope())
+            {
+                await IdentitySeeder.SeedRolesAsync(scope.ServiceProvider);
+
+                await IdentitySeeder.SeedAdminAsync(
+                    scope.ServiceProvider,
+                    app.Configuration);
+            }
+
+            // Configure error handling.
             if (app.Environment.IsDevelopment())
             {
                 app.UseMigrationsEndPoint();
@@ -30,22 +107,36 @@ namespace GearShare.Admin
             else
             {
                 app.UseExceptionHandler("/Home/Error");
-                // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
                 app.UseHsts();
             }
 
             app.UseHttpsRedirection();
+            // Public registration is disabled in the staff application.
+            app.Use(async (context, next) =>
+            {
+                if (context.Request.Path.StartsWithSegments("/Identity/Account/Register"))
+                {
+                    context.Response.StatusCode = StatusCodes.Status404NotFound;
+                    return;
+                }
+
+                await next();
+            });
             app.UseRouting();
 
+            // Identify the signed-in user before checking permissions.
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapStaticAssets();
+
             app.MapControllerRoute(
                 name: "default",
                 pattern: "{controller=Home}/{action=Index}/{id?}")
                 .WithStaticAssets();
+
             app.MapRazorPages()
-               .WithStaticAssets();
+                .WithStaticAssets();
 
             app.Run();
         }
