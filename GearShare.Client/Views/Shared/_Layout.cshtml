@@ -71,6 +71,35 @@
         <div id="mainContent" class="container-xl gs-page-content">@RenderBody()</div>
     </main>
 
+    <nav class="gs-ref-mobile-nav" aria-label="Mobile navigation">
+        <a asp-controller="Home" asp-action="Index" class="gs-ref-mobile-link @(controller == "Home" ? "is-active" : "")" aria-current="@(controller == "Home" ? "page" : null)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+            <span>Home</span>
+        </a>
+        <a asp-controller="Catalog" asp-action="Index" class="gs-ref-mobile-link @(controller == "Catalog" ? "is-active" : "")" aria-current="@(controller == "Catalog" ? "page" : null)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+            <span>Explore</span>
+        </a>
+        @if (signedIn)
+        {
+            <a asp-controller="RentalBasket" asp-action="History" class="gs-ref-mobile-link @(controller == "RentalBasket" && ViewContext.RouteData.Values["action"]?.ToString() == "History" ? "is-active" : "")">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16M8 15h8"/></svg>
+                <span>Inquiries</span>
+            </a>
+            <a asp-controller="RentalBasket" asp-action="Index" class="gs-ref-mobile-link @(controller == "RentalBasket" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "is-active" : "")">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.4 13H6.4zM9 9V6a3 3 0 0 1 6 0v3"/></svg>
+                <span>Basket</span>
+            </a>
+        }
+        else
+        {
+            <a asp-area="Identity" asp-page="/Account/Login" class="gs-ref-mobile-link">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2c0-4 3-6 8-6s8 2 8 6v2"/></svg>
+                <span>Account</span>
+            </a>
+        }
+    </nav>
+
     <footer class="gs-client-footer">
         <div class="container-xl">
             <div class="gs-footer-main">
