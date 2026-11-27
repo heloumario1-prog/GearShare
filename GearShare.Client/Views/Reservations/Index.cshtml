@@ -1,128 +1,104 @@
-﻿@model IReadOnlyList<GearShare.Client.Models.Reservation>
-
+@model IReadOnlyList<GearShare.Client.Models.Reservation>
 @{
     ViewData["Title"] = "My Reservations";
 }
-
-<div class="container py-4">
-    <h1 class="fw-bold mb-2">My Reservations</h1>
-
-    <p class="text-muted mb-4">
-        Track your equipment rental requests,
-        approval decisions, and rental progress.
-    </p>
-
-    @if (Model.Count == 0)
-    {
-        <div class="alert alert-info">
-            <h5>No reservations yet</h5>
-
-            <p>
-                You haven't requested any equipment rentals yet.
-            </p>
-
-            <a asp-controller="Catalog"
-               asp-action="Index"
-               class="btn btn-primary">
-                Browse Equipment
-            </a>
+<section class="gs-catalog-heading">
+    <span class="gs-section-kicker">YOUR RENTAL ACTIVITY</span>
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mt-2 mb-4">
+        <div>
+            <h1 class="mb-2">My Reservations</h1>
+            <p class="text-muted mb-0">A clear view of your rental dates, approval, payment and equipment status.</p>
         </div>
-    }
-    else
-    {
-        <div class="row g-4">
-            @foreach (var reservation in Model)
+        <a asp-controller="RentalBasket" asp-action="History" class="btn btn-outline-primary">View my inquiries <span aria-hidden="true">↗</span></a>
+    </div>
+</section>
+@if (Model.Count == 0)
+{
+    <div class="card gs-empty-basket">
+        <div class="card-body text-center py-5">
+            <div class="gs-feature-icon mx-auto" aria-hidden="true">▤</div>
+            <h2 class="h4">No reservations yet.</h2>
+            <p class="text-muted">You haven't requested any equipment rentals yet. Browse the collection to get started.</p>
+            <a asp-controller="Catalog" asp-action="Index" class="btn btn-primary">Browse equipment</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="h5 mb-0">Reservation overview</h2>
+        <span class="small text-muted">@Model.Count @(Model.Count == 1 ? "reservation" : "reservations")</span>
+    </div>
+    <div class="row g-4">
+        @foreach (var reservation in Model)
+        {
+            var reservationStatus = reservation.Status.ToString();
+            var approvalStyle = reservationStatus switch
             {
-                <div class="col-12">
-                    <div class="card shadow-sm">
-                        <div class="card-body">
-
-                            <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
-                                <div>
-                                    <h5 class="mb-1">
-                                        @reservation.Equipment.Name
-                                    </h5>
-
-                                    <small class="text-muted">
-                                        Reservation:
-                                        @reservation.ReservationId
-                                    </small>
-                                </div>
-
-                                <span class="badge bg-secondary align-self-start">
-                                    @reservation.Status
-                                </span>
+                "Approved" => "gs-state-success",
+                "Rejected" or "Cancelled" => "gs-state-danger",
+                _ => "gs-state-pending"
+            };
+            <div class="col-12">
+                <article class="card gs-reservation-card">
+                    <div class="card-body p-4">
+                        <div class="d-flex flex-wrap justify-content-between gap-3 mb-4">
+                            <div>
+                                <span class="gs-history-overline">EQUIPMENT RESERVATION</span>
+                                <h2 class="h4 mb-1">@reservation.Equipment.Name</h2>
+                                <div class="gs-reference" title="@reservation.ReservationId">Ref: @reservation.ReservationId</div>
                             </div>
-
-                            <div class="row g-3">
-                                <div class="col-md-4">
-                                    <strong>Rental period</strong>
-                                    <div>
-                                        @reservation.StartDate.ToString("yyyy-MM-dd")
-                                        to
-                                        @reservation.EndDate.ToString("yyyy-MM-dd")
-                                        (exclusive)
-                                    </div>
-                                </div>
-
-                                <div class="col-md-2">
-                                    <strong>Quantity</strong>
-                                    <div>@reservation.Quantity</div>
-                                </div>
-
-                                <div class="col-md-3">
-                                    <strong>Payment</strong>
-                                    <div>@reservation.PaymentStatus</div>
-                                </div>
-
-                                <div class="col-md-3">
-                                    <strong>Rental</strong>
-                                    <div>@reservation.RentalStatus</div>
-                                </div>
+                            <div class="text-lg-end">
+                                <span class="gs-detail-caption d-block mb-2">APPROVAL STATUS</span>
+                                <span class="gs-status-chip @approvalStyle">@reservation.Status</span>
                             </div>
-
-                            <hr />
-
-                            <div class="d-flex flex-wrap justify-content-between gap-3">
-                                <div>
-                                    @if (reservation.ApprovedTotal.HasValue)
-                                    {
-                                        <strong>Agreed price</strong>
-                                        <div>
-                                            @reservation.ApprovedTotal.Value.ToString("0.00")
-                                            @reservation.ApprovedCurrency
-                                        </div>
-                                    }
-                                    else
-                                    {
-                                        <strong>Estimated price</strong>
-                                        <div>
-                                            @reservation.EstimatedTotal.ToString("0.00")
-                                            @reservation.EstimatedCurrency
-                                        </div>
-                                    }
-                                </div>
-
-                                <div>
-                                    <strong>Requested at</strong>
-                                    <div>
-                                        @RentalPickupTime.FormatLebanon(reservation.CreatedAtUtc)
-                                    </div>
-                                </div>
-                            </div>
-
-                            @if (!string.IsNullOrWhiteSpace(
-                                reservation.DecisionReason))
-                            {
-                                <div class="alert alert-warning mt-3 mb-0">
-                                    @reservation.DecisionReason
-                                </div>
-                            }
-
                         </div>
+                        <div class="gs-reservation-facts">
+                            <div>
+                                <span class="gs-detail-caption">RENTAL PERIOD</span>
+                                <strong>@reservation.StartDate.ToString("dd MMM yyyy") – @reservation.EndDate.ToString("dd MMM yyyy")</strong>
+                                <span class="small text-muted">End date exclusive</span>
+                            </div>
+                            <div>
+                                <span class="gs-detail-caption">QUANTITY</span>
+                                <strong>@reservation.Quantity</strong>
+                            </div>
+                            <div>
+                                <span class="gs-detail-caption">PAYMENT</span>
+                                <strong>@reservation.PaymentStatus</strong>
+                            </div>
+                            <div>
+                                <span class="gs-detail-caption">RENTAL STATUS</span>
+                                <strong>@reservation.RentalStatus</strong>
+                            </div>
+                        </div>
+                        <div class="gs-reservation-bottom mt-4">
+                            <div>
+                                <span class="gs-detail-caption">@(reservation.ApprovedTotal.HasValue ? "AGREED PRICE" : "ESTIMATED PRICE")</span>
+                                @if (reservation.ApprovedTotal.HasValue)
+                                {
+                                    <div class="gs-history-price">@reservation.ApprovedTotal.Value.ToString("0.00") @reservation.ApprovedCurrency</div>
+                                }
+                                else
+                                {
+                                    <div class="gs-history-price">@reservation.EstimatedTotal.ToString("0.00") @reservation.EstimatedCurrency</div>
+                                }
+                            </div>
+                            <div class="text-lg-end">
+                                <span class="gs-detail-caption">REQUESTED</span>
+                                <div class="small">@RentalPickupTime.FormatLebanon(reservation.CreatedAtUtc)</div>
+                            </div>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(reservation.DecisionReason))
+                        {
+                            <div class="alert alert-warning mt-3 mb-0" role="status">@reservation.DecisionReason</div>
+                        }
                     </div>
-                </div>
-            }
-        </div>
-    }
-</div>
+                </article>
+            </div>
+        }
+    </div>
+    <div class="alert alert-info mt-4">
+        <strong>Looking for booking controls?</strong> Offer acceptance, cancellation requests and pickup history are available in your <a asp-controller="RentalBasket" asp-action="History">rental inquiry details</a>.
+    </div>
+}
