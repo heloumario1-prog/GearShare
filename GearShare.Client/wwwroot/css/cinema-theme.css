@@ -446,3 +446,254 @@ body.gs-client-body {
     html {scroll-behavior:auto}
     .gs-cinema-featured-item img,.gs-cinema-primary-cta {transition:none}
 }
+
+/* Dark studio catalogue: a new layout, not a recolored Bootstrap card grid */
+.gs-cinema-catalog-page {padding-bottom:40px}
+.gs-cinema-catalog-masthead {
+    min-height:365px;position:relative;overflow:hidden;
+    background:
+        radial-gradient(ellipse at 76% 45%,rgba(130,126,119,.2),transparent 46%),
+        linear-gradient(125deg,#0c0d0e,#222425 75%,#0b0c0d);
+    border:1px solid #343637;margin-bottom:31px;
+    display:flex;align-items:center;padding:clamp(27px,5vw,65px);
+}
+.gs-cinema-catalog-hero-copy {position:relative;z-index:2;max-width:680px}
+.gs-cinema-catalog-hero-copy h1 {
+    font-size:clamp(3.7rem,7.5vw,7.7rem);font-family:Impact,"Arial Black",sans-serif;
+    letter-spacing:-.055em;line-height:.84;font-weight:850;
+    margin:22px 0;color:#eeeae4
+}
+.gs-cinema-catalog-hero-copy h1 span {color:#bea98c}
+.gs-cinema-catalog-hero-copy h1 em {font-style:normal;color:#8b8d8b}
+.gs-cinema-catalog-hero-copy p {max-width:470px;font-size:.93rem;color:#b0b2af;line-height:1.7}
+.gs-cinema-catalog-large-type {
+    position:absolute;right:-2%;bottom:-11%;font:900 clamp(6rem,16vw,19rem)/1 Impact,"Arial Black",sans-serif;
+    letter-spacing:-.045em;color:rgba(241,237,230,.055);pointer-events:none
+}
+.gs-cinema-catalog-masthead-index {position:absolute;right:25px;top:28px;font-size:.59rem;letter-spacing:.12em;color:#838784}
+.gs-cinema-catalog-controls {background:#161819;border:1px solid #353839;padding:23px 26px;margin-bottom:24px}
+.gs-cinema-catalog-form {display:grid;grid-template-columns:minmax(240px,1.7fr) minmax(155px,.8fr) auto;gap:20px;align-items:end}
+.gs-cinema-catalog-search-field,.gs-cinema-catalog-select-field {min-width:0}
+.gs-cinema-catalog-form label {display:block;font-size:.64rem;letter-spacing:.15em;font-weight:720;color:#aba9a3;margin-bottom:10px}
+.gs-cinema-catalog-search-field > div {display:flex;align-items:center;gap:11px;height:46px;border:1px solid #444748;background:#101213;padding:0 14px}
+.gs-cinema-catalog-search-field svg {width:17px;height:17px;stroke:#a1a3a1;stroke-width:1.6;fill:none}
+.gs-cinema-catalog-search-field input {flex:1;width:100%;min-width:0;background:transparent;color:#f0eee8;border:0;outline:0;font-size:.87rem}
+.gs-cinema-catalog-search-field input::placeholder {color:#7f8381}
+.gs-cinema-catalog-select-field select {
+    width:100%;height:46px;background:#101213;border:1px solid #444748;color:#e8e6df;padding:0 12px;
+    color-scheme:dark;outline-offset:3px;font-size:.84rem
+}
+.gs-cinema-filter-button {
+    height:46px;min-width:166px;border:1px solid #eee9df;background:#eee9df;
+    color:#131515;font-size:.65rem;letter-spacing:.095em;font-weight:810;
+    padding:0 18px;display:flex;align-items:center;justify-content:space-between;gap:15px;
+    transition:background .15s
+}
+.gs-cinema-filter-button:hover {background:#cebca4}
+.gs-cinema-category-nav {display:flex;flex-wrap:nowrap;overflow-x:auto;gap:12px;padding:5px 0 22px;scrollbar-width:thin;scrollbar-color:#555 transparent}
+.gs-client-body .gs-cinema-category-nav .gs-catalog-chip {
+    flex:0 0 auto;border:1px solid #4d5050;border-radius:0;
+    text-decoration:none;color:#b4b6b2!important;font-size:.64rem;letter-spacing:.11em;font-weight:750;
+    padding:11px 18px;background:transparent;white-space:nowrap
+}
+.gs-client-body .gs-cinema-category-nav .gs-catalog-chip:hover {border-color:#d4d0c5;color:#fff!important}
+.gs-client-body .gs-cinema-category-nav .gs-catalog-chip.is-active {background:#ede9e1;border-color:#ede9e1;color:#161716!important;box-shadow:none}
+.gs-cinema-dev-sync {border:1px solid #323638;background:#141617;padding:14px 17px;margin-bottom:27px;font-size:.8rem;color:#adb1af}
+.gs-cinema-dev-sync summary {cursor:pointer;font-size:.65rem;letter-spacing:.12em;font-weight:720}
+.gs-cinema-dev-sync p {font-size:.81rem;margin:16px 0 9px}
+.gs-cinema-catalog-results-top {
+    display:flex;justify-content:space-between;align-items:end;gap:16px;
+    border-top:1px solid #414343;padding:28px 0 25px;margin-top:12px
+}
+.gs-cinema-catalog-results-top h2 {font-size:clamp(1.6rem,2.6vw,2.5rem);margin:9px 0 0}
+.gs-cinema-result-count {
+    display:inline-grid;place-items:center;min-width:34px;height:34px;
+    border:1px solid #575a59;padding:0 8px;font-size:.83rem;color:#cccac3;
+    margin-left:7px;vertical-align:middle
+}
+.gs-cinema-results-caption {font-size:.59rem;letter-spacing:.11em;color:#8d928f;text-align:right}
+.gs-cinema-equipment-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:21px}
+.gs-cinema-product-card {min-width:0;border:1px solid #343739;background:#151718;display:flex;flex-direction:column}
+.gs-cinema-product-image {height:340px;display:block;position:relative;overflow:hidden;background:radial-gradient(ellipse at 40% 50%,#35393b,#161819 80%)}
+.gs-cinema-product-image img {
+    width:100%;height:100%;object-fit:contain;padding:25px;
+    filter:brightness(.91) saturate(.75);transition:transform .42s ease,filter .42s ease
+}
+.gs-cinema-product-card:hover .gs-cinema-product-image img {transform:scale(1.055);filter:brightness(1.05) saturate(.85)}
+.gs-cinema-product-image:after {
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(0deg,rgba(0,0,0,.22),transparent 40%);pointer-events:none
+}
+.gs-cinema-product-placeholder {
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+    padding:28px;color:#696b6a
+}
+.gs-cinema-product-placeholder > span,.gs-cinema-product-placeholder > small {font-size:.65rem;letter-spacing:.16em}
+.gs-cinema-product-placeholder strong {font-size:clamp(5rem,10vw,9rem);font-family:Impact,"Arial Black",sans-serif;color:rgba(224,220,212,.15)}
+.gs-cinema-product-category {
+    position:absolute;z-index:2;left:18px;top:18px;background:rgba(13,15,16,.72);
+    color:#d6d2c8;border:1px solid #666967;padding:8px 12px;
+    font-size:.6rem;letter-spacing:.14em;font-weight:720
+}
+.gs-cinema-product-image-arrow {
+    position:absolute;z-index:2;right:18px;top:18px;border:1px solid #868681;
+    color:#edeae4;width:35px;height:35px;display:grid;place-items:center;font-size:1.03rem;
+    transition:background .18s
+}
+.gs-cinema-product-card:hover .gs-cinema-product-image-arrow {background:#eae6dc;color:#131515}
+.gs-cinema-product-info {padding:24px;display:flex;flex-direction:column;flex:1}
+.gs-cinema-product-details {min-width:0}
+.gs-cinema-product-details h3 {font-size:1.3rem;line-height:1.2;margin:0 0 10px}
+.gs-client-body .gs-cinema-product-details h3 a {text-decoration:none;color:#eeeae3}
+.gs-client-body .gs-cinema-product-details h3 a:hover {color:#c7b69d}
+.gs-cinema-product-details p {
+    margin:0;max-height:42px;min-height:40px;overflow:hidden;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+    color:#999c99;line-height:1.55;font-size:.82rem
+}
+.gs-cinema-product-rate {margin:20px 0 19px;display:flex;align-items:baseline;gap:9px}
+.gs-cinema-product-rate strong {font-size:1.35rem;color:#e7e4dd;font-weight:720}
+.gs-cinema-product-rate span {font-size:.63rem;letter-spacing:.12em;color:#888b8a}
+.gs-cinema-product-bottom {border-top:1px solid #3c3e3d;padding-top:15px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:auto}
+.gs-client-body .gs-cinema-product-view,.gs-client-body .gs-cinema-sign-in {
+    font-size:.65rem;letter-spacing:.075em;font-weight:740;text-decoration:none;color:#d0c9bc
+}
+.gs-cinema-product-add {display:flex;gap:6px;align-items:center}
+.gs-cinema-product-add input {width:47px;height:36px;border:1px solid #525554;background:#202323;color:#eee;text-align:center;font-size:.8rem;border-radius:0}
+.gs-cinema-product-add button {
+    height:36px;display:flex;align-items:center;gap:8px;background:#ede9df;color:#171716;
+    border:1px solid #ede9df;font-size:.61rem;letter-spacing:.055em;font-weight:800;padding:0 11px
+}
+.gs-cinema-product-add button:hover {background:#c7b8a2}
+.gs-cinema-catalog-empty {text-align:center;border:1px solid #363a3b;background:#171a1b;padding:75px 25px}
+.gs-cinema-empty-graphic {color:rgba(228,226,220,.12);font:900 7rem/1 Impact,"Arial Black",sans-serif}
+.gs-cinema-catalog-empty h3 {font-size:1.7rem;margin:23px 0 5px}
+.gs-cinema-catalog-empty p {margin-bottom:22px}
+.gs-cinema-catalog-end {margin:65px 0 0;padding:20px 0;border-top:1px solid #373a3a;text-align:center;font-size:.62rem;color:#7e8280;letter-spacing:.18em}
+[data-catalog-results][aria-busy="true"] {opacity:.46}
+.gs-reveal-pending {opacity:0;transform:translateY(13px)}
+.gs-reveal-visible {opacity:1;transform:none;transition:opacity .34s ease,transform .34s ease}
+
+/* Product details: dark equipment dossier with functional quote and basket */
+.gs-product-detail {padding:4px 0 60px}
+.gs-breadcrumb {font-size:.78rem;margin-bottom:32px!important}
+.gs-breadcrumb a {color:#b4b5b2}
+.gs-breadcrumb .active {color:#7d8280}
+.gs-product-detail-media {
+    background:radial-gradient(ellipse at 45% 35%,#313535,#151719 75%);
+    border:1px solid #3a3c3c;border-radius:0;box-shadow:none;overflow:hidden
+}
+.gs-product-detail-image {width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;padding:26px}
+.gs-product-detail-placeholder {min-height:360px;color:#8a8d89;background:#212425}
+.gs-product-placeholder-art {border-color:#747673}
+.gs-product-detail .gs-media-caption {
+    background:#1a1d1e;border-color:#353738;color:#adaeaa;padding:18px 23px
+}
+.gs-product-detail .gs-live-dot {background:#c9b59b}
+.gs-product-info-panel {background:#17191a;border:1px solid #353838;border-radius:0;padding:24px}
+.gs-product-info-panel h2 {font-size:1rem}
+.gs-product-detail-info .badge.bg-secondary {border-radius:0;padding:8px 12px;background:#313334!important;color:#d7d6d1!important}
+.gs-product-detail-title {font-size:clamp(2.5rem,4.5vw,5.3rem);line-height:1;letter-spacing:-.055em;margin-bottom:16px}
+.gs-product-detail-description {color:#aeb0ad;font-size:.98rem;line-height:1.8}
+.gs-reference {color:#8e918e}
+.gs-detail-caption {color:#a8a8a4;font-size:.64rem;letter-spacing:.12em;text-transform:uppercase}
+.gs-product-detail-price {border-bottom:1px solid #404444;margin-bottom:28px!important}
+.gs-product-detail-price .gs-product-price {font-size:1.7rem;color:#f0e9de}
+.gs-product-detail-price .gs-product-price small {color:#929591}
+.gs-client-body .gs-estimate-card,
+.gs-client-body .gs-product-add-panel {
+    border:1px solid #404343;border-radius:0;box-shadow:none;
+    background:#171a1b
+}
+.gs-estimate-card .card-body {padding:25px!important}
+.gs-estimate-label {font-size:.64rem;letter-spacing:.13em;color:#c6b9a4}
+.gs-ref-live-estimate {background:#242423;border:1px solid #5c5345;border-radius:0;padding:19px;margin-top:20px}
+.gs-ref-live-estimate > div span {color:#c4c0b8}
+.gs-ref-live-estimate strong {color:#f1ecdd}
+.gs-ref-live-estimate > small {color:#b0aaa0}
+.gs-estimate-result {background:#202421;border:1px solid #435149;border-radius:0}
+.gs-estimate-breakdown dt {color:#a5aaa5}
+.gs-estimate-breakdown dd {color:#f3efea}
+.gs-estimate-breakdown .gs-estimate-total {color:#d9cbb1;border-color:#3f5147}
+.gs-product-add-panel {padding:27px}
+.gs-product-add-panel h2 {font-size:1.2rem}
+.gs-client-body .gs-product-detail-qty .form-control {min-height:45px}
+.gs-product-detail .gs-basket-qty {border-radius:0}
+
+/* Other Client screens: consistent dark UI without changing existing workflow */
+.gs-catalog-heading h1 {font-size:clamp(2.1rem,3.5vw,3.5rem)}
+.gs-section-kicker {color:#bda88c;text-transform:uppercase;letter-spacing:.17em;font-size:.66rem}
+.gs-client-body .gs-catalog-filter {border-radius:0;background:#181a1c;border-color:#343838}
+.gs-client-body .gs-basket-items-card,.gs-client-body .gs-basket-inquiry-card,
+.gs-client-body .gs-reservation-card,.gs-client-body .gs-history-card {border-radius:0}
+.gs-basket-price,.gs-history-price {color:#e9e6de}
+.gs-basket-item {border-color:#3d4140}
+.gs-basket-disclaimer,.gs-date-note {background:#28251f;border-left:2px solid #b59d77;color:#d3c3a9}
+.gs-basket-disclaimer p,.gs-date-note p {color:#b4aa9b}
+.gs-basket-estimate-card {background:#1e2120;border:1px solid #454645;border-radius:0}
+.gs-estimate-row {border-color:#424441;color:#bbbdb8}
+.gs-estimate-row strong {color:#f0ece2}
+.gs-estimate-row-total strong {color:#d2b897}
+.gs-basket-item h3,.gs-basket-inquiry-card h2 {color:#f2efe8}
+.gs-client-body .gs-feature-icon {background:#30312c;color:#c1a88b}
+.gs-client-body .gs-status-chip {border-radius:0}
+.gs-state-ready,.gs-state-success {background:#1f3229;color:#b8dfc9;border-color:#365644}
+.gs-state-pending {background:#403323;color:#edd6a2;border-color:#6b5632}
+.gs-state-neutral {background:#292c2e;color:#c6c8c5;border-color:#4b4e4c}
+.gs-state-danger {background:#442a2d;color:#edb9ba;border-color:#6c444a}
+.gs-history-overline {color:#c4ae90;font-size:.62rem;letter-spacing:.12em}
+.gs-reservation-facts,.gs-detail-facts {border-color:#454747}
+.gs-reservation-facts strong,.gs-detail-facts strong {color:#efebe4}
+.gs-detail-hero {background:#181b1d;border:1px solid #414444;border-radius:0}
+.gs-progress-stage {background:#222525;color:#999e99;border:1px solid #3d4040;border-radius:0}
+.gs-progress-step {border-color:#5a5c5a}
+.gs-progress-stage.is-complete {background:#32302b;color:#e4d5bd;border-color:#6a6050}
+.gs-progress-stage.is-complete .gs-progress-step {background:#c8b499;color:#141514;border-color:#c8b499}
+.gs-message-status {border-radius:0}
+.gs-inquiry-table,.gs-estimated-total {background:#171a1c;border-color:#393d3d;border-radius:0}
+.gs-estimated-total h4 {color:#d8cab1}
+.gs-inquiry-detail > .card .card-header,.gs-booking-details .card-header {background:#202223!important}
+.gs-client-body .gs-identity-manage .nav-pills .nav-link.active {color:#171918!important;background:#efeee8!important}
+.gs-identity-manage .nav-pills.flex-column {background:#1a1d1e;border:1px solid #414545;border-radius:0}
+.gs-identity-manage .nav-pills .nav-link {color:#c8c8c3}
+.gs-identity-manage .nav-pills .nav-link:hover {background:#303334;color:#fff}
+.gs-identity-manage .nav-pills .nav-link.active {color:#181919!important;background:#ebe5d7!important}
+.gs-identity-manage #profile-form {background:#191c1e;border:1px solid #414545;border-radius:0}
+.gs-identity-manage #profile-form button[type=submit] {background:#e9e6df;border-color:#e9e6df;color:#171717}
+.gs-identity-manage #profile-form .form-floating > .form-control {background:#202324;color:#f5f3ee}
+.gs-identity-manage #profile-form .form-floating > label {color:#a9aeab}
+
+/* Responsive cards and catalogue controls */
+@media(max-width:1199.98px) {
+    .gs-cinema-equipment-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .gs-cinema-catalog-form {grid-template-columns:minmax(200px,1.3fr) minmax(160px,.8fr) auto;gap:12px}
+}
+@media(max-width:991.98px) {
+    .gs-cinema-catalog-masthead {min-height:330px}
+    .gs-cinema-catalog-form {grid-template-columns:1fr 1fr}
+    .gs-cinema-filter-button {grid-column:span 2}
+    .gs-cinema-catalog-hero-copy h1 {font-size:clamp(3.5rem,9vw,6.5rem)}
+}
+@media(max-width:767.98px) {
+    .gs-cinema-equipment-grid {grid-template-columns:1fr}
+    .gs-cinema-catalog-masthead {padding:32px 22px;min-height:330px}
+    .gs-cinema-catalog-hero-copy h1 {font-size:clamp(3.5rem,12vw,6rem)}
+    .gs-cinema-catalog-form {grid-template-columns:1fr}
+    .gs-cinema-filter-button {grid-column:auto}
+    .gs-cinema-catalog-controls {padding:18px}
+    .gs-cinema-catalog-results-top {align-items:start;flex-direction:column}
+    .gs-cinema-results-caption {text-align:left}
+    .gs-cinema-product-image {height:385px}
+}
+@media(max-width:480px) {
+    .gs-cinema-product-image {height:345px}
+    .gs-cinema-product-bottom {align-items:start}
+    .gs-cinema-product-add {width:100%;justify-content:space-between}
+    .gs-cinema-product-add button {flex:1;justify-content:center}
+    .gs-cinema-catalog-masthead {min-height:280px}
+    .gs-cinema-catalog-large-type {font-size:5.8rem;bottom:0}
+}
+@media(prefers-reduced-motion:reduce) {
+    .gs-cinema-product-image img,.gs-cinema-product-image-arrow,.gs-reveal-visible {transition:none}
+    .gs-reveal-pending {opacity:1;transform:none}
+}
