@@ -8,8 +8,8 @@
     <span class="gs-section-kicker">Equipment</span>
     <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mt-2 mb-4">
         <div>
-            <h1 class="mb-2">Equipment catalogue</h1>
-            <p class="text-muted mb-0">Browse available rental equipment and request a quote.</p>
+            <h1 class="mb-2">Find your next essential.</h1>
+            <p class="text-muted mb-0">Explore the collection, pick your gear and build a rental request.</p>
         </div>
         @if (User.Identity?.IsAuthenticated == true)
         {
@@ -92,21 +92,19 @@
 <div id="catalogResults" data-catalog-results aria-live="polite">
 @if (Model.Items.Count == 0)
 {
-    <div class="card">
-        <div class="card-body text-center py-5">
-            <div class="gs-feature-icon mx-auto" aria-hidden="true">⌕</div>
-            @if (string.IsNullOrWhiteSpace(Model.Search) && !Model.CategoryId.HasValue)
-            {
-                <h2 class="h4">More gear is on the way.</h2>
-                <p class="text-muted">Equipment will appear here once Admin's catalogue is synchronized.</p>
-            }
-            else
-            {
-                <h2 class="h4">No matching equipment yet.</h2>
-                <p class="text-muted">Try another search term or explore all categories.</p>
-                <a asp-controller="Catalog" asp-action="Index" class="btn btn-outline-primary">Clear filters</a>
-            }
-        </div>
+    <div class="gs-ref-empty">
+        <span class="gs-ref-empty-mark" aria-hidden="true">✳</span>
+        @if (string.IsNullOrWhiteSpace(Model.Search) && !Model.CategoryId.HasValue)
+        {
+            <h2>Our collection is getting ready.</h2>
+            <p>Equipment will appear once the catalogue is synchronized with Admin.</p>
+        }
+        else
+        {
+            <h2>Nothing matches just yet.</h2>
+            <p>Try another search term or select a different category.</p>
+            <a asp-controller="Catalog" asp-action="Index" class="btn btn-outline-primary">Clear filters</a>
+        }
     </div>
 }
 else
@@ -115,48 +113,47 @@ else
         @foreach (var item in Model.Items)
         {
             <div class="col">
-                <article class="card gs-product-card h-100">
-                    @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
-                    {
-                        <img src="@item.ImageUrl" class="gs-product-image" alt="@item.Name" loading="lazy" />
-                    }
-                    else
-                    {
-                        <div class="gs-product-placeholder" role="img" aria-label="No image available for @item.Name">
-                            <span class="gs-product-placeholder-art" aria-hidden="true"></span>
-                            <span class="small">Equipment image coming soon</span>
+                <article class="gs-ref-product-card h-100">
+                    <a asp-controller="Catalog" asp-action="Details" asp-route-id="@item.Id"
+                       class="gs-ref-product-visual" aria-label="View @item.Name details">
+                        @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                        {
+                            <img src="@item.ImageUrl" alt="@item.Name" loading="lazy" class="gs-ref-product-image" />
+                        }
+                        else
+                        {
+                            <div class="gs-ref-photo-placeholder" aria-hidden="true">
+                                <span class="gs-ref-photo-symbol">GS</span>
+                                <span>Equipment photo pending</span>
+                            </div>
+                        }
+                        <span class="gs-ref-category-label">@item.Category.Name</span>
+                        <div class="gs-ref-product-overlay">
+                            <h2>@item.Name</h2>
+                            <span><strong>@item.DailyPrice.ToString("N2") @item.Currency</strong> / day</span>
                         </div>
-                    }
-                    <div class="card-body d-flex flex-column">
-                        <span class="badge bg-secondary mb-3">@item.Category.Name</span>
-                        <h2 class="h5 card-title mb-2">@item.Name</h2>
-                        <p class="gs-product-description mb-3">@item.Description</p>
-                        <div class="mt-auto">
-                            <div class="gs-product-price">
-                                @item.DailyPrice.ToString("0.00") @item.Currency
-                                <small>/ day</small>
-                            </div>
-                            <div class="gs-product-actions">
-                                <a asp-controller="Catalog" asp-action="Details" asp-route-id="@item.Id"
-                                   class="btn btn-outline-primary w-100">View details <span aria-hidden="true">↗</span></a>
-                                @if (User.Identity?.IsAuthenticated == true)
-                                {
-                                    <form asp-controller="RentalBasket" asp-action="Add" method="post" class="mt-2">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="equipmentId" value="@item.Id" />
-                                        <div class="input-group">
-                                            <label class="visually-hidden" for="qty-@item.Id">Quantity for @item.Name</label>
-                                            <input type="number" id="qty-@item.Id" name="quantity" value="1" min="1" max="100"
-                                                   class="form-control" aria-label="Quantity for @item.Name" />
-                                            <button type="submit" class="btn btn-primary">Add to basket</button>
-                                        </div>
-                                    </form>
-                                }
-                                else
-                                {
-                                    <p class="small text-muted mt-2 mb-0">Sign in to add this equipment to your basket.</p>
-                                }
-                            </div>
+                        <span class="gs-ref-product-arrow" aria-hidden="true">↗</span>
+                    </a>
+                    <div class="gs-ref-product-bottom">
+                        <p>@item.Description</p>
+                        <div class="gs-ref-product-actions">
+                            <a class="gs-ref-details-link" asp-controller="Catalog" asp-action="Details"
+                               asp-route-id="@item.Id">View details <span aria-hidden="true">↗</span></a>
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <form asp-controller="RentalBasket" asp-action="Add" method="post" class="gs-ref-quick-add">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="equipmentId" value="@item.Id" />
+                                    <label class="visually-hidden" for="qty-@item.Id">Quantity for @item.Name</label>
+                                    <input id="qty-@item.Id" type="number" name="quantity" min="1" max="100" value="1"
+                                           aria-label="Quantity for @item.Name" />
+                                    <button type="submit" title="Add @item.Name to basket">Add <span aria-hidden="true">+</span></button>
+                                </form>
+                            }
+                            else
+                            {
+                                <a class="gs-ref-quick-signin" asp-area="Identity" asp-page="/Account/Login">Sign in to rent</a>
+                            }
                         </div>
                     </div>
                 </article>
