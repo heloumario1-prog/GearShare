@@ -1,4 +1,5 @@
 ﻿@using GearShare.Admin.Models
+@using GearShare.Contracts
 @model IEnumerable<Reservation>
 
 @{
@@ -42,9 +43,9 @@
             </div>
 
             <div class="col-lg-3">
-                <label for="status" class="form-label">Status</label>
+                <label for="status" class="form-label">Approval status</label>
                 <select id="status" name="status" class="form-select">
-                    <option value="">All statuses</option>
+                    <option value="">All approval statuses</option>
 
                     @foreach (var status in Enum.GetValues<ReservationStatus>())
                     {
@@ -93,7 +94,8 @@
                         <th>Customer</th>
                         <th>Equipment</th>
                         <th>Rental dates</th>
-                        <th>Status</th>
+                        <th>Approval status</th>
+                        <th>Booking status</th>
                         <th>Approved total</th>
                         <th class="text-end">Actions</th>
                     </tr>
@@ -137,6 +139,16 @@
                                 <span class="badge @badgeClass">
                                     @item.Status
                                 </span>
+                            </td>
+                            <td>
+                                <partial name="_BookingStatusBadge" model="item" />
+                                @if (item.BookingStatus == BookingStatus.AwaitingPayment &&
+                                     item.PaymentDueAtUtc is { } deadline)
+                                {
+                                    <div class="small text-muted">
+                                        Payment deadline: @deadline.ToUniversalTime().ToString("dd MMM yyyy HH:mm 'UTC'")
+                                    </div>
+                                }
                             </td>
                             <td class="text-nowrap">
                                 @if (item.ApprovedTotal.HasValue)

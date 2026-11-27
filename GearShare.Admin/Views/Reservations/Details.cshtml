@@ -76,12 +76,18 @@
             <div class="card-body p-4">
                 <div class="d-flex justify-content-between gap-3 mb-4">
                     <h2 class="h5 mb-0">Customer and rental period</h2>
-                    <span class="badge @badgeClass align-self-start">
-                        @Model.Status
-                    </span>
                 </div>
 
                 <dl class="row mb-0">
+                    <dt class="col-sm-4">Approval status</dt>
+                    <dd class="col-sm-8"><span class="badge @badgeClass">@Model.Status</span></dd>
+
+                    @if (Model.BookingStatus.HasValue)
+                    {
+                        <dt class="col-sm-4">Booking status</dt>
+                        <dd class="col-sm-8"><partial name="_BookingStatusBadge" model="Model" /></dd>
+                    }
+
                     <dt class="col-sm-4">Customer</dt>
                     <dd class="col-sm-8">@Model.CustomerName</dd>
 
@@ -107,11 +113,6 @@
                         <dd class="col-sm-8">
                             @(TimeZoneInfo.ConvertTime(Model.ScheduledPickupAtUtc.Value, lebanonTimeZone).ToString("dd MMM yyyy HH:mm")) (Lebanon time)
                         </dd>
-                    }
-                    @if (Model.BookingStatus.HasValue)
-                    {
-                        <dt class="col-sm-4">Booking status</dt>
-                        <dd class="col-sm-8">@Model.BookingStatus</dd>
                     }
                     @if (Model.PaymentDueAtUtc.HasValue)
                     {
