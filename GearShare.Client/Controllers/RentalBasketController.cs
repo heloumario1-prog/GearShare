@@ -491,6 +491,7 @@ public sealed class RentalBasketController(
 
         var booking = await db.RentalBookings
             .AsNoTracking()
+            .Include(x => x.Inquiry)
             .Include(x => x.Items)
             .FirstOrDefaultAsync(
                 x => x.InquiryId == inquiry.InquiryId,

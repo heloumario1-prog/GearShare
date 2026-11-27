@@ -1,0 +1,23 @@
+@using GearShare.Admin.Models
+@using GearShare.Contracts
+@model Reservation
+
+@{
+    var (label, badgeClass) = Model.BookingStatus switch
+    {
+        BookingStatus.AwaitingPayment => ("Awaiting Payment", "bg-warning text-dark"),
+        BookingStatus.Paid => ("Paid", "bg-success"),
+        BookingStatus.Cancelled => ("Cancelled", "bg-danger"),
+        BookingStatus.Expired => ("Expired", "bg-secondary"),
+        _ => (Model.BookingStatus?.ToString() ?? "—", "bg-secondary")
+    };
+}
+
+@if (Model.BookingStatus.HasValue)
+{
+    <span class="badge @badgeClass">@label</span>
+}
+else
+{
+    <span class="text-muted">@label</span>
+}

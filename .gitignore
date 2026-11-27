@@ -376,6 +376,9 @@ ASALocalRun/
 *.binlog
 MSBuild_Logs/
 
+# Local EF tools installation cache
+GearShare.Admin.Tests/.tools/
+
 # AWS SAM Build and Temporary Artifacts folder
 .aws-sam
 

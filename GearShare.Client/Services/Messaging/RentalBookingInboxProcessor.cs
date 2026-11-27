@@ -171,7 +171,8 @@ public sealed class RentalBookingInboxProcessor(
             return;
         }
 
-        if (inquiry.Status != "OfferAcceptancePending" ||
+        if (inquiry.Status is not
+            ("OfferAcceptancePending" or "WithdrawalPending") ||
             offer.AcceptedAtUtc is null)
         {
             throw new JsonException(
@@ -279,6 +280,16 @@ public sealed class RentalBookingInboxProcessor(
             return;
         }
 
+        if (inquiry.Status == "Withdrawn")
+        {
+            // A late rejection of an accepted offer cannot undo a
+            // withdrawal already confirmed by Admin.
+            logger.LogInformation(
+                "Stale booking rejection ignored after withdrawal {InquiryId}.",
+                inquiry.InquiryId);
+            return;
+        }
+
         if (inquiry.Status == "BookingRejected")
         {
             // A semantic duplicate may have a new MessageId.
@@ -291,7 +302,8 @@ public sealed class RentalBookingInboxProcessor(
             return;
         }
 
-        if (inquiry.Status != "OfferAcceptancePending" ||
+        if (inquiry.Status is not
+            ("OfferAcceptancePending" or "WithdrawalPending") ||
             offer.AcceptedAtUtc is null)
         {
             throw new JsonException(
