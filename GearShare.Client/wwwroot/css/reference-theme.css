@@ -319,7 +319,7 @@ body.gs-client-body {
     background:#fff1d9;color:#6b5748;border-left:3px solid #dec177;
     border-radius:6px
 }
-.gs-client-body .gs-identity-manage .nav-pills .nav-link.active {background:#f5e95b!important;color:#312920!important}
+.gs-identity-manage .nav-pills .nav-link.active {background:#f5e95b!important;color:#312920!important}
 .gs-identity-manage #profile-form {border-radius:22px;background:rgba(255,251,244,.76)}
 .gs-identity-manage #profile-form button[type="submit"] {
     background:#f5e95b;border-color:#f5e95b;color:#312920
@@ -380,4 +380,22 @@ body.gs-client-body {
     .gs-client-body .btn,.gs-ref-product-card,.gs-ref-product-image,
     .gs-market-search button {transition:none}
     .gs-ref-product-card:hover {transform:none}
+}
+
+/* Live equipment estimate: visually attached to the server-validated quote form. */
+.gs-ref-estimate-card .card-body {padding:29px!important}
+.gs-ref-live-estimate {
+    border:1px solid rgba(191,161,107,.33);
+    background:linear-gradient(115deg,rgba(250,240,165,.58),rgba(248,216,196,.48));
+    border-radius:17px;padding:19px 20px;margin-top:20px
+}
+.gs-ref-live-estimate > div {
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px
+}
+.gs-ref-live-estimate > div span {font-size:.86rem;font-weight:660;color:#6b5648}
+.gs-ref-live-estimate strong {font-size:1.38rem;font-weight:800;color:#433428}
+.gs-ref-live-estimate > small {display:block;color:#846e5a;font-size:.73rem;margin-top:10px;line-height:1.5}
+@media(max-width:575.98px) {
+    .gs-ref-estimate-card .card-body {padding:20px!important}
+    .gs-ref-live-estimate strong {font-size:1.25rem}
 }
