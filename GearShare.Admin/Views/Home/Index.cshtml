@@ -1,114 +1,96 @@
-﻿@model GearShare.Admin.Models.AdminDashboardViewModel
-
+@model GearShare.Admin.Models.AdminDashboardViewModel
 @{
     ViewData["Title"] = "Dashboard";
     var isAdmin = User.IsInRole("Admin");
 }
-
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+<section class="gs-dashboard-hero">
     <div>
-        <h1 class="h2 mb-1">Inventory dashboard</h1>
-        <p class="text-muted mb-0">
-            An overview of your equipment catalogue and stock.
-        </p>
+        <span class="gs-dashboard-eyebrow">GEARSHARE / OPERATIONS</span>
+        <h1 class="mb-2">Inventory dashboard</h1>
+        <p class="mb-0">Your equipment, availability and day-to-day rental operations in one place.</p>
     </div>
-
-    @if (isAdmin)
-    {
-        <div class="d-flex flex-wrap gap-2">
-            <a asp-controller="EquipmentCategories"
-               asp-action="Create"
-               class="btn btn-outline-primary">
-                Add category
-            </a>
-
-            <a asp-controller="Equipments"
-               asp-action="Create"
-               class="btn btn-primary">
-                + Add equipment
-            </a>
-        </div>
-    }
-</div>
-
-<div class="row g-3 mb-4">
-    <div class="col-sm-6 col-xl-3">
-        <div class="card shadow-sm h-100">
-            <div class="card-body p-4">
-                <p class="text-muted mb-2">Equipment records</p>
-                <div class="display-6 fw-semibold">@Model.EquipmentCount</div>
-                <a asp-controller="Equipments"
-                   asp-action="Index"
-                   class="small">Browse inventory</a>
-            </div>
-        </div>
+    <div class="gs-dashboard-hero-actions">
+        <a asp-controller="Reservations" asp-action="Index" class="btn btn-light">Review reservations <span aria-hidden="true">↗</span></a>
+        @if (isAdmin)
+        {
+            <a asp-controller="Equipments" asp-action="Create" class="btn gs-dashboard-hero-secondary">+ Add equipment</a>
+        }
     </div>
+</section>
 
-    <div class="col-sm-6 col-xl-3">
-        <div class="card shadow-sm h-100">
-            <div class="card-body p-4">
-                <p class="text-muted mb-2">Units owned</p>
-                <div class="display-6 fw-semibold">@Model.TotalUnitsOwned</div>
-                <p class="text-muted small mb-0">
-                    Across all equipment records
-                </p>
-            </div>
+<section aria-labelledby="inventorySnapshotTitle" class="mb-4">
+    <div class="d-flex align-items-end justify-content-between flex-wrap gap-2 mb-3">
+        <div>
+            <span class="gs-dashboard-kicker">AT A GLANCE</span>
+            <h2 id="inventorySnapshotTitle" class="h5 mb-0 mt-1">Your inventory snapshot</h2>
         </div>
+        <span class="text-muted small">Live equipment catalogue totals</span>
     </div>
-
-    <div class="col-sm-6 col-xl-3">
-        <div class="card shadow-sm h-100">
-            <div class="card-body p-4">
-                <p class="text-muted mb-2">Active equipment</p>
-                <div class="display-6 fw-semibold text-success">
-                    @Model.ActiveEquipmentCount
+    <div class="row g-3">
+        <div class="col-sm-6 col-xl-3">
+            <article class="card gs-metric-card h-100">
+                <div class="card-body p-4">
+                    <div class="gs-metric-icon gs-metric-blue" aria-hidden="true">▦</div>
+                    <p class="text-muted small mb-1">Equipment records</p>
+                    <div class="gs-metric-value">@Model.EquipmentCount</div>
+                    <a asp-controller="Equipments" asp-action="Index" class="gs-metric-link">Browse inventory <span aria-hidden="true">↗</span></a>
                 </div>
-                <a asp-controller="Equipments"
-                   asp-action="Index"
-                   asp-route-isActive="true"
-                   class="small">View active records</a>
-            </div>
+            </article>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <article class="card gs-metric-card h-100">
+                <div class="card-body p-4">
+                    <div class="gs-metric-icon gs-metric-teal" aria-hidden="true">▤</div>
+                    <p class="text-muted small mb-1">Units owned</p>
+                    <div class="gs-metric-value">@Model.TotalUnitsOwned</div>
+                    <p class="text-muted small mb-0">Across all equipment records</p>
+                </div>
+            </article>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <article class="card gs-metric-card h-100">
+                <div class="card-body p-4">
+                    <div class="gs-metric-icon gs-metric-green" aria-hidden="true">✓</div>
+                    <p class="text-muted small mb-1">Active equipment</p>
+                    <div class="gs-metric-value">@Model.ActiveEquipmentCount</div>
+                    <a asp-controller="Equipments" asp-action="Index" asp-route-isActive="true" class="gs-metric-link">View active records <span aria-hidden="true">↗</span></a>
+                </div>
+            </article>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <article class="card gs-metric-card h-100">
+                <div class="card-body p-4">
+                    <div class="gs-metric-icon gs-metric-purple" aria-hidden="true">◫</div>
+                    <p class="text-muted small mb-1">Categories</p>
+                    <div class="gs-metric-value">@Model.CategoryCount</div>
+                    <p class="text-muted small mb-0">@Model.ActiveCategoryCount active</p>
+                </div>
+            </article>
         </div>
     </div>
-
-    <div class="col-sm-6 col-xl-3">
-        <div class="card shadow-sm h-100">
-            <div class="card-body p-4">
-                <p class="text-muted mb-2">Categories</p>
-                <div class="display-6 fw-semibold">@Model.CategoryCount</div>
-                <p class="text-muted small mb-0">
-                    @Model.ActiveCategoryCount active
-                </p>
-            </div>
-        </div>
-    </div>
-</div>
+</section>
 
 <div class="row g-4">
-    <div class="col-lg-8">
-        <div class="card shadow-sm">
-            <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <h2 class="h5 mb-0">Equipment overview</h2>
-                <a asp-controller="Equipments"
-                   asp-action="Index"
-                   class="btn btn-sm btn-outline-primary">View all</a>
+    <div class="col-xl-8">
+        <section class="card gs-dashboard-table-card h-100" aria-labelledby="equipmentOverviewTitle">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 p-4">
+                <div>
+                    <span class="gs-dashboard-kicker">CATALOGUE PREVIEW</span>
+                    <h2 id="equipmentOverviewTitle" class="h5 mb-0 mt-1">Equipment overview</h2>
+                </div>
+                <a asp-controller="Equipments" asp-action="Index" class="btn btn-sm btn-outline-primary">View all <span aria-hidden="true">↗</span></a>
             </div>
-
             @if (Model.EquipmentPreview.Count == 0)
             {
                 <div class="card-body text-center py-5">
+                    <div class="gs-dashboard-empty-icon" aria-hidden="true">▦</div>
                     <h3 class="h5">No equipment yet</h3>
                     <p class="text-muted">
-                        @(isAdmin
-                            ? "Create a category, then add rental equipment."
-                            : "Equipment will appear here when an administrator adds it.")
+                        @(isAdmin ? "Create a category, then add rental equipment." : "Equipment will appear here when an administrator adds it.")
                     </p>
-
                     @if (isAdmin)
                     {
-                        <a asp-controller="Equipments"
-                           asp-action="Create"
-                           class="btn btn-primary">Add equipment</a>
+                        <a asp-controller="Equipments" asp-action="Create" class="btn btn-primary">Add equipment</a>
                     }
                 </div>
             }
@@ -116,9 +98,7 @@
             {
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
-                        <caption class="px-3 small">
-                            Up to five equipment records, ordered by name.
-                        </caption>
+                        <caption class="px-4 py-2 small">Up to five equipment records, ordered by name.</caption>
                         <thead>
                             <tr>
                                 <th scope="col">Equipment</th>
@@ -133,38 +113,27 @@
                             {
                                 <tr>
                                     <td>
-                                        <a asp-controller="Equipments"
-                                           asp-action="Details"
-                                           asp-route-id="@item.Id"
-                                           class="fw-semibold text-decoration-none">
-                                            @item.Name
-                                        </a>
+                                        <a asp-controller="Equipments" asp-action="Details" asp-route-id="@item.Id" class="fw-semibold text-decoration-none">@item.Name</a>
                                         <div class="text-muted small">@item.SKU</div>
                                     </td>
                                     <td>@(item.Category?.Name ?? "Unavailable")</td>
-                                    <td>
-                                        @item.DailyPrice.ToString("N2") @item.Currency
-                                    </td>
-                                    <td>@item.TotalQuantity</td>
-                                    <td>
-                                        <span class="badge @(item.IsActive ? "bg-success" : "bg-secondary")">
-                                            @(item.IsActive ? "Active" : "Inactive")
-                                        </span>
-                                    </td>
+                                    <td>@item.DailyPrice.ToString("N2") @item.Currency</td>
+                                    <td><strong>@item.TotalQuantity</strong></td>
+                                    <td><span class="badge @(item.IsActive ? "bg-success" : "bg-secondary")">@(item.IsActive ? "Active" : "Inactive")</span></td>
                                 </tr>
                             }
                         </tbody>
                     </table>
                 </div>
             }
-        </div>
+        </section>
     </div>
 
-    <div class="col-lg-4">
-        <div class="card shadow-sm mb-4">
+    <div class="col-xl-4">
+        <section class="card gs-dashboard-side-card mb-4" aria-labelledby="inventoryChecksTitle">
             <div class="card-body p-4">
-                <h2 class="h5 mb-3">Inventory checks</h2>
-
+                <div class="gs-dashboard-kicker">STOCK HEALTH</div>
+                <h2 id="inventoryChecksTitle" class="h5 mt-1 mb-3">Inventory checks</h2>
                 @if (Model.ZeroStockEquipmentCount > 0)
                 {
                     <div class="alert alert-warning" role="status">
@@ -174,68 +143,33 @@
                 }
                 else
                 {
-                    <p class="text-muted">
-                        No active equipment records have zero stock.
-                    </p>
+                    <div class="gs-stock-healthy mb-3"><span aria-hidden="true">✓</span> No active equipment records have zero stock.</div>
                 }
-
-                <div class="d-flex justify-content-between border-top pt-3">
+                <div class="d-flex justify-content-between align-items-center gap-2 pt-3 border-top">
                     <span>Inactive equipment</span>
-                    <a asp-controller="Equipments"
-                       asp-action="Index"
-                       asp-route-isActive="false"
-                       aria-label="View inactive equipment">
-                        @Model.InactiveEquipmentCount
-                    </a>
+                    <a asp-controller="Equipments" asp-action="Index" asp-route-isActive="false"
+                       aria-label="View inactive equipment" class="fw-bold">@Model.InactiveEquipmentCount <span aria-hidden="true">↗</span></a>
                 </div>
-
-                <p class="text-muted small mt-3 mb-0">
-                    Units owned is your physical stock total.
-                    Availability for rental dates will also account
-                    for reservations and maintenance.
-                </p>
+                <p class="text-muted small mt-3 mb-0">Units owned is your physical stock total. Date-specific rental availability also accounts for approved reservations and maintenance.</p>
             </div>
-        </div>
-
-        <div class="card shadow-sm">
+        </section>
+        <section class="card gs-dashboard-side-card" aria-labelledby="quickActionsTitle">
             <div class="card-body p-4">
-                <h2 class="h5 mb-3">Quick actions</h2>
-
-                <div class="d-grid gap-2">
-                    <a asp-controller="Equipments"
-                       asp-action="Index"
-                       class="btn btn-outline-primary text-start">
-                        @(isAdmin ? "Manage equipment" : "Browse equipment")
-                    </a>
-
-                    <a asp-controller="EquipmentCategories"
-                       asp-action="Index"
-                       class="btn btn-outline-primary text-start">
-                        @(isAdmin ? "Manage categories" : "Browse categories")
-                    </a>
-
+                <div class="gs-dashboard-kicker">SHORTCUTS</div>
+                <h2 id="quickActionsTitle" class="h5 mt-1 mb-3">Quick actions</h2>
+                <div class="d-grid gap-2 gs-dashboard-shortcuts">
+                    <a asp-controller="Equipments" asp-action="Index" class="btn btn-outline-primary text-start">@(isAdmin ? "Manage equipment" : "Browse equipment") <span aria-hidden="true">↗</span></a>
+                    <a asp-controller="EquipmentCategories" asp-action="Index" class="btn btn-outline-primary text-start">@(isAdmin ? "Manage categories" : "Browse categories") <span aria-hidden="true">↗</span></a>
+                    <a asp-controller="Maintenance" asp-action="Index" class="btn btn-outline-primary text-start">@(isAdmin ? "Manage maintenance" : "View maintenance") <span aria-hidden="true">↗</span></a>
+                    <a asp-controller="Reservations" asp-action="Index" class="btn btn-outline-primary text-start">Review reservations <span aria-hidden="true">↗</span></a>
+                    <a asp-controller="Rentals" asp-action="Index" class="btn btn-outline-primary text-start">Rental pickups &amp; returns <span aria-hidden="true">↗</span></a>
                     @if (isAdmin)
                     {
-                        <a asp-controller="Staff"
-                           asp-action="Index"
-                           class="btn btn-outline-primary text-start">
-                            Manage staff accounts
-                        </a>
+                        <a asp-controller="EquipmentCategories" asp-action="Create" class="btn btn-outline-primary text-start">Add category <span aria-hidden="true">↗</span></a>
+                        <a asp-controller="Staff" asp-action="Index" class="btn btn-outline-primary text-start">Manage staff accounts <span aria-hidden="true">↗</span></a>
                     }
-                    <a asp-controller="Maintenance"
-                       asp-action="Index"
-                       class="btn btn-outline-primary w-100 text-start">
-                        @(User.IsInRole("Admin") ? "Manage maintenance" : "View maintenance")
-                    </a>
-
-                    <a asp-controller="Reservations"
-                       asp-action="Index"
-                       class="btn btn-outline-primary w-100 text-start">
-                        Review reservations
-                    </a>
-
                 </div>
             </div>
-        </div>
+        </section>
     </div>
 </div>
