@@ -16,15 +16,15 @@ Working branch: `feature/maher-uiux-refactor` (branched from `develop` after Cli
 - Basket and inquiry layout preserving all submit fields.
 - Admin visual polish: sidebar, workspace, tables, form controls and status badges.
 
-## Milestone 2 — Client rental lifecycle (next)
-- Catalogue item detail and availability presentation.
-- Inquiry history, accepted-offer details and status timeline.
-- Reservation list/details and cancellation/withdrawal/decline action hierarchy.
-- Clear empty, loading, success, rejection and expired states.
+## Milestone 2 — Client rental lifecycle (in progress)
+- [x] Catalogue item detail and rental estimate presentation (no invented real-time availability).
+- [x] Inquiry history cards and high-level lifecycle progress; existing offer actions and detailed status sections preserved.
+- [x] Reservation overview layout and summary; [ ] further refinement of cancellation/withdrawal/decline action hierarchy within inquiry details.
+- [ ] Refine all empty, loading, success, rejection and expired states consistently.
 - Payment simulator visibly identified as development-only.
 
-## Milestone 3 — Admin workflows
-- Dashboard action priorities and summary hierarchy.
+## Milestone 3 — Admin workflows (in progress)
+- [x] Dashboard action priorities and inventory snapshot hierarchy.
 - Inventory/categories/maintenance form and table consistency.
 - Reservations approval, payment deadlines, cancellation decisions, pickup and return screens.
 - Accessible role-specific actions; avoid implying Staff can approve Admin-only cancellation decisions.
