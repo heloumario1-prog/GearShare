@@ -170,3 +170,22 @@ body.gs-body {
     .gs-dashboard-actions .btn { flex:1; }
 }
 @media(prefers-reduced-motion:reduce) { .gs-body * { scroll-behavior:auto!important; } }
+
+/* Live operational refresh */
+.gs-dashboard-refresh-status {
+    color: #697383; font-size: .79rem; min-height: 0;
+    margin-top: -10px; margin-bottom: 11px;
+}
+.gs-dashboard-refresh-status:empty { display: none; }
+.gs-body [data-dashboard-refresh]:disabled { opacity: .65; cursor: progress; }
+.gs-stat-strip {
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+.gs-stat-strip:hover { border-color: #ccd2e1; box-shadow: 0 7px 18px rgba(31,41,60,.035); }
+.gs-body .gs-dashboard-inventory,
+.gs-body .gs-dashboard-side-card { transition: border-color .18s ease; }
+.gs-body .gs-dashboard-inventory:hover,
+.gs-body .gs-dashboard-side-card:hover { border-color: #d1d6e2!important; }
+@media (prefers-reduced-motion: reduce) {
+    .gs-stat-strip,.gs-body .gs-dashboard-inventory,.gs-body .gs-dashboard-side-card { transition: none; }
+}
