@@ -3,7 +3,7 @@
     ViewData["Title"] = Model.Equipment.Name;
 }
 
-<div class="gs-product-detail">
+<div class="gs-product-detail gs-ref-details-page">
     <nav aria-label="Breadcrumb" class="mb-4">
         <ol class="breadcrumb gs-breadcrumb">
             <li class="breadcrumb-item"><a asp-controller="Catalog" asp-action="Index">Equipment</a></li>
@@ -47,7 +47,7 @@
                     <div class="gs-detail-caption">DAILY RENTAL RATE</div>
                     <div class="gs-product-price">@Model.Equipment.DailyPrice.ToString("0.00") @Model.Equipment.Currency <small>/ day</small></div>
                 </div>
-                <section class="card gs-estimate-card mb-4" aria-labelledby="estimateTitle">
+                <section class="card gs-estimate-card mb-4 gs-ref-estimate-card" aria-labelledby="estimateTitle">
                     <div class="card-body p-4">
                         <div class="d-flex align-items-start justify-content-between gap-2 flex-wrap mb-2">
                             <h2 id="estimateTitle" class="h5 mb-0">Calculate your estimate</h2>
@@ -55,7 +55,9 @@
                         </div>
                         <p class="small text-muted mb-4">Select your rental dates and quantity to estimate the cost.</p>
                         <form method="get" asp-controller="Catalog" asp-action="Details"
-                              asp-route-id="@Model.Equipment.Id">
+                              asp-route-id="@Model.Equipment.Id" data-ref-detail-estimate
+                              data-daily-price="@Model.Equipment.DailyPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                              data-currency="@Model.Equipment.Currency">
                             <input type="hidden" name="calculate" value="true" />
                             <div asp-validation-summary="All" class="text-danger mb-3"></div>
                             <div class="row g-3">
@@ -82,6 +84,13 @@
                                 </div>
                             </div>
                         </form>
+                        <div class="gs-ref-live-estimate" role="status" aria-live="polite">
+                            <div>
+                                <span>Estimated total</span>
+                                <strong data-ref-estimated-total>Select dates</strong>
+                            </div>
+                            <small>Daily rate × quantity × rental days. Final pricing is confirmed in the offer.</small>
+                        </div>
                         @if (Model.Quote != null)
                         {
                             <div class="gs-estimate-result mt-4" role="status">
