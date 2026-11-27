@@ -5,10 +5,10 @@
 }
 
 <section class="gs-catalog-heading">
-    <span class="gs-section-kicker">YOUR RENTAL PLAN</span>
+    <span class="gs-section-kicker">Rental request</span>
     <div class="d-flex align-items-end justify-content-between gap-3 flex-wrap mt-2 mb-4">
         <div>
-            <h1 class="mb-2">Your rental basket.</h1>
+            <h1 class="mb-2">Your basket</h1>
             <p class="text-muted mb-0">Choose your rental dates and send one inquiry for all your equipment.</p>
         </div>
         <a asp-controller="Catalog" asp-action="Index" class="btn btn-outline-primary">Browse more equipment <span aria-hidden="true">↗</span></a>
@@ -30,8 +30,8 @@
     <div class="card gs-empty-basket">
         <div class="card-body text-center py-5">
             <div class="gs-feature-icon mx-auto" aria-hidden="true">▤</div>
-            <h2 class="h4">Your basket is waiting for something great.</h2>
-            <p class="text-muted">Browse the collection and add the gear you need to get started.</p>
+            <h2 class="h4">Your basket is empty</h2>
+            <p class="text-muted">Add equipment from the catalogue to start your rental inquiry.</p>
             <a asp-controller="Catalog" asp-action="Index" class="btn btn-primary">Explore equipment</a>
         </div>
     </div>
@@ -98,8 +98,8 @@ else
                              data-estimate-currency="@basketCurrency"
                              data-single-currency="@sameCurrency.ToString().ToLowerInvariant()"
                              data-saved-subtotal="@savedDailySubtotal.ToString(CultureInfo.InvariantCulture)">
-                        <span class="gs-section-kicker">ESTIMATE PREVIEW</span>
-                        <h3 id="basketEstimateTitle" class="h5 mt-2 mb-3">Your estimated rental price</h3>
+                        <span class="gs-section-kicker">Price estimate</span>
+                        <h3 id="basketEstimateTitle" class="h5 mt-2 mb-3">Estimated rental cost</h3>
                         @if (sameCurrency)
                         {
                             <div class="gs-estimate-row">
@@ -135,9 +135,9 @@ else
         <div class="col-lg-7">
             <section class="card gs-basket-inquiry-card">
                 <div class="card-body p-4 p-xl-5">
-                    <span class="gs-section-kicker">REQUEST YOUR RENTAL</span>
-                    <h2 class="h3 mt-2 mb-2">Tell us about your plans.</h2>
-                    <p class="text-muted mb-4">We'll confirm the details and send an offer for you to review. Submitting an inquiry does not immediately create a booking.</p>
+                    <span class="gs-section-kicker">Inquiry form</span>
+                    <h2 class="h3 mt-2 mb-2">Rental details</h2>
+                    <p class="text-muted mb-4">Add contact details and rental dates. You'll review the final offer before confirming anything.</p>
                     @if (Model.HasUnavailableItems)
                     {
                         <div class="alert alert-warning" role="alert">Remove inactive equipment from your basket before submitting this inquiry.</div>
