@@ -21,10 +21,14 @@ Working branch: `feature/maher-uiux-refactor` (branched from `develop` after Cli
 - [x] Inquiry history cards and high-level lifecycle progress; existing offer actions and detailed status sections preserved.
 - [x] Reservation overview layout and summary; [ ] further refinement of cancellation/withdrawal/decline action hierarchy within inquiry details.
 - [ ] Refine all empty, loading, success, rejection and expired states consistently.
+- [x] Date-aware basket estimate: daily subtotal, rental-day count and live total; warn about unsaved quantity edits.
+- [x] Identity Manage Account visual refresh via scoped CSS (Identity pages remain built-in, no PageModel changes).
 - Payment simulator visibly identified as development-only.
 
 ## Milestone 3 — Admin workflows (in progress)
 - [x] Dashboard action priorities and inventory snapshot hierarchy.
+- [x] Standardize displayed Admin reservation/rental timestamps to Lebanon time using a DST-aware formatter; retain UTC storage.
+- [x] Update payment-page expectations and add winter/summer/SQL Server UTC-kind regression tests.
 - Inventory/categories/maintenance form and table consistency.
 - Reservations approval, payment deadlines, cancellation decisions, pickup and return screens.
 - Accessible role-specific actions; avoid implying Staff can approve Admin-only cancellation decisions.
