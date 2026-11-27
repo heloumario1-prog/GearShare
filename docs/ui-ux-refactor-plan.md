@@ -1,3 +1,17 @@
+## Visual direction refresh — November 2026
+
+User feedback: previous teal/navy gradients, oversized motivational copy, fake camera illustration, pill badges and floating cards felt generic and generated.
+
+Implemented a restrained *workwear/editorial* direction:
+- Client: warm off-white `#f7f6f3`, near-black `#202329`, cobalt `#3456d1`, subtle copper `#b77646`; text-first wordmark, no glyph emblem.
+- Homepage: direct headline, helpful three-step panel and compact benefit rows; no illustrative fake camera, glowing blobs or float overlays.
+- Client catalogue, basket and tracking: quieter borders, regular corner radii, legible action hierarchy and nondecorative status labels; existing estimate, forms and lifecycle kept intact.
+- Admin: lighter operational sidebar, compact status/stats strip, denser table and actionable shortcuts; same cobalt/neutral palette, semantic green for confirmations.
+- Identity account management retains scoped floating-label repair and navigation behavior.
+- Existing Lebanon-time display helper and tests untouched by the theme change.
+
+**Verification pending**: local `dotnet build GearShare.slnx`, test suites, browser inspection at 375px / 768px / desktop, account/offer/cancellation/pickup forms. No merge to `develop` until validated.
+
 # GearShare UI/UX refactor roadmap
 
 Working branch: `feature/maher-uiux-refactor` (branched from `develop` after Client/Admin integration).
