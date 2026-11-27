@@ -1,7 +1,9 @@
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
     var signedIn = User.Identity?.IsAuthenticated == true;
-    var accountPage = ViewContext.RouteData.Values["page"]?.ToString()
+    var isHome = controller == "Home" && action == "Index";
+    var isAccountManagement = ViewContext.RouteData.Values["page"]?.ToString()
         ?.StartsWith("/Account/Manage", StringComparison.OrdinalIgnoreCase) == true
         || Context.Request.Path.Value?.StartsWith("/Identity/Account/Manage", StringComparison.OrdinalIgnoreCase) == true;
 }
@@ -10,57 +12,75 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f7f6f3" />
-    <title>@ViewData["Title"] | GearShare</title>
+    <meta name="theme-color" content="#090a0b" />
+    <title>@ViewData["Title"] | GearShare Rentals</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/GearShare.Client.styles.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/reference-theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/cinema-theme.css" asp-append-version="true" />
 </head>
-<body class="gs-client-body @(accountPage ? "gs-identity-manage" : "")">
-    <a href="#mainContent" class="gs-skip-link">Skip to content</a>
-    <header class="gs-client-header">
-        <nav class="navbar navbar-expand-lg gs-client-nav" aria-label="Main navigation">
-            <div class="container-xl">
-                <a class="navbar-brand gs-client-brand" asp-area="" asp-controller="Home" asp-action="Index"
-                   aria-label="GearShare home">gearshare<span class="gs-brand-accent">.</span></a>
-                <button class="navbar-toggler gs-client-toggler" type="button" data-bs-toggle="collapse"
-                        data-bs-target="#clientNavigation" aria-controls="clientNavigation"
+<body class="gs-client-body gs-cinema-body @(isHome ? "gs-cinema-home" : "") @(isAccountManagement ? "gs-identity-manage" : "")">
+    <a class="gs-skip-link" href="#mainContent">Skip to content</a>
+
+    <header class="gs-client-header gs-cinema-header">
+        <nav class="navbar navbar-expand-xl gs-cinema-nav" aria-label="Main navigation">
+            <div class="container-fluid gs-cinema-nav-shell">
+                <a class="navbar-brand gs-cinema-logo" asp-controller="Home" asp-action="Index" aria-label="GearShare home">
+                    <span class="gs-cinema-mark" aria-hidden="true">GS<span>·</span></span>
+                    <span class="gs-cinema-wordmark">GEARSHARE<small>RENTALS</small></span>
+                </a>
+                <button class="navbar-toggler gs-cinema-toggle" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#cinemaNavigation" aria-controls="cinemaNavigation"
                         aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
+                    <span class="gs-cinema-toggle-bars" aria-hidden="true"></span>
                 </button>
-                <div class="collapse navbar-collapse" id="clientNavigation">
-                    <ul class="navbar-nav gs-primary-links ms-lg-5 me-lg-auto">
+                <div class="collapse navbar-collapse" id="cinemaNavigation">
+                    <ul class="navbar-nav gs-cinema-links mx-xl-auto">
                         <li class="nav-item">
-                            <a class="nav-link @(controller == "Home" ? "active" : "")"
-                               aria-current="@(controller == "Home" ? "page" : null)"
-                               asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="nav-link @(isHome ? "active" : "")"
+                               aria-current="@(isHome ? "page" : null)"
+                               asp-controller="Home" asp-action="Index">HOME</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link @(controller == "Catalog" ? "active" : "")"
                                aria-current="@(controller == "Catalog" ? "page" : null)"
-                               asp-controller="Catalog" asp-action="Index">Equipment</a>
+                               asp-controller="Catalog" asp-action="Index">EQUIPMENT</a>
                         </li>
                         @if (signedIn)
                         {
                             <li class="nav-item">
                                 <a class="nav-link @(controller == "Reservations" ? "active" : "")"
                                    aria-current="@(controller == "Reservations" ? "page" : null)"
-                                   asp-controller="Reservations" asp-action="Index">Reservations</a>
+                                   asp-controller="Reservations" asp-action="Index">RESERVATIONS</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link @(controller == "RentalBasket" ? "active" : "")"
-                                   aria-current="@(controller == "RentalBasket" ? "page" : null)"
-                                   asp-controller="RentalBasket" asp-action="History">Inquiries</a>
+                                <a class="nav-link @(controller == "RentalBasket" && action == "History" ? "active" : "")"
+                                   asp-controller="RentalBasket" asp-action="History">INQUIRIES</a>
                             </li>
                         }
                     </ul>
-                    <div class="gs-client-actions">
+
+                    <div class="gs-cinema-nav-tools">
+                        <form class="gs-cinema-nav-search" method="get" asp-controller="Catalog"
+                              asp-action="Index" role="search">
+                            <label for="navGearSearch" class="visually-hidden">Search equipment</label>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>
+                            <input id="navGearSearch" type="search" name="search" maxlength="100"
+                                   placeholder="Search gear..." />
+                        </form>
                         <partial name="_LoginPartial" />
                         @if (signedIn)
                         {
-                            <a class="btn btn-primary gs-basket-action" asp-controller="RentalBasket"
-                               asp-action="Index">Basket <span aria-hidden="true">↗</span></a>
+                            <a class="gs-cinema-book-link @(controller == "RentalBasket" && action == "Index" ? "is-active" : "")"
+                               asp-controller="RentalBasket" asp-action="Index">
+                                MY BASKET <span aria-hidden="true">↗</span>
+                            </a>
+                        }
+                        else
+                        {
+                            <a class="gs-cinema-book-link" asp-area="Identity" asp-page="/Account/Register">
+                                GET STARTED <span aria-hidden="true">↗</span>
+                            </a>
                         }
                     </div>
                 </div>
@@ -68,26 +88,30 @@
         </nav>
     </header>
 
-    <main class="gs-page-shell" role="main">
-        <div id="mainContent" class="container-xl gs-page-content">@RenderBody()</div>
+    <main class="gs-page-shell gs-cinema-main" role="main">
+        <div id="mainContent" class="@(isHome ? "gs-cinema-home-container" : "container-xl gs-page-content")">
+            @RenderBody()
+        </div>
     </main>
 
-    <nav class="gs-ref-mobile-nav" aria-label="Mobile navigation">
-        <a asp-controller="Home" asp-action="Index" class="gs-ref-mobile-link @(controller == "Home" ? "is-active" : "")" aria-current="@(controller == "Home" ? "page" : null)">
+    <nav class="gs-ref-mobile-nav" aria-label="Mobile quick navigation">
+        <a asp-controller="Home" asp-action="Index" class="gs-ref-mobile-link @(isHome ? "is-active" : "")"
+           aria-current="@(isHome ? "page" : null)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
             <span>Home</span>
         </a>
-        <a asp-controller="Catalog" asp-action="Index" class="gs-ref-mobile-link @(controller == "Catalog" ? "is-active" : "")" aria-current="@(controller == "Catalog" ? "page" : null)">
+        <a asp-controller="Catalog" asp-action="Index" class="gs-ref-mobile-link @(controller == "Catalog" ? "is-active" : "")"
+           aria-current="@(controller == "Catalog" ? "page" : null)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
             <span>Explore</span>
         </a>
         @if (signedIn)
         {
-            <a asp-controller="RentalBasket" asp-action="History" class="gs-ref-mobile-link @(controller == "RentalBasket" && ViewContext.RouteData.Values["action"]?.ToString() == "History" ? "is-active" : "")">
+            <a asp-controller="RentalBasket" asp-action="History" class="gs-ref-mobile-link @(controller == "RentalBasket" && action == "History" ? "is-active" : "")">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16M8 15h8"/></svg>
                 <span>Inquiries</span>
             </a>
-            <a asp-controller="RentalBasket" asp-action="Index" class="gs-ref-mobile-link @(controller == "RentalBasket" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "is-active" : "")">
+            <a asp-controller="RentalBasket" asp-action="Index" class="gs-ref-mobile-link @(controller == "RentalBasket" && action == "Index" ? "is-active" : "")">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.4 13H6.4zM9 9V6a3 3 0 0 1 6 0v3"/></svg>
                 <span>Basket</span>
             </a>
@@ -101,33 +125,35 @@
         }
     </nav>
 
-    <footer class="gs-client-footer">
-        <div class="container-xl">
-            <div class="gs-footer-main">
+    <footer class="gs-client-footer gs-cinema-footer">
+        <div class="container-fluid gs-cinema-footer-inner">
+            <div class="gs-cinema-footer-main">
                 <div>
-                    <a class="gs-footer-brand" asp-controller="Home" asp-action="Index">gearshare<span>.</span></a>
-                    <p>Equipment rentals, without the hassle.</p>
+                    <a class="gs-cinema-footer-logo" asp-controller="Home" asp-action="Index">GEARSHARE<span>.</span></a>
+                    <p>Equipment for the ideas worth making.</p>
                 </div>
-                <nav aria-label="Footer" class="gs-footer-links">
+                <nav aria-label="Footer navigation" class="gs-cinema-footer-links">
                     <a asp-controller="Catalog" asp-action="Index">Browse equipment</a>
                     @if (signedIn)
                     {
-                        <a asp-controller="RentalBasket" asp-action="History">My inquiries</a>
-                        <a asp-controller="Reservations" asp-action="Index">My reservations</a>
+                        <a asp-controller="RentalBasket" asp-action="History">Inquiries</a>
+                        <a asp-controller="Reservations" asp-action="Index">Reservations</a>
                     }
                     <a asp-controller="Home" asp-action="Privacy">Privacy</a>
                 </nav>
             </div>
-            <div class="gs-footer-bottom">
-                <span>© @DateTime.Now.Year GearShare</span>
-                <span>Rent what you need. Return what you don't.</span>
+            <div class="gs-cinema-footer-bottom">
+                <span>© @DateTime.Now.Year GEARSHARE</span>
+                <span>EXPLORE. RENT. CREATE.</span>
             </div>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/reference-ui.js" asp-append-version="true"></script>
+    <script src="~/js/cinema-ui.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
