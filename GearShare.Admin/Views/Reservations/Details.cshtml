@@ -36,9 +36,10 @@
     var reconciliationPayments = ViewBag.ReconciliationPayments as IReadOnlyList<BookingPaymentRecord> ?? Array.Empty<BookingPaymentRecord>();
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+<div class="gs-admin-page-heading d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-        <h1 class="h2 mb-2">Reservation details</h1>
+        <span class="gs-admin-eyebrow">RENTALS / RESERVATION REVIEW</span>
+        <h1 class="h2 mb-2">Reservation details<span>.</span></h1>
         <p class="text-muted mb-0 text-break">
             Reference: @Model.Id
         </p>
@@ -78,7 +79,7 @@
                     <h2 class="h5 mb-0">Customer and rental period</h2>
                 </div>
 
-                <dl class="row mb-0">
+                <dl class="row mb-0 gs-admin-facts">
                     <dt class="col-sm-4">Approval status</dt>
                     <dd class="col-sm-8"><span class="badge @badgeClass">@Model.Status</span></dd>
 
@@ -282,7 +283,7 @@
 
         @if (canReview)
         {
-            <div class="card mb-4">
+            <div class="card gs-admin-decision-card mb-4">
                 <div class="card-body p-4">
                     <h2 class="h5 mb-3">Approve request</h2>
                     <p class="text-muted">
@@ -319,7 +320,7 @@
                 </div>
             </div>
 
-            <div class="card mb-4">
+            <div class="card gs-admin-reject-card mb-4">
                 <div class="card-body p-4">
                     <h2 class="h5 mb-3">Reject request</h2>
 

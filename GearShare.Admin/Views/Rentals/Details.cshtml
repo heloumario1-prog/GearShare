@@ -15,7 +15,7 @@
 <section class="gs-ops-heading gs-ops-heading-compact" aria-labelledby="rentalDetailsTitle">
     <div class="gs-ops-heading-copy">
         <span class="gs-ops-kicker">OPERATIONS / RENTAL RECORD</span>
-        <h1 id="rentalDetailsTitle">Return <em>tracking</em><span>.</span></h1>
+        <h1 id="rentalDetailsTitle">Rental details<span>.</span></h1>
         <p class="text-break">Rental reference: @Model.Id</p>
     </div>
     <a asp-action="Index" class="btn btn-outline-secondary">All rentals <span aria-hidden="true">↗</span></a>
@@ -81,7 +81,7 @@
     <div class="col-lg-4">
         @if (Model.Status != RentalStatus.Returned && Model.Items.Any(i => i.OutstandingQuantity > 0))
         {
-            <section class="card"><div class="card-body p-4"><h2 class="h5 mb-2">Record a return</h2><p class="small text-muted">Enter quantities received in this return. Damaged units need inspection notes.</p>
+            <section class="card gs-admin-return-form"><div class="card-body p-4"><h2 class="h5 mb-2">Record a return</h2><p class="small text-muted">Enter quantities received in this return. Damaged units need inspection notes.</p>
                 <form asp-action="Return" asp-route-id="@Model.Id" method="post">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="operationId" value="@Guid.NewGuid()" />
