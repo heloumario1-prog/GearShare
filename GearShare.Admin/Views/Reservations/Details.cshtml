@@ -1,5 +1,6 @@
 ﻿@using GearShare.Admin.Models
 @using GearShare.Admin.Services
+@using GearShare.Contracts
 @model Reservation
 
 @{
@@ -9,6 +10,30 @@
     var version = Convert.ToBase64String(Model.RowVersion);
 
     var canReview = Model.Status == ReservationStatus.Requested;
+
+    // A pickup for an accepted offer must be on the original rental start date,
+    // in the future, and at least one full payment window after approval.
+    // Add a small UI buffer; the controller remains the authority at submission.
+    var pickupCutoffLocal = LebanonTime.ToLebanon(
+        DateTimeOffset.UtcNow.Add(ContractRules.PaymentWindow).AddMinutes(1));
+    var pickupCutoffRounded = new DateTime(
+        pickupCutoffLocal.Year, pickupCutoffLocal.Month, pickupCutoffLocal.Day,
+        pickupCutoffLocal.Hour, pickupCutoffLocal.Minute, 0).AddMinutes(1);
+    var pickupCutoffDate = DateOnly.FromDateTime(pickupCutoffRounded);
+    var startDatePassed = Model.StartDate < today;
+    var noPickupTimeRemaining = Model.AcceptedOfferId.HasValue &&
+        Model.StartDate < pickupCutoffDate;
+    var canApprove = canReview && !startDatePassed && !noPickupTimeRemaining;
+    var startDateTime = Model.StartDate.ToDateTime(TimeOnly.MinValue);
+    var minimumPickup = Model.StartDate == pickupCutoffDate
+        ? pickupCutoffRounded
+        : startDateTime;
+    var defaultPickup = Model.StartDate.ToDateTime(new TimeOnly(9, 0));
+    if (defaultPickup < minimumPickup)
+    {
+        defaultPickup = minimumPickup;
+    }
+    var pickupDateMaximum = Model.StartDate.ToString("yyyy-MM-dd") + "T23:59";
 
     var canCancel =
         Model.BookingStatus == null &&
@@ -291,32 +316,69 @@
                         then reserve the requested quantities.
                     </p>
 
-                    <form asp-action="Approve"
-                          asp-route-id="@Model.Id"
-                          method="post">
-                        <input type="hidden"
-                               name="rowVersion"
-                               value="@version" />
+                    @if (!canApprove)
+                    {
+                        <div class="alert alert-warning mb-0" role="alert">
+                            @if (startDatePassed)
+                            {
+                                <p class="mb-2">
+                                    This reservation's start date (@Model.StartDate.ToString("dd MMM yyyy"))
+                                    is in the past. Approval is no longer possible for these dates.
+                                </p>
+                            }
+                            else
+                            {
+                                <p class="mb-2">
+                                    No valid pickup time remains on @Model.StartDate.ToString("dd MMM yyyy").
+                                    Approval requires pickup on the rental start date and at least
+                                    @ContractRules.PaymentWindow.TotalMinutes.ToString("0") minutes for payment.
+                                </p>
+                            }
+                            <p class="mb-0">
+                                Ask the customer to submit a new inquiry with future rental dates.
+                                Do not change the dates on an already accepted offer.
+                                You can reject this request below with an explanation.
+                            </p>
+                        </div>
+                    }
+                    else
+                    {
+                        <form asp-action="Approve"
+                              asp-route-id="@Model.Id"
+                              method="post">
+                            <input type="hidden"
+                                   name="rowVersion"
+                                   value="@version" />
 
-                        @if (Model.AcceptedOfferId.HasValue)
-                        {
-                            <div class="mb-3">
-                                <label for="scheduledPickup" class="form-label">Agreed pickup date and time</label>
-                                <input type="datetime-local"
-                                       id="scheduledPickup"
-                                       name="scheduledPickup"
-                                       class="form-control"
-                                       value="@(Model.StartDate.ToString("yyyy-MM-dd") + "T09:00")"
-                                       required />
-                                <div class="form-text">Lebanon local time. Confirm the agreed pickup time before approving.</div>
-                            </div>
-                        }
+                            @if (Model.AcceptedOfferId.HasValue)
+                            {
+                                <div class="mb-3">
+                                    <label for="scheduledPickup" class="form-label">Agreed pickup date and time</label>
+                                    <input type="datetime-local"
+                                           id="scheduledPickup"
+                                           name="scheduledPickup"
+                                           class="form-control"
+                                           value="@defaultPickup.ToString("yyyy-MM-ddTHH:mm")"
+                                           min="@minimumPickup.ToString("yyyy-MM-ddTHH:mm")"
+                                           max="@pickupDateMaximum"
+                                           step="60"
+                                           required />
+                                    <div class="form-text">
+                                        Pickup must be on @Model.StartDate.ToString("dd MMM yyyy")
+                                        (Lebanon time) and leave at least
+                                        @ContractRules.PaymentWindow.TotalMinutes.ToString("0") minutes for payment.
+                                        Earliest available time: @minimumPickup.ToString("h:mm tt").
+                                        Confirm the time with the customer before approving.
+                                    </div>
+                                </div>
+                            }
 
-                        <button type="submit"
-                                class="btn btn-success w-100">
-                            Approve reservation
-                        </button>
-                    </form>
+                            <button type="submit"
+                                    class="btn btn-success w-100">
+                                Approve reservation
+                            </button>
+                        </form>
+                    }
                 </div>
             </div>
 
