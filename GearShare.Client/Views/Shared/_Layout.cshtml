@@ -1,88 +1,108 @@
-﻿<!DOCTYPE html>
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var identityPath = Context.Request.Path.Value ?? "";
+    var isHome = controller == "Home" && action == "Index";
+    var isAccountManagement = identityPath.StartsWith("/Identity/Account/Manage", StringComparison.OrdinalIgnoreCase);
+    var isAuthentication = identityPath.StartsWith("/Identity/Account/Login", StringComparison.OrdinalIgnoreCase)
+        || identityPath.StartsWith("/Identity/Account/Register", StringComparison.OrdinalIgnoreCase);
+    var isCatalog = controller == "Catalog";
+    var isBasket = controller == "RentalBasket" && action == "Index";
+    var isInquiries = controller == "RentalBasket" && (action == "History" || action == "Details");
+    var isBookings = controller == "Reservations";
+}
+<!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - GearShare.Client</title>
-    <script type="importmap"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0e0f11" />
+    <title>@ViewData["Title"] | GearShare</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/GearShare.Client.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">GearShare.Client</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link text-dark"
-                               asp-area=""
-                               asp-controller="Catalog"
-                               asp-action="Index">
-                                Equipment
-                            </a>
-                        </li>
-
-                        @if (User.Identity?.IsAuthenticated == true)
+<body class="gs-client-body gs-2026-client @(isHome ? "gs-home-page" : "") @(isAccountManagement ? "gs-identity-manage" : "") @(isAuthentication ? "gs-identity-auth" : "")">
+    <a class="gs-skip-link" href="#mainContent">Skip to content</a>
+    <header class="gs-client-header gs-app-header">
+        <nav class="navbar navbar-expand-md gs-app-navbar" aria-label="Main navigation">
+            <div class="container-xl gs-app-navbar-inner">
+                <a class="navbar-brand gs-app-wordmark" asp-controller="Home" asp-action="Index" aria-label="GearShare home">gearshare<span>.</span></a>
+                <button class="navbar-toggler gs-app-menu-toggle d-md-none" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#gearShareMenu" aria-controls="gearShareMenu" aria-expanded="false"
+                        aria-label="Toggle account menu">Menu</button>
+                <div class="collapse navbar-collapse gs-app-menu" id="gearShareMenu">
+                    <ul class="navbar-nav gs-app-links mx-md-auto">
+                        <li class="nav-item"><a class="nav-link @(isCatalog || isHome ? "active" : "")" aria-current="@(isCatalog || isHome ? "page" : null)" asp-controller="Catalog" asp-action="Index">Explore</a></li>
+                        @if (signedIn)
                         {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-area=""
-                                   asp-controller="Reservations"
-                                   asp-action="Index">
-                                    My Reservations
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="RentalBasket"
-                                   asp-action="Index">
-                                    My Basket
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="RentalBasket"
-                                   asp-action="History">
-                                    My Inquiries
-                                </a>
-                            </li>
+                            <li class="nav-item"><a class="nav-link @(isInquiries ? "active" : "")" aria-current="@(isInquiries ? "page" : null)" asp-controller="RentalBasket" asp-action="History">Inquiries</a></li>
+                            <li class="nav-item"><a class="nav-link @(isBookings ? "active" : "")" aria-current="@(isBookings ? "page" : null)" asp-controller="Reservations" asp-action="Index">Reservations</a></li>
                         }
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
                     </ul>
-                    <partial name="_LoginPartial" />
+                    <div class="gs-app-actions">
+                        <partial name="_LoginPartial" />
+                        @if (signedIn)
+                        {
+                            <a class="gs-app-basket @(isBasket ? "active" : "")" asp-controller="RentalBasket" asp-action="Index">Basket <span aria-hidden="true">↗</span></a>
+                        }
+                        else
+                        {
+                            <a class="gs-app-basket" asp-area="Identity" asp-page="/Account/Register">Get started <span aria-hidden="true">↗</span></a>
+                        }
+                    </div>
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - GearShare.Client - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <main id="mainContent" class="gs-page-shell gs-app-main" role="main">
+        @if (isAuthentication)
+        {
+            <div class="container-xl gs-identity-shell">
+                <aside class="gs-identity-intro" aria-label="About GearShare">
+                    <span class="gs-eyebrow">GEARSHARE / ACCOUNT</span>
+                    <h1>Equipment for your next project<span>.</span></h1>
+                    <p>Create an account or sign in to manage rental inquiries, offers, bookings and returns.</p>
+                    <a asp-controller="Catalog" asp-action="Index">Browse equipment <span aria-hidden="true">↗</span></a>
+                </aside>
+                <div class="gs-identity-form-host">@RenderBody()</div>
+            </div>
+        }
+        else
+        {
+            <div class="container-xl gs-page-content">@RenderBody()</div>
+        }
+    </main>
+
+    <nav class="gs-app-mobile-tabs" aria-label="Quick navigation">
+        <a asp-controller="Catalog" asp-action="Index" class="@(isCatalog || isHome ? "active" : "")" aria-current="@(isCatalog || isHome ? "page" : null)"><span aria-hidden="true">⌕</span>Explore</a>
+        @if (signedIn)
+        {
+            <a asp-controller="RentalBasket" asp-action="History" class="@(isInquiries ? "active" : "")" aria-current="@(isInquiries ? "page" : null)"><span aria-hidden="true">▤</span>Inquiries</a>
+            <a asp-controller="Reservations" asp-action="Index" class="@(isBookings ? "active" : "")" aria-current="@(isBookings ? "page" : null)"><span aria-hidden="true">▣</span>Bookings</a>
+            <a asp-controller="RentalBasket" asp-action="Index" class="@(isBasket ? "active" : "")" aria-current="@(isBasket ? "page" : null)"><span aria-hidden="true">▥</span>Basket</a>
+        }
+        else
+        {
+            <a asp-area="Identity" asp-page="/Account/Login"><span aria-hidden="true">▤</span>Inquiries</a>
+            <a asp-area="Identity" asp-page="/Account/Login"><span aria-hidden="true">▣</span>Bookings</a>
+            <a asp-area="Identity" asp-page="/Account/Login"><span aria-hidden="true">▥</span>Basket</a>
+        }
+    </nav>
+    <footer class="gs-app-footer">
+        <div class="container-xl gs-app-footer-inner">
+            <span class="gs-app-footer-brand">gearshare<span>.</span></span>
+            <span>© @DateTime.Now.Year GearShare</span>
+            <a asp-controller="Home" asp-action="Privacy">Privacy</a>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/reference-ui.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

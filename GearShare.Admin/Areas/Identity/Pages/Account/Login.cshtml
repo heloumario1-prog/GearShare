@@ -5,10 +5,13 @@
     ViewData["Title"] = "Log in";
 }
 
-<h1>@ViewData["Title"]</h1>
-<div class="row">
-    <div class="col-md-4">
-        <section>
+<div class="gs-admin-login-card">
+    <span class="gs-admin-login-brand">gearshare<span>.</span></span>
+    <span class="gs-admin-login-kicker">OPERATIONS / SECURE ACCESS</span>
+    <h1>@ViewData["Title"]</h1>
+    <div class="row">
+        <div class="col-12">
+            <section>
             <form id="account" method="post" asp-route-returnUrl="@Model.ReturnUrl">
                 <h2>Use a local account to log in.</h2>
                 <hr />
@@ -34,7 +37,8 @@
                 </div>
                 <p class="mt-3"><a id="forgot-password" asp-page="./ForgotPassword">Forgot your password?</a></p>
             </form>
-        </section>
+            </section>
+        </div>
     </div>
 </div>
 

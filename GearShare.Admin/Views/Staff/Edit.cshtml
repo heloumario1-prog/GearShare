@@ -4,14 +4,15 @@
     ViewData["Title"] = "Edit staff account";
 }
 
-<div class="mb-4">
-    <h1 class="h2 mb-1">Edit staff account</h1>
+<div class="gs-admin-page-heading mb-4">
+    <span class="gs-admin-eyebrow">ADMINISTRATION / STAFF</span>
+        <h1 class="h2 mb-1">Edit staff account</h1>
     <p class="text-muted">
         Update the email address used to sign in.
     </p>
 </div>
 
-<div class="row">
+<div class="row g-4 gs-admin-editor-layout">
     <div class="col-lg-8">
         <div class="card shadow-sm">
             <div class="card-body p-4">
@@ -53,6 +54,16 @@
                 </form>
             </div>
         </div>
+    </div>
+    <div class="col-lg-4">
+        <aside class="card gs-admin-help-card">
+            <div class="card-body p-4">
+                <span class="gs-admin-eyebrow">ACCOUNT ACCESS</span>
+                <h2 class="h5 mt-2">Email update</h2>
+                <p>The new email will be used for subsequent sign-ins.</p>
+                <p class="mb-0">This form does not modify the staff member's password or role.</p>
+            </div>
+        </aside>
     </div>
 </div>
 

@@ -4,13 +4,14 @@
     ViewData["Title"] = "Edit category";
 }
 
-<div class="mb-4">
-    <h1 class="h2 mb-1">Edit category</h1>
+<div class="gs-admin-page-heading mb-4">
+    <span class="gs-admin-eyebrow">INVENTORY / CATEGORIES</span>
+        <h1 class="h2 mb-1">Edit category</h1>
     <p class="text-muted">@Model.Name</p>
 </div>
 
-<div class="row">
-    <div class="col-lg-8 col-xl-7">
+<div class="row g-4 gs-admin-editor-layout">
+    <div class="col-lg-8">
         <div class="card border-0 shadow-sm">
             <div class="card-body p-4">
                 <form asp-controller="EquipmentCategories"
@@ -34,6 +35,16 @@
                 </form>
             </div>
         </div>
+    </div>
+    <div class="col-lg-4">
+        <aside class="card gs-admin-help-card">
+            <div class="card-body p-4">
+                <span class="gs-admin-eyebrow">CATALOGUE GUIDANCE</span>
+                <h2 class="h5 mt-2">Category settings</h2>
+                <p>Changing a category affects how the associated equipment is grouped in the catalogue.</p>
+                <p class="mb-0">Use the Active setting to control whether the category is offered for selection.</p>
+            </div>
+        </aside>
     </div>
 </div>
 

@@ -1,72 +1,100 @@
-﻿
 @model IReadOnlyList<GearShare.Client.Models.RentalInquiry>
-
 @{
     ViewData["Title"] = "My Rental Inquiries";
 }
-
-<div class="container py-4">
-    <h1>My Rental Inquiries</h1>
-
-    <a asp-controller="Catalog"
-       asp-action="Index"
-       class="btn btn-primary mb-4">
-        Browse Equipment
-    </a>
-
-    @if (Model.Count == 0)
-    {
-        <div class="alert alert-info">
-            You haven't submitted any inquiries yet.
+<section class="gs-catalog-heading">
+    <span class="gs-section-kicker">Your activity</span>
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mt-2 mb-4">
+        <div>
+            <h1 class="mb-2">Inquiries<span class="gs-title-dot">.</span></h1>
+            <p class="text-muted mb-0">Review your requests, offers and current booking status.</p>
         </div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-striped align-middle">
-                <thead>
-                    <tr>
-                        <th>Submitted</th>
-                        <th>Rental Dates</th>
-                        <th>Items</th>
-                        <th>Estimated Total</th>
-                        <th>Status</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var inquiry in Model)
-                    {
-                        <tr>
-                            <td>
-                                @RentalPickupTime.FormatLebanon(inquiry.SubmittedAtUtc)
-                            </td>
-                            <td>
-                                @inquiry.StartDate.ToString("yyyy-MM-dd")
-                                to
-                                @inquiry.EndDate.ToString("yyyy-MM-dd")
-                            </td>
-                            <td>@inquiry.Items.Count</td>
-                            <td>
-                                @inquiry.EstimatedTotal.ToString("0.00")
-                                @inquiry.Currency
-                            </td>
-                            <td>
-                                <span class="badge bg-warning text-dark">
-                                    @inquiry.Status
-                                </span>
-                            </td>
-                            <td>
-                                <a asp-action="Details"
-                                   asp-route-id="@inquiry.InquiryId"
-                                   class="btn btn-outline-primary btn-sm">
-                                    Details
-                                </a>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+        <a asp-controller="Catalog" asp-action="Index" class="btn btn-primary">
+            Explore more equipment <span aria-hidden="true">↗</span>
+        </a>
+    </div>
+</section>
+@if (Model.Count == 0)
+{
+    <div class="card gs-empty-basket">
+        <div class="card-body text-center py-5">
+            <div class="gs-feature-icon mx-auto" aria-hidden="true">▤</div>
+            <h2 class="h4 mb-2">No inquiries yet</h2>
+            <p class="text-muted mb-4">You haven't submitted any inquiries yet. Browse equipment to submit your first inquiry.</p>
+            <a asp-controller="Catalog" asp-action="Index" class="btn btn-primary">Browse equipment</a>
         </div>
-    }
-</div>
+    </div>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+        <h2 class="h5 mb-0">Your inquiries</h2>
+        <span class="text-muted small">@Model.Count @(Model.Count == 1 ? "inquiry" : "inquiries")</span>
+    </div>
+    <nav class="gs-inquiry-filter-tabs" aria-label="Filter inquiries" data-inquiry-filters>
+        <button type="button" class="active" data-inquiry-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-inquiry-filter="ready" aria-pressed="false">Offer ready</button>
+        <button type="button" data-inquiry-filter="active" aria-pressed="false">In progress</button>
+        <button type="button" data-inquiry-filter="closed" aria-pressed="false">Closed</button>
+    </nav>
+    <p class="gs-inquiry-filter-empty" data-inquiry-filter-empty hidden>No inquiries match this filter.</p>
+    <div class="row g-3">
+        @foreach (var inquiry in Model)
+        {
+            var status = inquiry.Status ?? "";
+            var statusClass = status switch
+            {
+                "OfferReady" => "gs-state-ready",
+                "OfferAcceptancePending" or "WithdrawalPending" => "gs-state-pending",
+                "Withdrawn" or "OfferDeclined" or "Cancelled" => "gs-state-neutral",
+                "Rejected" or "BookingRejected" => "gs-state-danger",
+                "Confirmed" or "Paid" => "gs-state-success",
+                _ => "gs-state-pending"
+            };
+            var statusLabel = status switch
+            {
+                "OfferReady" => "Offer ready",
+                "OfferAcceptancePending" => "Awaiting approval",
+                "WithdrawalPending" => "Withdrawal pending",
+                "OfferDeclined" => "Offer declined",
+                "BookingRejected" => "Booking rejected",
+                _ => status
+            };
+            <div class="col-12" data-inquiry-status="@status">
+                <article class="card gs-history-card @(status == "OfferReady" ? "gs-offer-ready" : "")">
+                    <div class="card-body p-4">
+                        <div class="row align-items-center g-3">
+                            <div class="col-lg-4">
+                                <span class="gs-history-overline">RENTAL INQUIRY</span>
+                                <h3 class="h5 mb-1">@(inquiry.Items.Count) @(inquiry.Items.Count == 1 ? "equipment item" : "equipment items")</h3>
+                                <div class="text-muted small">
+                                    Submitted @RentalPickupTime.FormatLebanon(inquiry.SubmittedAtUtc)
+                                </div>
+                                <div class="gs-reference mt-2" title="@inquiry.InquiryId">Ref: @inquiry.InquiryId</div>
+                            </div>
+                            <div class="col-sm-6 col-lg-3">
+                                <div class="gs-detail-caption">RENTAL DATES</div>
+                                <div class="fw-semibold">@inquiry.StartDate.ToString("dd MMM yyyy")</div>
+                                <div class="small text-muted">to @inquiry.EndDate.ToString("dd MMM yyyy") (exclusive)</div>
+                            </div>
+                            <div class="col-sm-6 col-lg-2">
+                                <div class="gs-detail-caption">ESTIMATED TOTAL</div>
+                                <div class="gs-history-price">@inquiry.EstimatedTotal.ToString("0.00") @inquiry.Currency</div>
+                            </div>
+                            <div class="col-sm-7 col-lg-2">
+                                <div class="gs-detail-caption">STATUS</div>
+                                <span class="gs-status-chip @statusClass">@statusLabel</span>
+                            </div>
+                            <div class="col-sm-5 col-lg-1 gs-history-action">
+                                <a asp-controller="RentalBasket" asp-action="Details"
+                                   asp-route-id="@inquiry.InquiryId" class="btn btn-outline-primary btn-sm"
+                                   aria-label="@(status == "OfferReady" ? "Review offer for" : "View rental inquiry") @inquiry.InquiryId">@(status == "OfferReady" ? "Review offer" : "View") <span aria-hidden="true">↗</span></a>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+    <p class="small text-muted mt-4">Offers, bookings, payment status and pickup updates are confirmed by Admin.</p>
+}

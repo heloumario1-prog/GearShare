@@ -1,8 +1,39 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = "Explore equipment";
 }
-
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="gs-app-hero gs-home-hero" aria-labelledby="homeTitle">
+    <span class="gs-eyebrow">GEARSHARE / EQUIPMENT RENTAL</span>
+    <h1 id="homeTitle">Find the gear.<br />Make your project<span>.</span></h1>
+    <p class="gs-home-intro">Browse real equipment and daily rates. Submit an inquiry to receive a confirmed offer.</p>
+    <form method="get" asp-controller="Catalog" asp-action="Index" class="gs-ui-search" role="search" data-home-search>
+        <div>
+            <label for="homeSearch">Equipment</label>
+            <input id="homeSearch" type="search" name="search" maxlength="100" placeholder="Camera, lens, lighting..." />
+        </div>
+        <div>
+            <label for="homeFromDate">From</label>
+            <input id="homeFromDate" type="date" data-home-from />
+        </div>
+        <div>
+            <label for="homeToDate">To (exclusive)</label>
+            <input id="homeToDate" type="date" data-home-to />
+        </div>
+        <button type="submit" class="btn btn-primary">Search equipment <span aria-hidden="true">↗</span></button>
+    </form>
+    <p class="gs-ui-search-note">Dates are saved on this device for your inquiry form. Search does not check availability; Admin confirms it in the offer.</p>
+</section>
+<section aria-labelledby="featuredTitle" id="featuredGear">
+    <div class="gs-app-section-heading">
+        <div><span class="gs-eyebrow">FEATURED EQUIPMENT</span><h2 id="featuredTitle">Ready to explore</h2></div>
+        <a class="btn btn-outline-primary" asp-controller="Catalog" asp-action="Index">All equipment <span aria-hidden="true">↗</span></a>
+    </div>
+    @await Component.InvokeAsync("FeaturedEquipment")
+</section>
+<section class="gs-home-process" aria-labelledby="processTitle">
+    <div class="gs-app-section-heading"><div><span class="gs-eyebrow">THE PROCESS</span><h2 id="processTitle">From inquiry to return</h2></div></div>
+    <div class="gs-home-process-grid">
+        <div><strong>01</strong><h3>Choose equipment</h3><p>Select items and rental dates.</p></div>
+        <div><strong>02</strong><h3>Review the offer</h3><p>Admin confirms quantities and price.</p></div>
+        <div><strong>03</strong><h3>Collect and return</h3><p>Follow payment, pickup and return updates.</p></div>
+    </div>
+</section>
