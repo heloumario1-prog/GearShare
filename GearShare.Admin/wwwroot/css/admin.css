@@ -414,3 +414,84 @@ body.gs-admin-2026 {margin:0;background:var(--gs-paper);color:var(--gs-text);
     .gs-admin-2026 .gs-admin-facts dt {padding-bottom:2px;border-bottom:0}
     .gs-admin-2026 .gs-admin-facts dd {padding-top:2px}
 }
+
+
+/* Inventory, categories, maintenance, staff forms and secure login */
+.gs-admin-2026 .gs-admin-page-heading {
+    padding:5px 0 23px;margin-bottom:25px;border-bottom:1px solid var(--gs-line);
+    background:transparent;min-height:0
+}
+.gs-admin-2026 .gs-admin-page-heading h1 {
+    margin:8px 0 5px;font-family:"Space Grotesk",system-ui,sans-serif;
+    font-size:clamp(1.9rem,2.7vw,2.8rem);font-weight:700;line-height:1.13;letter-spacing:-.03em
+}
+.gs-admin-2026 .gs-admin-page-heading p {max-width:660px;margin-bottom:0;color:var(--gs-muted)}
+.gs-admin-2026 .gs-admin-page-heading .btn {flex-shrink:0}
+.gs-admin-2026 .gs-admin-editor-layout {align-items:start}
+.gs-admin-2026 .gs-admin-help-card {position:sticky;top:18px}
+.gs-admin-2026 .gs-admin-help-card h2 {font-size:1.18rem}
+.gs-admin-2026 .gs-admin-help-card p {color:var(--gs-muted);font-size:.85rem;line-height:1.7}
+.gs-admin-2026 .gs-admin-editor-layout .card,
+.gs-admin-2026 .gs-ops-panel,.gs-admin-2026 .gs-main>.card {overflow:hidden}
+.gs-admin-2026 .gs-main .form-text {color:var(--gs-muted);font-size:.78rem}
+.gs-admin-2026 .form-check-label {color:var(--gs-text);font-weight:600}
+.gs-admin-2026 textarea.form-control {min-height:94px;resize:vertical}
+.gs-admin-2026 .table .btn {min-width:70px}
+.gs-admin-2026 .table-responsive {overflow-x:auto;-webkit-overflow-scrolling:touch}
+.gs-admin-2026 .table-responsive .badge {white-space:nowrap}
+.gs-admin-2026 .table tbody td {vertical-align:middle}
+.gs-admin-2026 .table tbody td .btn-outline-danger {white-space:nowrap}
+.gs-admin-2026 .gs-admin-danger-notice {
+    background:var(--gs-status-warn-bg);border:1px solid #d2ac5a;
+    border-left:4px solid #bc8a28;color:#654400;font-weight:500
+}
+.gs-admin-2026 .gs-admin-danger-notice a {color:#553600;font-weight:700}
+.gs-admin-2026 .card .badge {white-space:nowrap}
+.gs-admin-2026 .card input[type=checkbox] {width:18px;height:18px}
+.gs-admin-2026 .card .form-switch .form-check-input {width:2.25em}
+.gs-admin-2026 .card .form-check-input:focus {box-shadow:0 0 0 3px #c8ff3d66}
+.gs-admin-2026 .gs-main>.row>.col-lg-8>.card,
+.gs-admin-2026 .gs-main>.row>.col-xl-8>.card {border-radius:13px!important}
+.gs-admin-auth .gs-admin-login-main {width:100%;max-width:540px;display:flex;justify-content:center;align-items:center;padding:45px 18px}
+.gs-admin-auth .gs-admin-login-card {
+    width:100%;padding:35px;background:#17191c;border:1px solid #34383e;border-radius:14px;
+    color:#f4f1ea
+}
+.gs-admin-auth .gs-admin-login-brand {
+    font:700 1.5rem "Space Grotesk",system-ui,sans-serif;color:#f4f1ea;
+    letter-spacing:-.06em;display:block;margin-bottom:22px
+}
+.gs-admin-auth .gs-admin-login-brand span {color:#c8ff3d}
+.gs-admin-auth .gs-admin-login-kicker {
+    display:block;color:#b6bdc4;font-size:11px;letter-spacing:.12em;
+    text-transform:uppercase;font-weight:700
+}
+.gs-admin-auth .gs-admin-login-card h1 {
+    color:#f4f1ea;font:700 2.3rem "Space Grotesk",system-ui,sans-serif;
+    margin:8px 0 22px;letter-spacing:-.03em
+}
+.gs-admin-auth .gs-admin-login-card h2 {font:600 1rem Inter,system-ui,sans-serif;color:#d2d5d5}
+.gs-admin-auth .gs-admin-login-card hr {border-color:#4c5158}
+.gs-admin-auth .gs-admin-login-card form {border:0;background:transparent!important}
+.gs-admin-auth .gs-admin-login-card .form-floating>.form-control {min-height:54px;height:54px;background:#1f2226;color:#f4f1ea;border-color:#515760}
+.gs-admin-auth .gs-admin-login-card .form-floating>label {
+    color:#c9cdd1!important;opacity:1;padding:14px 13px
+}
+.gs-admin-auth .gs-admin-login-card .form-floating>.form-control:focus~label,
+.gs-admin-auth .gs-admin-login-card .form-floating>.form-control:not(:placeholder-shown)~label {
+    color:#c1cbd0!important;opacity:1
+}
+.gs-admin-auth .gs-admin-login-card .checkbox .form-label {color:#e6e9e5}
+.gs-admin-auth .gs-admin-login-card a {color:#d0e4a2;text-decoration:underline;text-underline-offset:3px}
+.gs-admin-auth .gs-admin-login-card .btn-primary {width:100%;min-height:48px}
+@media(max-width:991.98px){
+    .gs-admin-2026 .gs-admin-help-card {position:static}
+    .gs-admin-2026 .gs-admin-page-heading {align-items:flex-start}
+}
+@media(max-width:575.98px){
+    .gs-admin-2026 .gs-admin-page-heading {flex-direction:column;gap:14px}
+    .gs-admin-2026 .gs-admin-page-heading .btn {align-self:flex-start}
+    .gs-admin-auth .gs-admin-login-card {padding:25px 21px}
+    .gs-admin-auth .gs-admin-login-card h1 {font-size:2rem}
+    .gs-admin-2026 .table .btn {min-width:0}
+}
