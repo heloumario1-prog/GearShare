@@ -1686,3 +1686,69 @@ body.gs-2026-client {
     .gs-2026-client .gs-cinema-estimator-fields {grid-template-columns:1fr}
     .gs-2026-client .gs-cinema-quantity-field {grid-column:auto}
 }
+
+
+/* Client identity and 390px refinements. Built-in Identity pages retain field bindings. */
+.gs-2026-client.gs-identity-auth .gs-identity-form-host section,
+.gs-2026-client.gs-identity-auth .gs-identity-form-host form {max-width:100%}
+.gs-2026-client.gs-identity-auth .gs-identity-form-host input.form-control {
+    width:100%;min-height:50px;padding-top:18px;padding-bottom:6px
+}
+.gs-2026-client.gs-identity-auth .gs-identity-form-host .form-floating {margin-bottom:14px}
+.gs-2026-client.gs-identity-auth .gs-identity-form-host .form-floating>label {
+    color:#bdc0c6!important;padding:15px
+}
+.gs-2026-client.gs-identity-auth .gs-identity-form-host .form-check-label {color:var(--gs-text)}
+.gs-2026-client.gs-identity-auth .gs-identity-form-host .btn-primary {width:100%;min-height:48px}
+.gs-2026-client.gs-identity-auth .gs-identity-form-host h1 {
+    font-family:"Space Grotesk",system-ui,sans-serif;font-size:clamp(1.8rem,3vw,2.4rem);margin-bottom:18px
+}
+.gs-2026-client.gs-identity-auth .gs-identity-form-host h2 {font-size:1.05rem;margin-bottom:16px}
+.gs-2026-client.gs-identity-auth .gs-identity-form-host .validation-summary-errors,
+.gs-2026-client.gs-identity-auth .gs-identity-form-host .field-validation-error {color:var(--gs-danger-text)}
+.gs-2026-client.gs-identity-manage .gs-page-content {max-width:1120px}
+.gs-2026-client.gs-identity-manage .gs-page-content .nav-pills.flex-column {
+    background:var(--gs-surface)!important;border:1px solid var(--gs-line-strong)!important;
+    border-radius:13px;padding:12px;gap:4px
+}
+.gs-2026-client.gs-identity-manage .gs-page-content .nav-pills .nav-link {
+    min-height:42px;display:flex;align-items:center;line-height:1.4;padding:10px 12px
+}
+.gs-2026-client.gs-identity-manage .gs-page-content #profile-form {
+    border:1px solid var(--gs-line-strong);padding:24px;border-radius:13px;background:var(--gs-surface)
+}
+.gs-2026-client.gs-identity-manage .gs-page-content .form-floating>.form-control {
+    padding-top:1.625rem;padding-bottom:.5rem;height:58px
+}
+.gs-2026-client.gs-identity-manage .gs-page-content .form-floating>label {
+    color:#b9bec3!important;opacity:1
+}
+.gs-2026-client.gs-identity-manage .gs-page-content .form-floating>.form-control:focus~label,
+.gs-2026-client.gs-identity-manage .gs-page-content .form-floating>.form-control:not(:placeholder-shown)~label {
+    color:#b5bbc1!important;opacity:1
+}
+.gs-2026-client .gs-identity-intro a {display:inline-flex;color:var(--gs-accent);font-weight:650;margin-top:10px}
+.gs-2026-client .gs-app-mobile-tabs a {min-height:52px}
+.gs-2026-client .gs-basket-item-actions {gap:10px;flex-wrap:wrap}
+.gs-2026-client .gs-reservation-card .gs-reservation-bottom {border-top:1px solid var(--gs-line);padding-top:16px}
+.gs-2026-client .gs-inquiry-detail .table-responsive {border:1px solid var(--gs-line);border-radius:10px;margin-bottom:20px}
+.gs-2026-client .gs-inquiry-detail .table-responsive>.table {margin-bottom:0}
+.gs-2026-client .gs-cinema-detail-breadcrumb {display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+@media(max-width:767.98px) {
+    .gs-2026-client .gs-identity-form-host .form-floating {min-width:0}
+    .gs-2026-client .gs-basket-item-actions form {max-width:100%}
+    .gs-2026-client .gs-detail-hero,.gs-2026-client .gs-request-summary {padding:16px}
+    .gs-2026-client .gs-inquiry-detail .table-responsive {overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .gs-2026-client .gs-offer-actions-sticky {bottom:80px;flex-direction:column}
+    .gs-2026-client .gs-offer-actions-sticky form,.gs-2026-client .gs-offer-actions-sticky button {width:100%}
+}
+@media(max-width:390px) {
+    .gs-2026-client .gs-app-mobile-tabs a {font-size:.66rem}
+    .gs-2026-client .gs-app-navbar-inner {padding-left:16px;padding-right:16px}
+    .gs-2026-client .gs-identity-intro h1 {font-size:2.05rem}
+    .gs-2026-client .gs-cinema-product-bottom {align-items:stretch;flex-direction:column}
+    .gs-2026-client .gs-cinema-product-add {width:100%}
+    .gs-2026-client .gs-cinema-product-add button {flex:1}
+    .gs-2026-client .gs-inquiry-progress {gap:2px}
+    .gs-2026-client .gs-progress-step {width:28px;height:28px}
+}
