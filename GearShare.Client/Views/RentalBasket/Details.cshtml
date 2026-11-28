@@ -83,7 +83,7 @@
         <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
             <div>
                 <span class="gs-section-kicker">RENTAL REQUEST</span>
-                <h1 id="inquiryTitle" class="mb-2">Rental Inquiry</h1>
+                <h1 id="inquiryTitle" class="mb-2">Inquiry details<span class="gs-title-dot">.</span></h1>
                 <div class="gs-reference" title="@Model.InquiryId">Reference: @Model.InquiryId</div>
             </div>
             <div class="text-lg-end">
@@ -100,11 +100,50 @@
             <div class="gs-progress-stage @(offer is not null ? "is-complete" : "")"><span class="gs-progress-step" aria-hidden="true">2</span><span>Offer received</span></div>
             <div class="gs-progress-stage @(booking is not null ? "is-complete" : "")"><span class="gs-progress-step" aria-hidden="true">3</span><span>Booking confirmed</span></div>
             <div class="gs-progress-stage @(hasPaid || hasReturned ? "is-complete" : "")"><span class="gs-progress-step" aria-hidden="true">4</span><span>Payment confirmed</span></div>
-            <div class="gs-progress-stage @(hasReturned ? "is-complete" : "")"><span class="gs-progress-step" aria-hidden="true">5</span><span>Returned</span></div>
+            <div class="gs-progress-stage @(hasReturned ? "is-complete" : "")"><span class="gs-progress-step" aria-hidden="true">5</span><span>Pickup &amp; return</span></div>
         </div>
         <p class="small text-muted mt-3 mb-0">Admin confirms each stage. An inquiry may also be declined, rejected or withdrawn.</p>
     </section>
 
+    <section class="card gs-next-step mb-4" aria-labelledby="nextStepTitle">
+        <div class="card-body">
+            <div class="gs-next-step-copy">
+                <span class="gs-eyebrow">NEXT STEP</span>
+                <h2 id="nextStepTitle">
+                    @if (Model.Status == "OfferReady" && offer is not null && !offerExpired) { <text>Review your offer</text> }
+                    else if (booking?.Status == BookingStatus.AwaitingPayment && !paymentDeadlinePassed) { <text>Payment pending</text> }
+                    else if (hasReturned) { <text>Rental complete</text> }
+                    else if (hasPaid) { <text>Follow pickup and return</text> }
+                    else if (Model.Status == "OfferAcceptancePending") { <text>Await Admin confirmation</text> }
+                    else { <text>Follow your inquiry</text> }
+                </h2>
+                <p>
+                    @if (Model.Status == "OfferReady" && offer is not null && !offerExpired) { <text>Review the offered quantities and price before accepting or declining.</text> }
+                    else if (booking?.Status == BookingStatus.AwaitingPayment && !paymentDeadlinePassed) { <text>Follow the payment instructions below. Admin confirms the result.</text> }
+                    else if (hasReturned) { <text>Admin has confirmed the return of all equipment.</text> }
+                    else if (hasPaid) { <text>Watch for Admin-confirmed pickup and return updates.</text> }
+                    else { <text>Review your current status and the available actions below.</text> }
+                </p>
+            </div>
+            @if (Model.Status == "OfferReady" && offer is not null && !offerExpired)
+            {
+                <div class="gs-next-deadline">
+                    <span class="gs-eyebrow">OFFER TIME LEFT</span>
+                    <strong data-utc-countdown="@DateTime.SpecifyKind(offer.ExpiresAtUtc, DateTimeKind.Utc).ToString("O")">—</strong>
+                    <a class="btn btn-primary" href="#offerSection">Review offer</a>
+                </div>
+            }
+            else if (booking?.Status == BookingStatus.AwaitingPayment && !paymentDeadlinePassed)
+            {
+                <div class="gs-next-deadline">
+                    <span class="gs-eyebrow">PAYMENT DEADLINE IN</span>
+                    <strong data-utc-countdown="@DateTime.SpecifyKind(booking.PaymentDueAtUtc, DateTimeKind.Utc).ToString("O")">—</strong>
+                    <a class="btn btn-outline-primary" href="#bookingSection">Payment details</a>
+                </div>
+            }
+        </div>
+        <p class="gs-next-step-note">Countdown is indicative. Only Admin's server clock and decision determine expiry.</p>
+    </section>
     <section class="card gs-request-summary mb-4" aria-labelledby="requestStatusTitle">
         <div class="card-body p-4">
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
@@ -173,7 +212,7 @@
     </div>
 
     <hr class="my-5" />
-    <h2 class="h4 gs-detail-section-heading">Admin's Rental Decision</h2>
+    <h2 id="offerSection" class="h4 gs-detail-section-heading">Admin's Rental Decision</h2>
 
     @if (Model.Status == "Rejected")
     {
@@ -273,7 +312,7 @@
                 <hr />
                 <div class="d-flex justify-content-between align-items-center">
                     <strong>Final Offered Total</strong>
-                    <h3 class="text-primary">@offer.Total.ToString("0.00") @offer.Currency</h3>
+                    <h3 class="text-primary gs-offer-exact-total">@offer.Total.ToString("0.00") @offer.Currency</h3>
                 </div>
                 <p class="text-muted">
                     Accepting the exact offer does not immediately confirm a booking.
@@ -282,7 +321,7 @@
 
                 @if (Model.Status == "OfferReady")
                 {
-                    <div class="d-flex flex-wrap gap-2">
+                    <div class="d-flex flex-wrap gap-2 gs-offer-actions-sticky">
                         @if (!offerExpired)
                         {
                             <form asp-controller="RentalOffers" asp-action="Accept" method="post">
@@ -372,7 +411,7 @@
     }
 
     <hr class="my-5" />
-    <h2 class="h4 gs-detail-section-heading">Booking Confirmation</h2>
+    <h2 id="bookingSection" class="h4 gs-detail-section-heading">Booking Confirmation</h2>
 
     @if (booking is not null)
     {

@@ -7,12 +7,12 @@
 <div class="gs-cinema-catalog-page">
     <section class="gs-cinema-catalog-masthead" aria-labelledby="catalogHeading">
         <div class="gs-cinema-catalog-hero-copy">
-            <span class="gs-cinema-kicker"><span aria-hidden="true"></span> THE GEARSHARE COLLECTION</span>
-            <h1 id="catalogHeading">THE GEAR<span>.</span><br /><em>YOUR VISION.</em></h1>
-            <p>Explore equipment for productions, events and everything in between. Pick what you need and request an offer.</p>
+            <span class="gs-eyebrow">EXPLORE / EQUIPMENT</span>
+            <h1 id="catalogHeading">Equipment catalogue<span>.</span></h1>
+            <p>Find equipment by name or category. Rates are per day; availability and final price are confirmed in your offer.</p>
         </div>
-        <div class="gs-cinema-catalog-large-type" aria-hidden="true">EQUIPMENT</div>
-        <span class="gs-cinema-catalog-masthead-index" aria-hidden="true">GS — 001 / COLLECTION</span>
+        
+        
     </section>
 
     @if (TempData["CatalogSyncNotice"] is string notice)
@@ -81,17 +81,17 @@
 
     <div class="gs-cinema-catalog-results-top" data-catalog-summary>
         <div>
-            <span class="gs-cinema-small-title">CURATED EQUIPMENT / GEARSHARE</span>
+            <span class="gs-eyebrow">AVAILABLE LISTINGS</span>
             <h2>Explore the collection <span class="gs-cinema-result-count">@Model.Items.Count</span></h2>
         </div>
-        <span class="gs-cinema-results-caption">DAILY RENTAL RATES · FINAL PRICE CONFIRMED IN OFFER</span>
+        <span class="gs-cinema-results-caption">Daily rates · Final pricing confirmed by Admin</span>
     </div>
 
     <div id="catalogResults" data-catalog-results aria-live="polite">
         @if (Model.Items.Count == 0)
         {
             <section class="gs-cinema-catalog-empty">
-                <div class="gs-cinema-empty-graphic" aria-hidden="true">GS.</div>
+                
                 @if (string.IsNullOrWhiteSpace(Model.Search) && !Model.CategoryId.HasValue)
                 {
                     <h3>The collection is being prepared.</h3>
@@ -120,7 +120,7 @@
                             else
                             {
                                 <div class="gs-cinema-product-placeholder" aria-hidden="true">
-                                    <span>GEARSHARE</span><strong>GS.</strong><small>NO PHOTO YET</small>
+                                    <span>Image not provided</span>
                                 </div>
                             }
                             <span class="gs-cinema-product-category">@item.Category.Name.ToUpperInvariant()</span>
@@ -129,6 +129,7 @@
                         <div class="gs-cinema-product-info">
                             <div class="gs-cinema-product-details">
                                 <h3><a asp-controller="Catalog" asp-action="Details" asp-route-id="@item.Id">@item.Name</a></h3>
+                                <p class="gs-product-sku">SKU: @item.Sku</p>
                                 <p>@item.Description</p>
                             </div>
                             <div class="gs-cinema-product-rate">
@@ -147,7 +148,7 @@
                                         <label for="qty-@item.Id" class="visually-hidden">Quantity for @item.Name</label>
                                         <input id="qty-@item.Id" name="quantity" type="number" min="1" max="100"
                                                value="1" aria-label="Quantity for @item.Name" />
-                                        <button type="submit">ADD TO BASKET <span aria-hidden="true">+</span></button>
+                                        <button type="submit">Add <span aria-hidden="true">+</span></button>
                                     </form>
                                 }
                                 else
@@ -162,5 +163,5 @@
         }
     </div>
 
-    <div class="gs-cinema-catalog-end" aria-hidden="true">END OF COLLECTION — GEARSHARE RENTALS</div>
+    
 </div>

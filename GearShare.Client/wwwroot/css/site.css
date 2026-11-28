@@ -1552,3 +1552,137 @@ body.gs-2026-client {
     *,*::before,*::after {animation-duration:.01ms!important;transition-duration:.01ms!important}
     .gs-reveal-pending {opacity:1;transform:none}
 }
+
+
+/* Client product discovery, inquiry tracking and rental lifecycle */
+.gs-home-intro {max-width:600px;font-size:1.05rem;margin:18px 0 28px}
+.gs-home-hero {border-bottom:1px solid var(--gs-line);padding-bottom:45px}
+.gs-home-category-chips,.gs-inquiry-filter-tabs {display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 23px}
+.gs-2026-client .gs-home-category-chip,.gs-inquiry-filter-tabs button {
+    display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 14px;
+    background:var(--gs-surface);border:1px solid var(--gs-line-strong);
+    color:var(--gs-muted);text-decoration:none;font-size:.78rem;font-weight:650;border-radius:8px
+}
+.gs-2026-client .gs-home-category-chip.active,.gs-inquiry-filter-tabs button.active,
+.gs-2026-client .gs-home-category-chip:hover,.gs-inquiry-filter-tabs button:hover {
+    color:var(--gs-on-accent)!important;background:var(--gs-accent);border-color:var(--gs-accent)
+}
+.gs-2026-client .gs-ui-tag {display:inline-block;color:var(--gs-muted);font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+.gs-feature-product-card h3 {font-size:1.2rem;margin:0 0 6px}
+.gs-feature-product-card h3 a {text-decoration:none}
+.gs-feature-sku,.gs-product-sku {color:var(--gs-muted);font-size:.78rem}
+.gs-feature-bottom {display:flex;align-items:end;justify-content:space-between;gap:10px;margin-top:19px;flex-wrap:wrap}
+.gs-home-process {margin:65px 0 20px}
+.gs-home-process-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--gs-line);border-radius:13px;overflow:hidden}
+.gs-home-process-grid>div {padding:24px;border-right:1px solid var(--gs-line)}
+.gs-home-process-grid>div:last-child {border:0}
+.gs-home-process-grid strong {color:var(--gs-accent);font-variant-numeric:tabular-nums}
+.gs-home-process-grid h3 {font-size:1.1rem;margin:15px 0 5px}
+.gs-home-process-grid p {margin:0}
+.gs-2026-client .gs-cinema-catalog-masthead {min-height:0;display:block;padding:38px 0 24px;border:0;background:none}
+.gs-2026-client .gs-cinema-catalog-hero-copy {max-width:900px}
+.gs-2026-client .gs-cinema-catalog-masthead h1 {font-family:"Space Grotesk",sans-serif;color:var(--gs-text);font-size:clamp(2.7rem,5vw,4.8rem);line-height:1.05;letter-spacing:-.03em}
+.gs-2026-client .gs-cinema-catalog-masthead h1 span {color:var(--gs-accent)}
+.gs-2026-client .gs-cinema-catalog-controls {border:1px solid var(--gs-line-strong);border-radius:13px;padding:16px;background:var(--gs-surface)}
+.gs-2026-client .gs-cinema-catalog-form {display:grid;grid-template-columns:minmax(150px,2fr) minmax(150px,1fr) auto;gap:12px;align-items:end}
+.gs-2026-client .gs-cinema-catalog-form label {display:block;color:var(--gs-muted);font-size:11px;letter-spacing:.12em;margin:0 0 6px}
+.gs-2026-client .gs-cinema-catalog-search-field>div {display:flex;align-items:center;border:1px solid var(--gs-line-strong);border-radius:9px;padding:0 10px;background:var(--gs-raised)}
+.gs-2026-client .gs-cinema-catalog-search-field svg {width:19px;height:19px;stroke:var(--gs-muted);fill:none;stroke-width:1.6;flex-shrink:0}
+.gs-2026-client .gs-cinema-catalog-search-field input {border:0!important;background:transparent!important}
+.gs-2026-client .gs-cinema-catalog-select-field select {width:100%;min-height:44px;padding:9px 12px;background:var(--gs-raised);border:1px solid var(--gs-line-strong);color:var(--gs-text);border-radius:9px}
+.gs-2026-client .gs-cinema-filter-button {min-height:44px;padding:0 19px}
+.gs-2026-client .gs-cinema-category-nav {display:flex;flex-wrap:wrap;gap:8px;padding:18px 0 8px}
+.gs-2026-client .gs-cinema-category-nav .gs-catalog-chip {border-radius:8px;border:1px solid var(--gs-line-strong);padding:10px 13px;background:var(--gs-surface);color:var(--gs-muted);text-decoration:none;font-size:.72rem}
+.gs-2026-client .gs-cinema-category-nav .gs-catalog-chip.is-active {background:var(--gs-accent);color:var(--gs-on-accent);border-color:var(--gs-accent)}
+.gs-2026-client .gs-cinema-catalog-results-top {margin:36px 0 22px;border:0;padding:0;display:flex;align-items:end;justify-content:space-between;gap:16px}
+.gs-2026-client .gs-cinema-catalog-results-top h2 {font-size:1.7rem;margin:4px 0 0}
+.gs-2026-client .gs-cinema-result-count {color:var(--gs-accent)}
+.gs-2026-client .gs-cinema-equipment-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.gs-2026-client .gs-cinema-product-card {min-width:0;background:var(--gs-surface);border:1px solid var(--gs-line-strong);border-radius:13px;overflow:hidden;box-shadow:none}
+.gs-2026-client .gs-cinema-product-image {display:block;aspect-ratio:5/4;background:var(--gs-raised);position:relative;overflow:hidden;border-radius:0}
+.gs-2026-client .gs-cinema-product-image img {width:100%;height:100%;object-fit:contain}
+.gs-2026-client .gs-cinema-product-placeholder {display:grid;place-content:center;background:var(--gs-raised);min-height:100%;color:var(--gs-muted);font-size:.77rem;text-align:center}
+.gs-2026-client .gs-cinema-product-category {background:var(--gs-surface);color:var(--gs-muted);border:1px solid var(--gs-line-strong);border-radius:6px;padding:5px 8px;font-size:.66rem}
+.gs-2026-client .gs-cinema-product-image-arrow {display:none}
+.gs-2026-client .gs-cinema-product-info {padding:19px;display:flex;flex-direction:column;gap:12px}
+.gs-2026-client .gs-cinema-product-details h3 {font-size:1.18rem;margin-bottom:4px}
+.gs-2026-client .gs-cinema-product-details a {color:var(--gs-text);text-decoration:none}
+.gs-2026-client .gs-cinema-product-rate strong {color:var(--gs-text);font:700 1.4rem "Space Grotesk",sans-serif}
+.gs-2026-client .gs-cinema-product-rate span {color:var(--gs-muted);font-size:.75rem}
+.gs-2026-client .gs-cinema-product-bottom {display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+.gs-2026-client .gs-cinema-product-view {color:var(--gs-muted);font-size:.77rem}
+.gs-2026-client .gs-cinema-product-add {display:flex;gap:8px}
+.gs-2026-client .gs-cinema-product-add input {width:60px!important;text-align:center}
+.gs-2026-client .gs-cinema-product-add button {min-height:44px;padding:0 13px}
+.gs-2026-client .gs-cinema-detail-page {max-width:none}
+.gs-2026-client .gs-cinema-detail-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(26px,4vw,62px);align-items:start}
+.gs-2026-client .gs-cinema-detail-visual {background:var(--gs-raised);border:1px solid var(--gs-line-strong);border-radius:13px;min-height:440px;overflow:hidden}
+.gs-2026-client .gs-cinema-detail-photo {width:100%;height:100%;object-fit:contain}
+.gs-2026-client .gs-cinema-detail-no-photo {display:grid;place-content:center;color:var(--gs-muted);text-align:center}
+.gs-2026-client .gs-cinema-detail-content h1 {font-size:clamp(2.2rem,4.1vw,4.2rem);line-height:1.05}
+.gs-2026-client .gs-cinema-detail-estimator,.gs-2026-client .gs-cinema-detail-rent {background:var(--gs-surface);border:1px solid var(--gs-line-strong);border-radius:13px;padding:23px;margin-top:25px}
+.gs-2026-client .gs-cinema-estimator-heading h2 {font-size:1.55rem}
+.gs-2026-client .gs-cinema-estimator-fields {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.gs-2026-client .gs-cinema-estimator-fields label,.gs-2026-client .gs-cinema-detail-basket-form label {font-size:11px;color:var(--gs-muted);letter-spacing:.12em}
+.gs-2026-client .gs-cinema-estimator-fields input {width:100%}
+.gs-2026-client .gs-cinema-estimate-total {background:var(--gs-raised);border:1px solid var(--gs-line);border-radius:10px;padding:15px;margin-top:16px}
+.gs-2026-client .gs-cinema-estimate-total strong {color:var(--gs-accent);font-size:1.8rem}
+.gs-2026-client .gs-cinema-detail-price strong {color:var(--gs-text);font:700 2rem "Space Grotesk",sans-serif}
+.gs-2026-client .gs-cinema-detail-rent .gs-cinema-primary-cta {min-height:48px;display:inline-flex;align-items:center;padding:11px 18px}
+.gs-2026-client .gs-basket-layout .card,.gs-2026-client .gs-history-card,.gs-2026-client .gs-reservation-card {overflow:visible}
+.gs-2026-client .gs-basket-estimate-card {position:sticky;top:18px;background:var(--gs-raised);border:1px solid var(--gs-line-strong);border-radius:12px;padding:19px}
+.gs-2026-client .gs-basket-item {border-bottom:1px solid var(--gs-line)}
+.gs-2026-client .gs-basket-inquiry-card textarea {min-height:90px}
+.gs-2026-client .gs-history-card.gs-offer-ready {border-left:4px solid var(--gs-accent)!important}
+.gs-2026-client .gs-history-card.gs-offer-ready .gs-history-action .btn {background:var(--gs-accent)!important;color:var(--gs-on-accent)!important;border-color:var(--gs-accent)!important}
+.gs-2026-client .gs-status-chip {display:inline-block;padding:6px 10px;border:1px solid transparent;border-radius:6px;font-weight:700;font-size:.74rem}
+.gs-2026-client .gs-status-chip.gs-state-success {background:var(--gs-status-ok-bg);color:var(--gs-status-ok-text)}
+.gs-2026-client .gs-status-chip.gs-state-danger {background:var(--gs-status-bad-bg);color:var(--gs-status-bad-text)}
+.gs-2026-client .gs-status-chip.gs-state-pending {background:var(--gs-status-warn-bg);color:var(--gs-status-warn-text)}
+.gs-2026-client .gs-status-chip.gs-state-neutral {background:var(--gs-status-neutral-bg);color:var(--gs-status-neutral-text)}
+.gs-2026-client .gs-status-chip.gs-state-ready {background:#2a3714;color:var(--gs-accent)}
+.gs-2026-client .gs-detail-hero,.gs-2026-client .gs-request-summary {border-radius:13px;background:var(--gs-surface);border:1px solid var(--gs-line-strong);padding:23px}
+.gs-2026-client .gs-inquiry-progress {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:25px}
+.gs-2026-client .gs-progress-stage {position:relative;display:flex;align-items:center;flex-direction:column;gap:9px;font-size:.75rem;text-align:center;color:var(--gs-muted)}
+.gs-2026-client .gs-progress-step {display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--gs-line-strong);border-radius:50%;background:var(--gs-raised);color:var(--gs-muted)}
+.gs-2026-client .gs-progress-stage.is-complete .gs-progress-step {background:var(--gs-accent);border-color:var(--gs-accent);color:var(--gs-on-accent)}
+.gs-2026-client .gs-progress-stage.is-complete {color:var(--gs-text)}
+.gs-2026-client .gs-next-step {background:#1b2215!important;border-color:#617639!important}
+.gs-2026-client .gs-next-step>.card-body {padding:20px 23px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.gs-2026-client .gs-next-step h2 {font-size:1.65rem;margin:5px 0}
+.gs-2026-client .gs-next-step p {margin:0;max-width:550px}
+.gs-next-step-note {padding:0 23px 14px;color:#aab3a3;font-size:.75rem}
+.gs-next-deadline {display:flex;align-items:center;flex-direction:column;gap:8px;flex-shrink:0}
+.gs-next-deadline strong {font:700 2.1rem "Space Grotesk",sans-serif;color:var(--gs-accent);font-variant-numeric:tabular-nums}
+.gs-2026-client .gs-offer-actions-sticky {position:sticky;bottom:76px;z-index:20;padding:12px;background:var(--gs-surface);border:1px solid var(--gs-line-strong);border-radius:12px}
+.gs-2026-client .gs-offer-exact-total {color:var(--gs-accent)!important;font-size:2rem}
+.gs-2026-client .gs-reservation-facts {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.gs-2026-client .gs-reservation-facts>div {padding:15px;border:1px solid var(--gs-line);border-radius:9px;background:var(--gs-raised)}
+.gs-title-dot {color:var(--gs-accent)}
+.gs-2026-client .gs-detail-caption,.gs-2026-client .gs-section-kicker,.gs-2026-client .gs-history-overline {font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gs-muted)}
+.gs-2026-client .gs-history-price {font:700 1.2rem "Space Grotesk",sans-serif;color:var(--gs-text)}
+[hidden] {display:none!important}
+@media(max-width:1100px){
+    .gs-2026-client .gs-cinema-equipment-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .gs-2026-client .gs-cinema-detail-layout {grid-template-columns:1fr}
+}
+@media(max-width:767.98px){
+    .gs-home-process-grid {grid-template-columns:1fr}
+    .gs-home-process-grid>div {border-right:0;border-bottom:1px solid var(--gs-line)}
+    .gs-2026-client .gs-cinema-equipment-grid {grid-template-columns:1fr}
+    .gs-2026-client .gs-cinema-catalog-form {grid-template-columns:1fr}
+    .gs-2026-client .gs-cinema-catalog-results-top {display:block}
+    .gs-2026-client .gs-cinema-detail-visual {min-height:300px}
+    .gs-2026-client .gs-cinema-estimator-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .gs-2026-client .gs-cinema-quantity-field {grid-column:span 2}
+    .gs-2026-client .gs-reservation-facts {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .gs-2026-client .gs-next-step>.card-body {align-items:start;flex-direction:column}
+    .gs-2026-client .gs-inquiry-progress {gap:4px}
+    .gs-2026-client .gs-progress-stage {font-size:.64rem}
+    .gs-2026-client .gs-progress-step {width:31px;height:31px}
+}
+@media(max-width:390px){
+    .gs-2026-client .gs-reservation-facts {grid-template-columns:1fr}
+    .gs-2026-client .gs-cinema-estimator-fields {grid-template-columns:1fr}
+    .gs-2026-client .gs-cinema-quantity-field {grid-column:auto}
+}

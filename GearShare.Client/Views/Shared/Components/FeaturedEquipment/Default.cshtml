@@ -1,41 +1,46 @@
 @model IReadOnlyList<GearShare.Client.Models.Equipment>
 @if (Model.Count == 0)
 {
-    <div class="gs-cinema-collection-empty">
-        <span>COLLECTION / COMING ONLINE</span>
-        <h3>Good equipment is worth the wait.</h3>
-        <p>Rentable items will appear here as soon as the Admin catalogue is synchronized.</p>
-        <a asp-controller="Catalog" asp-action="Index">BROWSE CATALOGUE <span aria-hidden="true">↗</span></a>
-    </div>
+    <div class="card gs-home-feature-empty"><div class="card-body p-5 text-center">
+        <h3>Equipment is not listed yet</h3>
+        <p>The catalogue will display listings after synchronization with Admin.</p>
+        <a asp-controller="Catalog" asp-action="Index" class="btn btn-outline-primary">Open catalogue</a>
+    </div></div>
 }
 else
 {
-    <div class="gs-cinema-featured-grid">
+    <nav class="gs-home-category-chips" aria-label="Featured categories">
+        <a class="gs-home-category-chip active" asp-controller="Catalog" asp-action="Index">All equipment</a>
+        @foreach (var category in Model.GroupBy(item => item.Category.Id).Select(group => group.First().Category))
+        {
+            <a class="gs-home-category-chip" asp-controller="Catalog" asp-action="Index" asp-route-categoryId="@category.Id">@category.Name</a>
+        }
+    </nav>
+    <div class="gs-ui-grid gs-home-feature-grid">
         @for (var index = 0; index < Model.Count; index++)
         {
             var item = Model[index];
-            <a class="gs-cinema-featured-item @(index == 0 ? "gs-cinema-featured-lead" : "")"
-               asp-controller="Catalog" asp-action="Details" asp-route-id="@item.Id"
-               aria-label="View @item.Name and its daily rental rate">
-                @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
-                {
-                    <img src="@item.ImageUrl" alt="@item.Name" loading="lazy" />
-                }
-                else
-                {
-                    <div class="gs-cinema-featured-placeholder" aria-hidden="true">
-                        <span>GEARSHARE / COLLECTION</span>
-                        <strong>@item.Category.Name</strong>
+            <article class="gs-ui-card gs-feature-product-card @(index == 0 ? "gs-feature-first" : "")">
+                <a class="gs-ui-thumb" asp-controller="Catalog" asp-action="Details" asp-route-id="@item.Id" aria-label="View @item.Name">
+                    @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                    {
+                        <img src="@item.ImageUrl" alt="@item.Name" loading="lazy" />
+                    }
+                    else
+                    {
+                        <span class="gs-ui-placeholder">Image not provided</span>
+                    }
+                </a>
+                <div class="gs-ui-card-body">
+                    <span class="gs-ui-tag">@item.Category.Name</span>
+                    <h3><a asp-controller="Catalog" asp-action="Details" asp-route-id="@item.Id">@item.Name</a></h3>
+                    <p class="gs-feature-sku">SKU: @item.Sku</p>
+                    <div class="gs-feature-bottom">
+                        <span class="gs-ui-price">@item.DailyPrice.ToString("N2") @item.Currency <small>/ day</small></span>
+                        <a class="btn btn-outline-primary" asp-controller="Catalog" asp-action="Details" asp-route-id="@item.Id">View</a>
                     </div>
-                }
-                <div class="gs-cinema-featured-number">0@(index + 1) / 0@Model.Count</div>
-                <div class="gs-cinema-featured-details">
-                    <span>@item.Category.Name.ToUpperInvariant()</span>
-                    <h3>@item.Name</h3>
-                    <div class="gs-cinema-featured-price">@item.DailyPrice.ToString("N2") @item.Currency <small>/ DAY</small></div>
                 </div>
-                <span class="gs-cinema-featured-arrow" aria-hidden="true">↗</span>
-            </a>
+            </article>
         }
     </div>
 }

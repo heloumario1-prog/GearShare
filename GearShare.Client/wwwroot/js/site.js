@@ -141,3 +141,81 @@
         revealWithin();
     });
 })();
+
+
+// Presentation enhancements: catalog filtering and rental contracts stay server-owned.
+(() => {
+    "use strict";
+    const home = document.querySelector("[data-home-search]");
+    if (home) {
+        home.addEventListener("submit", () => {
+            const from = home.querySelector("[data-home-from]")?.value || "";
+            const to = home.querySelector("[data-home-to]")?.value || "";
+            if (/^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) && to > from) {
+                try {
+                    sessionStorage.setItem("gearshare.rentalDates", JSON.stringify({from, to}));
+                } catch { /* optional local convenience only */ }
+            }
+        });
+    }
+    const rentalStart = document.getElementById("StartDate");
+    const rentalEnd = document.getElementById("EndDate");
+    if (rentalStart && rentalEnd && !rentalStart.value && !rentalEnd.value) {
+        try {
+            const dates = JSON.parse(sessionStorage.getItem("gearshare.rentalDates") || "null");
+            if (dates && /^\d{4}-\d{2}-\d{2}$/.test(dates.from) &&
+                /^\d{4}-\d{2}-\d{2}$/.test(dates.to) && dates.to > dates.from) {
+                rentalStart.value = dates.from;
+                rentalEnd.value = dates.to;
+                rentalStart.dispatchEvent(new Event("change", { bubbles: true }));
+                rentalEnd.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+        } catch { /* optional local convenience only */ }
+    }
+    const filters = document.querySelector("[data-inquiry-filters]");
+    if (filters) {
+        const rows = Array.from(document.querySelectorAll("[data-inquiry-status]"));
+        const empty = document.querySelector("[data-inquiry-filter-empty]");
+        filters.addEventListener("click", event => {
+            const button = event.target.closest("[data-inquiry-filter]");
+            if (!button) return;
+            const filter = button.dataset.inquiryFilter;
+            let visible = 0;
+            for (const row of rows) {
+                const status = row.dataset.inquiryStatus || "";
+                const isClosed = /^(Withdrawn|OfferDeclined|Cancelled|Rejected|BookingRejected|Expired|Returned)$/.test(status);
+                const show = filter === "all" || (filter === "ready" && status === "OfferReady") ||
+                    (filter === "active" && !isClosed && status !== "OfferReady") ||
+                    (filter === "closed" && isClosed);
+                row.hidden = !show;
+                if (show) visible++;
+            }
+            for (const element of filters.querySelectorAll("[data-inquiry-filter]")) {
+                const selected = element === button;
+                element.classList.toggle("active", selected);
+                element.setAttribute("aria-pressed", String(selected));
+            }
+            if (empty) empty.hidden = visible !== 0;
+        });
+    }
+    const countdowns = Array.from(document.querySelectorAll("[data-utc-countdown]"));
+    if (countdowns.length) {
+        const format = remaining => {
+            if (remaining <= 0) return "Deadline reached";
+            const seconds = Math.floor(remaining / 1000);
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            return hours > 0 ? hours + "h " + String(minutes).padStart(2, "0") + "m" :
+                minutes + "m " + String(seconds % 60).padStart(2, "0") + "s";
+        };
+        const render = () => {
+            for (const element of countdowns) {
+                const expiry = Date.parse(element.dataset.utcCountdown || "");
+                element.textContent = Number.isFinite(expiry) ? format(expiry - Date.now()) : "See deadline below";
+            }
+        };
+        render();
+        const timer = window.setInterval(render, 1000);
+        window.addEventListener("pagehide", () => window.clearInterval(timer), { once: true });
+    }
+})();

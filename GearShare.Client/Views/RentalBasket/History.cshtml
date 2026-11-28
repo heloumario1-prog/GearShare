@@ -6,7 +6,7 @@
     <span class="gs-section-kicker">Your activity</span>
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mt-2 mb-4">
         <div>
-            <h1 class="mb-2">My Rental Inquiries</h1>
+            <h1 class="mb-2">Inquiries<span class="gs-title-dot">.</span></h1>
             <p class="text-muted mb-0">Review your requests, offers and current booking status.</p>
         </div>
         <a asp-controller="Catalog" asp-action="Index" class="btn btn-primary">
@@ -31,6 +31,13 @@ else
         <h2 class="h5 mb-0">Your inquiries</h2>
         <span class="text-muted small">@Model.Count @(Model.Count == 1 ? "inquiry" : "inquiries")</span>
     </div>
+    <nav class="gs-inquiry-filter-tabs" aria-label="Filter inquiries" data-inquiry-filters>
+        <button type="button" class="active" data-inquiry-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-inquiry-filter="ready" aria-pressed="false">Offer ready</button>
+        <button type="button" data-inquiry-filter="active" aria-pressed="false">In progress</button>
+        <button type="button" data-inquiry-filter="closed" aria-pressed="false">Closed</button>
+    </nav>
+    <p class="gs-inquiry-filter-empty" data-inquiry-filter-empty hidden>No inquiries match this filter.</p>
     <div class="row g-3">
         @foreach (var inquiry in Model)
         {
@@ -53,8 +60,8 @@ else
                 "BookingRejected" => "Booking rejected",
                 _ => status
             };
-            <div class="col-12">
-                <article class="card gs-history-card">
+            <div class="col-12" data-inquiry-status="@status">
+                <article class="card gs-history-card @(status == "OfferReady" ? "gs-offer-ready" : "")">
                     <div class="card-body p-4">
                         <div class="row align-items-center g-3">
                             <div class="col-lg-4">
@@ -81,7 +88,7 @@ else
                             <div class="col-sm-5 col-lg-1 gs-history-action">
                                 <a asp-controller="RentalBasket" asp-action="Details"
                                    asp-route-id="@inquiry.InquiryId" class="btn btn-outline-primary btn-sm"
-                                   aria-label="View rental inquiry @inquiry.InquiryId">View <span aria-hidden="true">↗</span></a>
+                                   aria-label="@(status == "OfferReady" ? "Review offer for" : "View rental inquiry") @inquiry.InquiryId">@(status == "OfferReady" ? "Review offer" : "View") <span aria-hidden="true">↗</span></a>
                             </div>
                         </div>
                     </div>
