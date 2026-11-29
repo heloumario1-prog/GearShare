@@ -8,6 +8,7 @@
     var isAuthentication = identityPath.StartsWith("/Identity/Account/Login", StringComparison.OrdinalIgnoreCase)
         || identityPath.StartsWith("/Identity/Account/Register", StringComparison.OrdinalIgnoreCase);
     var isCatalog = controller == "Catalog";
+    var isAiGuide = controller == "AiRecommendations";
     var isBasket = controller == "RentalBasket" && action == "Index";
     var isInquiries = controller == "RentalBasket" && (action == "History" || action == "Details");
     var isBookings = controller == "Reservations";
@@ -22,8 +23,13 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/GearShare.Client.styles.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ai-navigation.css" asp-append-version="true" />
+    @if (isAiGuide)
+    {
+        <link rel="stylesheet" href="~/css/ai-recommendations.css" asp-append-version="true" />
+    }
 </head>
-<body class="gs-client-body gs-2026-client @(isHome ? "gs-home-page" : "") @(isAccountManagement ? "gs-identity-manage" : "") @(isAuthentication ? "gs-identity-auth" : "")">
+<body class="gs-client-body gs-2026-client @(isHome ? "gs-home-page" : "") @(isAccountManagement ? "gs-identity-manage" : "") @(isAuthentication ? "gs-identity-auth" : "") @(isAiGuide ? "gs-ai-page-active" : "")">
     <a class="gs-skip-link" href="#mainContent">Skip to content</a>
     <header class="gs-client-header gs-app-header">
         <nav class="navbar navbar-expand-md gs-app-navbar" aria-label="Main navigation">
@@ -35,6 +41,13 @@
                 <div class="collapse navbar-collapse gs-app-menu" id="gearShareMenu">
                     <ul class="navbar-nav gs-app-links mx-md-auto">
                         <li class="nav-item"><a class="nav-link @(isCatalog || isHome ? "active" : "")" aria-current="@(isCatalog || isHome ? "page" : null)" asp-controller="Catalog" asp-action="Index">Explore</a></li>
+                        <li class="nav-item">
+                            <a class="nav-link gs-ai-nav-link @(isAiGuide ? "active" : "")"
+                               aria-current="@(isAiGuide ? "page" : null)"
+                               asp-controller="AiRecommendations" asp-action="Index">
+                                <span aria-hidden="true">✳</span> AI Gear Guide
+                            </a>
+                        </li>
                         @if (signedIn)
                         {
                             <li class="nav-item"><a class="nav-link @(isInquiries ? "active" : "")" aria-current="@(isInquiries ? "page" : null)" asp-controller="RentalBasket" asp-action="History">Inquiries</a></li>
@@ -78,6 +91,11 @@
 
     <nav class="gs-app-mobile-tabs" aria-label="Quick navigation">
         <a asp-controller="Catalog" asp-action="Index" class="@(isCatalog || isHome ? "active" : "")" aria-current="@(isCatalog || isHome ? "page" : null)"><span aria-hidden="true">⌕</span>Explore</a>
+        <a asp-controller="AiRecommendations" asp-action="Index"
+           class="@(isAiGuide ? "active" : "")"
+           aria-current="@(isAiGuide ? "page" : null)">
+            <span aria-hidden="true">✳</span>AI Guide
+        </a>
         @if (signedIn)
         {
             <a asp-controller="RentalBasket" asp-action="History" class="@(isInquiries ? "active" : "")" aria-current="@(isInquiries ? "page" : null)"><span aria-hidden="true">▤</span>Inquiries</a>
