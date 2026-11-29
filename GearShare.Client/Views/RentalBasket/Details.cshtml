@@ -41,6 +41,17 @@
     var cancellationEligibility = booking is null
         ? null
         : CancellationPolicy.Evaluate(booking, rentalFulfillment, nowUtc);
+
+    // Resolve the stage before the root element references it.
+    var hasPaid = booking?.Status == BookingStatus.Paid;
+    var hasReturned = rentalFulfillment?.Status == RentalStatus.Returned;
+    var currentStage =
+        rentalFulfillment is not null || hasPaid ? 5
+        : booking is not null ? 4
+        : Model.Status is "OfferAcceptancePending" or "WithdrawalPending"
+            or "Withdrawn" or "BookingRejected" ? 3
+        : offer is not null || Model.Status == "Rejected" ? 2
+        : 1;
 }
 
 
@@ -87,15 +98,6 @@
             "Withdrawn" or "OfferDeclined" => "gs-state-neutral",
             _ => booking is not null ? "gs-state-success" : "gs-state-pending"
         };
-        var hasPaid = booking?.Status == BookingStatus.Paid;
-        var hasReturned = rentalFulfillment?.Status == RentalStatus.Returned;
-        var currentStage =
-            rentalFulfillment is not null || hasPaid ? 5
-            : booking is not null ? 4
-            : Model.Status is "OfferAcceptancePending" or "WithdrawalPending"
-                or "Withdrawn" or "BookingRejected" ? 3
-            : offer is not null || Model.Status == "Rejected" ? 2
-            : 1;
     }
 
     <section class="gs-detail-hero" aria-labelledby="inquiryTitle">
