@@ -1,106 +1,154 @@
-// Inquiry offers arrive through RabbitMQ and are committed by the Client inbox.
-// Poll only while an offer is pending. Reload once on a real database status change.
+// Light, authenticated polling of the Client database. RabbitMQ/SQL remain
+// authoritative; refresh only when customer-visible server state changes.
 (() => {
     "use strict";
 
-    const page = document.querySelector("[data-inquiry-live-url]");
-    if (!page || page.dataset.inquiryLiveStatus !== "PendingOffer") return;
+    const detail = document.querySelector("[data-inquiry-live-url]");
+    const history = document.querySelector("[data-inquiry-history-url]");
+    if (!detail && !history) return;
 
-    const endpoint = page.dataset.inquiryLiveUrl;
+    const endpoint = detail?.dataset.inquiryLiveUrl ||
+        history?.dataset.inquiryHistoryUrl;
     if (!endpoint) return;
 
-    const notice = page.querySelector("[data-inquiry-live-message]");
+    const statusMessage = detail?.querySelector("[data-inquiry-live-message]") ||
+        document.querySelector("[data-inquiry-history-message]");
+    const originalVersion = detail?.dataset.inquiryLiveVersion || "";
+    const originalHistory = new Map(
+        Array.from(document.querySelectorAll("[data-inquiry-status]"))
+            .map(row => {
+                const link = row.querySelector('a[href*="/RentalBasket/Details/"]');
+                const id = link?.getAttribute("href")?.split("/").pop()?.toLowerCase();
+                return [id, row.dataset.inquiryStatus || ""];
+            })
+            .filter(([id]) => !!id)
+    );
+
     let stopped = false;
+    let pending = null;
     let timer = null;
-    let currentRequest = null;
+    let delay = 4000;
+    let editing = false;
+    let updateWaiting = false;
 
-    const schedule = (delay) => {
-        if (!stopped) timer = window.setTimeout(checkStatus, delay);
-    };
+    // Avoid discarding notes or other unsaved user input when an event arrives.
+    document.addEventListener("input", event => {
+        if (detail && event.target.closest("form") &&
+            event.target.matches("input:not([type=hidden]), textarea, select")) {
+            editing = true;
+        }
+    });
 
-    async function checkStatus() {
-        if (stopped) return;
+    function updateMessage(text) {
+        if (statusMessage) statusMessage.textContent = text;
+    }
 
-        // Background tabs and offline clients do not generate unnecessary requests.
+    function showUpdateAction() {
+        if (updateWaiting) return;
+        updateWaiting = true;
+        updateMessage("A newer status is available. Your unsaved form changes have been preserved.");
+
+        if (!statusMessage) return;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn-outline-primary btn-sm ms-2";
+        button.textContent = "Show latest update";
+        button.addEventListener("click", () => window.location.reload());
+        statusMessage.append(" ", button);
+    }
+
+    function hasHistoryChanged(data) {
+        if (!Array.isArray(data.inquiries)) return false;
+        if (data.inquiries.length !== originalHistory.size) return true;
+        return data.inquiries.some(item =>
+            typeof item.id !== "string" ||
+            !originalHistory.has(item.id.toLowerCase()) ||
+            originalHistory.get(item.id.toLowerCase()) !== item.status);
+    }
+
+    function schedule() {
+        if (!stopped && !updateWaiting) {
+            timer = window.setTimeout(check, delay);
+        }
+    }
+
+    async function check() {
+        if (stopped || updateWaiting || pending) return;
         if (document.visibilityState === "hidden" || !navigator.onLine) {
-            schedule(5000);
+            schedule();
             return;
         }
 
-        currentRequest = new AbortController();
-        const timeout = window.setTimeout(() => currentRequest?.abort(), 10000);
-        let nextDelay = 4000;
+        pending = new AbortController();
+        const activeRequest = pending;
+        const timeout = window.setTimeout(() => activeRequest.abort(), 10000);
 
         try {
             const response = await fetch(endpoint, {
-                method: "GET",
                 credentials: "same-origin",
+                method: "GET",
                 cache: "no-store",
-                headers: { "Accept": "application/json" },
-                signal: currentRequest.signal
+                headers: { Accept: "application/json" },
+                signal: activeRequest.signal
             });
 
             if (response.status === 401 || response.status === 403 ||
                 response.status === 404) {
                 stopped = true;
-                if (notice) {
-                    notice.textContent = "Live updates are unavailable. Sign in again if your session expired.";
-                }
+                updateMessage("Live updates unavailable. You may need to sign in again.");
                 return;
             }
 
-            const contentType = response.headers.get("content-type") || "";
-            if (!response.ok || !contentType.includes("application/json")) {
-                nextDelay = 8000;
+            if (!response.ok ||
+                !(response.headers.get("content-type") || "")
+                    .includes("application/json")) {
+                delay = 9000;
                 return;
             }
 
             const data = await response.json();
-            if (typeof data.status !== "string") {
-                nextDelay = 8000;
-                return;
-            }
+            const changed = detail
+                ? (typeof data.version === "string" &&
+                    data.version !== originalVersion)
+                : hasHistoryChanged(data);
 
-            if (data.status !== "PendingOffer") {
-                stopped = true;
-                if (notice) notice.textContent = "Admin has responded. Loading your updated inquiry…";
-                // The server renders the authoritative offer details, prices,
-                // antiforgery tokens and the correct next-step actions.
-                window.location.reload();
-                return;
+            delay = 4000;
+
+            if (changed) {
+                if (editing) {
+                    showUpdateAction();
+                } else {
+                    stopped = true;
+                    updateMessage("Rental details updated. Loading the latest status…");
+                    window.location.reload();
+                }
             }
-        } catch (error) {
-            if (stopped) return;
-            // Network interruptions should not break the rental workflow.
-            nextDelay = 8000;
+        } catch {
+            if (!stopped) delay = 9000;
         } finally {
             window.clearTimeout(timeout);
-            currentRequest = null;
-            schedule(nextDelay);
+            if (pending === activeRequest) pending = null;
+            schedule();
+        }
+    }
+
+    function checkNow() {
+        if (!stopped && !updateWaiting && !pending) {
+            window.clearTimeout(timer);
+            timer = null;
+            check();
         }
     }
 
     document.addEventListener("visibilitychange", () => {
-        if (!stopped && document.visibilityState === "visible") {
-            window.clearTimeout(timer);
-            timer = null;
-            if (!currentRequest) checkStatus();
-        }
+        if (document.visibilityState === "visible") checkNow();
     });
-
-    window.addEventListener("online", () => {
-        if (!stopped && !currentRequest) {
-            window.clearTimeout(timer);
-            timer = null;
-            checkStatus();
-        }
-    });
-
+    window.addEventListener("online", checkNow);
     window.addEventListener("pagehide", () => {
         stopped = true;
         window.clearTimeout(timer);
-        currentRequest?.abort();
+        pending?.abort();
     }, { once: true });
 
-    schedule(1200);
+    timer = window.setTimeout(check, 1200);
 })();

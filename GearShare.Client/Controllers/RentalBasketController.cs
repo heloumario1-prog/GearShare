@@ -2,6 +2,7 @@
 using System.Text.Json;
 using GearShare.Client.Data;
 using GearShare.Client.Models;
+using GearShare.Client.Services;
 using GearShare.Client.Models.Messaging;
 using GearShare.Client.ViewModels;
 using GearShare.Contracts;
@@ -449,8 +450,8 @@ public sealed class RentalBasketController(
         return View(inquiries);
     }
 
-    // Authenticated status check for the customer's open inquiry page.
-    // The RabbitMQ inbox remains the only writer of offer/rejection state.
+    // Pollable, customer-scoped version of the entire inquiry lifecycle.
+    // RabbitMQ inbox handlers remain authoritative for Admin decisions.
     [HttpGet]
     [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
     public async Task<IActionResult> InquiryStatus(
@@ -458,24 +459,82 @@ public sealed class RentalBasketController(
         CancellationToken cancellationToken)
     {
         string? customerId = userManager.GetUserId(User);
-
         if (customerId is null)
             return Challenge();
 
         if (id == Guid.Empty)
             return NotFound();
 
-        string? status = await db.RentalInquiries
-            .AsNoTracking()
-            .Where(x => x.InquiryId == id &&
-                        x.CustomerId == customerId)
-            .Select(x => x.Status)
-            .SingleOrDefaultAsync(cancellationToken);
-
-        if (status is null)
+        var inquiry = await db.RentalInquiries.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.InquiryId == id &&
+                                       x.CustomerId == customerId,
+                                  cancellationToken);
+        if (inquiry is null)
             return NotFound();
 
-        return Json(new { status });
+        var offer = await db.RentalOffers.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.InquiryId == id, cancellationToken);
+
+        var booking = await db.RentalBookings.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.InquiryId == id, cancellationToken);
+
+        var fulfillment = booking is null ? null :
+            await db.RentalFulfillments.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.BookingId == booking.BookingId,
+                                     cancellationToken);
+
+        var cancellation = booking is null ? null :
+            await db.RentalCancellationRequests.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.BookingId == booking.BookingId,
+                                     cancellationToken);
+
+        var payment = booking is null ? null :
+            await db.RentalPaymentAttempts.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.BookingId == booking.BookingId,
+                                     cancellationToken);
+
+        var outboxIds = new[]
+        {
+            inquiry.OutboxMessageId,
+            cancellation?.OutboxMessageId ?? Guid.Empty,
+            payment?.OutboxMessageId ?? Guid.Empty
+        }.Where(x => x != Guid.Empty).Distinct().ToArray();
+
+        var published = await db.OutboxMessages.AsNoTracking()
+            .Where(x => outboxIds.Contains(x.MessageId))
+            .Select(x => new { x.MessageId, x.PublishedAtUtc })
+            .ToListAsync(cancellationToken);
+
+        DateTime? Published(Guid messageId) =>
+            published.FirstOrDefault(x => x.MessageId == messageId)
+                ?.PublishedAtUtc;
+
+        string version = InquiryLiveVersion.Calculate(
+            inquiry, offer, booking, fulfillment, cancellation, payment,
+            Published(inquiry.OutboxMessageId),
+            cancellation is null ? null : Published(cancellation.OutboxMessageId),
+            payment is null ? null : Published(payment.OutboxMessageId));
+
+        return Json(new { version });
+    }
+
+    // A single request handles every inquiry on the history page.
+    [HttpGet]
+    [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+    public async Task<IActionResult> HistoryStatus(
+        CancellationToken cancellationToken)
+    {
+        string? customerId = userManager.GetUserId(User);
+        if (customerId is null)
+            return Challenge();
+
+        var inquiries = await db.RentalInquiries.AsNoTracking()
+            .Where(x => x.CustomerId == customerId)
+            .OrderBy(x => x.InquiryId)
+            .Select(x => new { id = x.InquiryId, status = x.Status })
+            .ToListAsync(cancellationToken);
+
+        return Json(new { inquiries });
     }
 
     [HttpGet]
