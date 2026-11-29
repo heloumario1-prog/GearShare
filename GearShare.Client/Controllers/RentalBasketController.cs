@@ -515,7 +515,12 @@ public sealed class RentalBasketController(
             cancellation is null ? null : Published(cancellation.OutboxMessageId),
             payment is null ? null : Published(payment.OutboxMessageId));
 
-        return Json(new { version });
+        // Expiration can change on the server clock without a RabbitMQ event.
+        bool offerExpired = inquiry.Status == "OfferReady" &&
+                            offer is not null &&
+                            offer.ExpiresAtUtc <= DateTime.UtcNow;
+
+        return Json(new { version, offerExpired });
     }
 
     // A single request handles every inquiry on the history page.

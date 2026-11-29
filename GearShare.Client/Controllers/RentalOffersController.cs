@@ -158,13 +158,17 @@ public sealed class RentalOffersController(
         if (inquiryId == Guid.Empty || offerId == Guid.Empty)
             return BadRequest();
 
+        DateTime nowUtc = DateTime.UtcNow;
+
         int changed = await db.RentalInquiries
             .Where(x =>
                 x.InquiryId == inquiryId &&
                 x.CustomerId == customerId &&
                 x.Status == "OfferReady" &&
                 db.RentalOffers.Any(o =>
-                    o.InquiryId == inquiryId && o.OfferId == offerId))
+                    o.InquiryId == inquiryId &&
+                    o.OfferId == offerId &&
+                    o.ExpiresAtUtc > nowUtc))
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(
                     x => x.Status, "OfferDeclined"),
@@ -173,7 +177,7 @@ public sealed class RentalOffersController(
         TempData[changed == 1 ? "InquiryNotice" : "OfferError"] =
             changed == 1
                 ? "Offer declined. You may submit a new inquiry."
-                : "This offer can no longer be declined.";
+                : "This offer is expired or is no longer available to decline.";
 
         return RedirectToAction(
             "Details", "RentalBasket", new { id = inquiryId });

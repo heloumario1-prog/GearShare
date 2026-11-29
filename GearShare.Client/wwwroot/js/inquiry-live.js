@@ -14,6 +14,7 @@
     const statusMessage = detail?.querySelector("[data-inquiry-live-message]") ||
         document.querySelector("[data-inquiry-history-message]");
     const originalVersion = detail?.dataset.inquiryLiveVersion || "";
+    const originalOfferExpired = detail?.dataset.inquiryOfferExpired === "true";
     const originalHistory = new Map(
         Array.from(document.querySelectorAll("[data-inquiry-id]"))
             .map(row => [
@@ -107,8 +108,10 @@
 
             const data = await response.json();
             const changed = detail
-                ? (typeof data.version === "string" &&
-                    data.version !== originalVersion)
+                ? ((typeof data.version === "string" &&
+                    data.version !== originalVersion) ||
+                   (typeof data.offerExpired === "boolean" &&
+                    data.offerExpired !== originalOfferExpired))
                 : hasHistoryChanged(data);
 
             delay = 4000;
