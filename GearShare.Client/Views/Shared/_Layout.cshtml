@@ -1,4 +1,10 @@
-﻿<!DOCTYPE html>
+﻿@{
+    var isAiPage = string.Equals(
+        ViewContext.RouteData.Values["controller"]?.ToString(),
+        "AiRecommendations",
+        StringComparison.OrdinalIgnoreCase);
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -8,8 +14,12 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/GearShare.Client.styles.css" asp-append-version="true" />
+    @if (isAiPage)
+    {
+        <link rel="stylesheet" href="~/css/ai-recommendations.css" asp-append-version="true" />
+    }
 </head>
-<body>
+<body class="@(isAiPage ? "gs-ai-page-active" : "")">
     <header>
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container-fluid">
@@ -30,6 +40,14 @@
                                asp-controller="Catalog"
                                asp-action="Index">
                                 Equipment
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark gs-ai-navigation-link @(isAiPage ? "active" : "")"
+                               asp-controller="AiRecommendations"
+                               asp-action="Index"
+                               aria-current="@(isAiPage ? "page" : null)">
+                                <span aria-hidden="true">✳</span> AI Gear Guide
                             </a>
                         </li>
 

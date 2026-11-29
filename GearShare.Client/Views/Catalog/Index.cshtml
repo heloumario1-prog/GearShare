@@ -45,11 +45,18 @@
         </div>
     }
 
-    <div class="mb-4">
-        <h1 class="fw-bold">Explore Equipment</h1>
-        <p class="text-muted">
-            Discover cameras, projectors, camping equipment and more.
-        </p>
+    <div class="mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+            <h1 class="fw-bold">Explore Equipment</h1>
+            <p class="text-muted mb-0">
+                Discover cameras, projectors, camping equipment and more.
+            </p>
+        </div>
+        <a asp-controller="AiRecommendations"
+           asp-action="Index"
+           class="btn btn-outline-primary">
+            ✳ Find gear with AI
+        </a>
     </div>
 
     <form method="get"
