@@ -138,3 +138,29 @@
         transition: none;
     }
 }
+
+/* Offered total is always readable and never hidden beneath actions. */
+.gs-2026-client .gs-inquiry-detail .gs-offer-total-row {
+    display: flex; align-items: baseline; flex-wrap: wrap;
+    justify-content: space-between; gap: 12px 20px;
+    padding: 16px 18px; margin: 14px 0 16px;
+    background: #242b24; border: 1px solid #455443; border-radius: 10px;
+}
+.gs-2026-client .gs-inquiry-detail .gs-offer-total-row > strong {
+    color: #f0f3ec !important; font-size: 15px; font-weight: 750;
+}
+.gs-2026-client .gs-inquiry-detail .gs-offer-total-row .gs-offer-exact-total {
+    color: var(--gs-accent) !important;
+    font-size: clamp(1.45rem, 3vw, 2rem);
+    line-height: 1.25; margin: 0; overflow-wrap: anywhere;
+}
+.gs-2026-client .gs-inquiry-detail .gs-offer-actions-sticky {
+    position: static !important; bottom: auto !important; z-index: auto !important;
+    margin: 18px 0 0; padding: 15px; background: var(--gs-surface);
+    border: 1px solid var(--gs-line-strong); border-radius: 10px;
+}
+@media (max-width: 575.98px) {
+    .gs-2026-client .gs-inquiry-detail .gs-offer-total-row {
+        align-items: flex-start; flex-direction: column;
+    }
+}

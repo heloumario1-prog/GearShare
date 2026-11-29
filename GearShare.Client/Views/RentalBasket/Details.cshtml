@@ -66,6 +66,7 @@
 
 <div class="gs-inquiry-detail"
      data-inquiry-current-stage="@currentStage"
+     data-inquiry-offer-expired="@(Model.Status == "OfferReady" && offerExpired ? "true" : "false")"
      data-inquiry-live-version="@liveVersion"
      data-inquiry-live-url="@Url.Action("InquiryStatus", "RentalBasket", new { id = Model.InquiryId })">
     <nav aria-label="Breadcrumb" class="mb-3">
@@ -83,6 +84,7 @@
     @{
         var displayStatus = Model.Status switch
         {
+            "OfferReady" when offerExpired => "Offer expired",
             "OfferReady" => "Offer ready",
             "OfferAcceptancePending" => "Awaiting Admin approval",
             "WithdrawalPending" => "Withdrawal pending",
@@ -92,6 +94,7 @@
         };
         var detailStatusClass = Model.Status switch
         {
+            "OfferReady" when offerExpired => "gs-state-danger",
             "OfferReady" => "gs-state-ready",
             "OfferAcceptancePending" or "WithdrawalPending" => "gs-state-pending",
             "Rejected" or "BookingRejected" => "gs-state-danger",
@@ -158,7 +161,8 @@
                 <span class="gs-eyebrow">NEXT STEP</span>
                 <h2 id="nextStepTitle">
                     @if (Model.Status == "OfferReady" && offer is not null && !offerExpired) { <text>Review your offer</text> }
-                    else if (booking?.Status == BookingStatus.AwaitingPayment && !paymentDeadlinePassed) { <text>Payment pending</text> }
+                    else if (Model.Status == "OfferReady" && offerExpired) { <text>Offer expired</text> }
+                     else if (booking?.Status == BookingStatus.AwaitingPayment && !paymentDeadlinePassed) { <text>Payment pending</text> }
                     else if (hasReturned) { <text>Rental complete</text> }
                     else if (hasPaid) { <text>Follow pickup and return</text> }
                     else if (Model.Status == "OfferAcceptancePending") { <text>Await Admin confirmation</text> }
@@ -166,7 +170,8 @@
                 </h2>
                 <p>
                     @if (Model.Status == "OfferReady" && offer is not null && !offerExpired) { <text>Review the offered quantities and price before accepting or declining.</text> }
-                    else if (booking?.Status == BookingStatus.AwaitingPayment && !paymentDeadlinePassed) { <text>Follow the payment instructions below. Admin confirms the result.</text> }
+                    else if (Model.Status == "OfferReady" && offerExpired) { <text>This offer is no longer valid. Please submit a new rental inquiry.</text> }
+                     else if (booking?.Status == BookingStatus.AwaitingPayment && !paymentDeadlinePassed) { <text>Follow the payment instructions below. Admin confirms the result.</text> }
                     else if (hasReturned) { <text>Admin has confirmed the return of all equipment.</text> }
                     else if (hasPaid) { <text>Watch for Admin-confirmed pickup and return updates.</text> }
                     else { <text>Review your current status and the available actions below.</text> }
@@ -357,7 +362,7 @@
                 }
 
                 <hr />
-                <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex justify-content-between align-items-center gs-offer-total-row">
                     <strong>Final Offered Total</strong>
                     <h3 class="text-primary gs-offer-exact-total">@offer.Total.ToString("0.00") @offer.Currency</h3>
                 </div>
@@ -368,9 +373,19 @@
 
                 @if (Model.Status == "OfferReady")
                 {
-                    <div class="d-flex flex-wrap gap-2 gs-offer-actions-sticky">
-                        @if (!offerExpired)
-                        {
+                    @if (offerExpired)
+                    {
+                        <div class="alert alert-danger mt-3" role="status">
+                            <strong>Offer expired.</strong>
+                            This offer can no longer be accepted or declined.
+                            Submit a new inquiry for updated pricing and availability.
+                        </div>
+                        <a asp-controller="RentalBasket" asp-action="Index"
+                           class="btn btn-outline-primary mt-2">Start a new inquiry</a>
+                    }
+                    else
+                    {
+                        <div class="d-flex flex-wrap gap-2 gs-offer-actions-sticky">
                             <form asp-controller="RentalOffers" asp-action="Accept" method="post">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="inquiryId" value="@Model.InquiryId" />
@@ -379,20 +394,14 @@
                                     Accept This Exact Offer
                                 </button>
                             </form>
-                        }
-                        <form asp-controller="RentalOffers" asp-action="Decline" method="post">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="inquiryId" value="@Model.InquiryId" />
-                            <input type="hidden" name="offerId" value="@offer.OfferId" />
-                            <button type="submit" class="btn btn-outline-danger btn-lg">
-                                Decline Offer
-                            </button>
-                        </form>
-                    </div>
-                    @if (offerExpired)
-                    {
-                        <div class="alert alert-danger mt-3">
-                            This offer has expired and cannot be accepted.
+                            <form asp-controller="RentalOffers" asp-action="Decline" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="inquiryId" value="@Model.InquiryId" />
+                                <input type="hidden" name="offerId" value="@offer.OfferId" />
+                                <button type="submit" class="btn btn-outline-danger btn-lg">
+                                    Decline Offer
+                                </button>
+                            </form>
                         </div>
                     }
                 }
