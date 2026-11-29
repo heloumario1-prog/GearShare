@@ -48,6 +48,13 @@ namespace GearShare.Client
                 IReservationPricingService,
                 ReservationPricingService>();
 
+            // Gemini is opt-in: catalog, basket, and bookings work without it.
+            builder.Services.AddHttpClient<GeminiRecommendationService>(client =>
+            {
+                client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
+                client.Timeout = TimeSpan.FromSeconds(30);
+            });
+
 
             builder.Services.AddSingleton(sp =>
             {

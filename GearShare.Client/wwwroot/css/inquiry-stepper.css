@@ -1,0 +1,166 @@
+/* GearShare inquiry tracker: isolated to the enhanced inquiry details page.
+   Original server-rendered markup remains visible if JavaScript is unavailable. */
+.gs-2026-client .gs-inquiry-stepper {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin: 23px 0 0;
+}
+.gs-2026-client .gs-inquiry-stepper .gs-progress-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    text-decoration: none;
+    min-height: 100px;
+    padding: 13px 7px;
+    border: 1px solid var(--gs-line-strong);
+    border-radius: 11px;
+    background: var(--gs-raised);
+    color: #c6c9c4;
+    font-size: .79rem;
+    font-weight: 650;
+    line-height: 1.3;
+    transition: border-color .15s ease, background-color .15s ease;
+}
+.gs-2026-client .gs-inquiry-stepper .gs-progress-stage:hover,
+.gs-2026-client .gs-inquiry-stepper .gs-progress-stage:focus-visible {
+    border-color: var(--gs-accent);
+    color: var(--gs-text);
+}
+.gs-2026-client .gs-inquiry-stepper .gs-progress-stage.is-selected {
+    border: 2px solid var(--gs-accent);
+    background: #1d2618;
+    color: var(--gs-accent);
+}
+.gs-2026-client .gs-inquiry-stepper .gs-progress-stage .gs-progress-step {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: .88rem;
+}
+.gs-2026-client .gs-inquiry-stepper .gs-progress-stage.is-complete .gs-progress-step {
+    background: var(--gs-accent);
+    border-color: var(--gs-accent);
+    color: var(--gs-on-accent);
+}
+.gs-2026-client .gs-inquiry-stepper .gs-progress-stage.is-selected .gs-progress-step {
+    box-shadow: 0 0 0 3px rgba(200, 255, 61, .15);
+}
+.gs-2026-client .gs-stage-panels {
+    margin-top: 18px;
+}
+.gs-2026-client .gs-stage-panel {
+    min-width: 0;
+    scroll-margin-top: 24px;
+    animation: gs-stage-arrive .15s ease-out;
+}
+.gs-2026-client .gs-stage-panel[hidden] {
+    display: none !important;
+}
+.gs-2026-client .gs-stage-panel-heading {
+    margin: 0 0 18px;
+    padding: 4px 0 13px;
+    border-bottom: 1px solid var(--gs-line);
+}
+.gs-2026-client .gs-stage-panel-heading h2 {
+    color: var(--gs-text);
+    font-size: clamp(1.45rem, 3vw, 2.05rem);
+    letter-spacing: -.045em;
+    margin: 7px 0 0;
+}
+.gs-2026-client .gs-stage-panel > hr:last-child {
+    display: none;
+}
+.gs-2026-client .gs-stage-panel > .gs-request-summary {
+    margin-bottom: 21px !important;
+}
+.gs-2026-client .gs-stage-panel > .gs-detail-section-heading {
+    margin-top: 20px;
+}
+.gs-2026-client .gs-stage-content-card {
+    background: var(--gs-surface);
+    border: 1px solid var(--gs-line-strong);
+    border-radius: 13px;
+}
+.gs-2026-client .gs-stage-content-card .card-body {
+    padding: 24px;
+}
+.gs-2026-client .gs-stage-pending-notice {
+    border: 1px solid var(--gs-line-strong);
+    border-radius: 11px;
+    padding: 22px;
+    background: var(--gs-surface);
+    color: var(--gs-muted);
+}
+.gs-2026-client .gs-inquiry-detail .gs-next-step {
+    margin-bottom: 18px !important;
+}
+@keyframes gs-stage-arrive {
+    from { opacity: .7; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+}
+@media (max-width: 767.98px) {
+    .gs-2026-client .gs-inquiry-stepper {
+        gap: 5px;
+    }
+    .gs-2026-client .gs-inquiry-stepper .gs-progress-stage {
+        min-height: 90px;
+        padding: 11px 3px;
+        font-size: .65rem;
+        overflow-wrap: anywhere;
+    }
+    .gs-2026-client .gs-inquiry-stepper .gs-progress-stage .gs-progress-step {
+        width: 29px;
+        height: 29px;
+        font-size: .76rem;
+    }
+    .gs-2026-client .gs-stage-content-card .card-body {
+        padding: 16px;
+    }
+}
+@media (max-width: 390px) {
+    .gs-2026-client .gs-inquiry-stepper .gs-progress-stage {
+        min-height: 86px;
+        font-size: .61rem;
+    }
+    .gs-2026-client .gs-stage-panel-heading h2 {
+        font-size: 1.42rem;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gs-2026-client .gs-stage-panel {
+        animation: none;
+    }
+    .gs-2026-client .gs-inquiry-stepper .gs-progress-stage {
+        transition: none;
+    }
+}
+
+/* Offered total is always readable and never hidden beneath actions. */
+.gs-2026-client .gs-inquiry-detail .gs-offer-total-row {
+    display: flex; align-items: baseline; flex-wrap: wrap;
+    justify-content: space-between; gap: 12px 20px;
+    padding: 16px 18px; margin: 14px 0 16px;
+    background: #242b24; border: 1px solid #455443; border-radius: 10px;
+}
+.gs-2026-client .gs-inquiry-detail .gs-offer-total-row > strong {
+    color: #f0f3ec !important; font-size: 15px; font-weight: 750;
+}
+.gs-2026-client .gs-inquiry-detail .gs-offer-total-row .gs-offer-exact-total {
+    color: var(--gs-accent) !important;
+    font-size: clamp(1.45rem, 3vw, 2rem);
+    line-height: 1.25; margin: 0; overflow-wrap: anywhere;
+}
+.gs-2026-client .gs-inquiry-detail .gs-offer-actions-sticky {
+    position: static !important; bottom: auto !important; z-index: auto !important;
+    margin: 18px 0 0; padding: 15px; background: var(--gs-surface);
+    border: 1px solid var(--gs-line-strong); border-radius: 10px;
+}
+@media (max-width: 575.98px) {
+    .gs-2026-client .gs-inquiry-detail .gs-offer-total-row {
+        align-items: flex-start; flex-direction: column;
+    }
+}

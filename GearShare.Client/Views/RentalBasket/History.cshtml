@@ -1,8 +1,10 @@
 @model IReadOnlyList<GearShare.Client.Models.RentalInquiry>
 @{
     ViewData["Title"] = "My Rental Inquiries";
+    var expiredOfferIds = ViewData["ExpiredOfferIds"] as HashSet<Guid>
+        ?? new HashSet<Guid>();
 }
-<section class="gs-catalog-heading">
+<section class="gs-catalog-heading" data-inquiry-history-url="@Url.Action("HistoryStatus", "RentalBasket")">
     <span class="gs-section-kicker">Your activity</span>
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mt-2 mb-4">
         <div>
@@ -14,6 +16,7 @@
         </a>
     </div>
 </section>
+<p class="small text-muted mb-3" data-inquiry-history-message role="status" aria-live="polite">Inquiry updates appear automatically.</p>
 @if (Model.Count == 0)
 {
     <div class="card gs-empty-basket">
@@ -41,26 +44,32 @@ else
     <div class="row g-3">
         @foreach (var inquiry in Model)
         {
-            var status = inquiry.Status ?? "";
+            // Use the same server-time expiry display as Inquiry Details.
+            // "Expired" is a display-only status; SQL status stays unchanged.
+            var status = inquiry.Status == "OfferReady" &&
+                         expiredOfferIds.Contains(inquiry.InquiryId)
+                ? "Expired"
+                : inquiry.Status ?? "";
             var statusClass = status switch
             {
                 "OfferReady" => "gs-state-ready",
                 "OfferAcceptancePending" or "WithdrawalPending" => "gs-state-pending",
                 "Withdrawn" or "OfferDeclined" or "Cancelled" => "gs-state-neutral",
-                "Rejected" or "BookingRejected" => "gs-state-danger",
+                "Rejected" or "BookingRejected" or "Expired" => "gs-state-danger",
                 "Confirmed" or "Paid" => "gs-state-success",
                 _ => "gs-state-pending"
             };
             var statusLabel = status switch
             {
                 "OfferReady" => "Offer ready",
+                "Expired" => "Offer expired",
                 "OfferAcceptancePending" => "Awaiting approval",
                 "WithdrawalPending" => "Withdrawal pending",
                 "OfferDeclined" => "Offer declined",
                 "BookingRejected" => "Booking rejected",
                 _ => status
             };
-            <div class="col-12" data-inquiry-status="@status">
+            <div class="col-12" data-inquiry-id="@inquiry.InquiryId" data-inquiry-status="@status">
                 <article class="card gs-history-card @(status == "OfferReady" ? "gs-offer-ready" : "")">
                     <div class="card-body p-4">
                         <div class="row align-items-center g-3">
@@ -97,4 +106,8 @@ else
         }
     </div>
     <p class="small text-muted mt-4">Offers, bookings, payment status and pickup updates are confirmed by Admin.</p>
+}
+
+@section Scripts {
+    <script src="~/js/inquiry-live.js" asp-append-version="true"></script>
 }
