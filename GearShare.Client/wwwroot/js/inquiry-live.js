@@ -15,12 +15,11 @@
         document.querySelector("[data-inquiry-history-message]");
     const originalVersion = detail?.dataset.inquiryLiveVersion || "";
     const originalHistory = new Map(
-        Array.from(document.querySelectorAll("[data-inquiry-status]"))
-            .map(row => {
-                const link = row.querySelector('a[href*="/RentalBasket/Details/"]');
-                const id = link?.getAttribute("href")?.split("/").pop()?.toLowerCase();
-                return [id, row.dataset.inquiryStatus || ""];
-            })
+        Array.from(document.querySelectorAll("[data-inquiry-id]"))
+            .map(row => [
+                (row.dataset.inquiryId || "").toLowerCase(),
+                row.dataset.inquiryStatus || ""
+            ])
             .filter(([id]) => !!id)
     );
 
