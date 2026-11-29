@@ -5,8 +5,9 @@
     var hasEquipment = ViewData["HasEquipment"] is true;
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+<div class="gs-admin-page-heading d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
+        <span class="gs-admin-eyebrow">WORKSPACE / MAINTENANCE</span>
         <h1 class="mb-2">Schedule maintenance</h1>
         <p class="text-muted mb-0">
             Record when equipment units will be out of service.
@@ -130,8 +131,7 @@
                     and returns on the return-to-service date.
                 </p>
                 <p class="text-muted">
-                    November 14 to November 16 means two maintenance days:
-                    November 14 and 15.
+                    The end date is excluded from the maintenance period.
                 </p>
 
                 <hr />
