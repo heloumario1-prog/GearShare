@@ -23,6 +23,10 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/GearShare.Client.styles.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @if (controller == "RentalBasket" && action == "Details")
+    {
+        <link rel="stylesheet" href="~/css/inquiry-stepper.css" asp-append-version="true" />
+    }
     <link rel="stylesheet" href="~/css/ai-navigation.css" asp-append-version="true" />
     @if (isAiGuide)
     {
