@@ -449,6 +449,35 @@ public sealed class RentalBasketController(
         return View(inquiries);
     }
 
+    // Authenticated status check for the customer's open inquiry page.
+    // The RabbitMQ inbox remains the only writer of offer/rejection state.
+    [HttpGet]
+    [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+    public async Task<IActionResult> InquiryStatus(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        string? customerId = userManager.GetUserId(User);
+
+        if (customerId is null)
+            return Challenge();
+
+        if (id == Guid.Empty)
+            return NotFound();
+
+        string? status = await db.RentalInquiries
+            .AsNoTracking()
+            .Where(x => x.InquiryId == id &&
+                        x.CustomerId == customerId)
+            .Select(x => x.Status)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (status is null)
+            return NotFound();
+
+        return Json(new { status });
+    }
+
     [HttpGet]
     public async Task<IActionResult> Details(
         Guid id,

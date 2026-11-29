@@ -44,7 +44,9 @@
 }
 
 
-<div class="gs-inquiry-detail">
+<div class="gs-inquiry-detail"
+     data-inquiry-live-status="@Model.Status"
+     data-inquiry-live-url="@Url.Action("InquiryStatus", "RentalBasket", new { id = Model.InquiryId })">
     <nav aria-label="Breadcrumb" class="mb-3">
         <ol class="breadcrumb gs-breadcrumb">
             <li class="breadcrumb-item"><a asp-controller="RentalBasket" asp-action="History">My Rental Inquiries</a></li>
@@ -104,6 +106,13 @@
         </div>
         <p class="small text-muted mt-3 mb-0">Admin confirms each stage. An inquiry may also be declined, rejected or withdrawn.</p>
     </section>
+
+    @if (Model.Status == "PendingOffer")
+    {
+        <p class="small text-muted mb-3" data-inquiry-live-message role="status" aria-live="polite">
+            Waiting for Admin's response. This page checks for updates automatically.
+        </p>
+    }
 
     <section class="card gs-next-step mb-4" aria-labelledby="nextStepTitle">
         <div class="card-body">
@@ -812,3 +821,7 @@
         </div>
     }
 </div>
+
+@section Scripts {
+    <script src="~/js/inquiry-live.js" asp-append-version="true"></script>
+}
