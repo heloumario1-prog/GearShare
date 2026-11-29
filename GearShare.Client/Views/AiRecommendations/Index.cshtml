@@ -6,125 +6,74 @@
 
 <section class="gs-ai" aria-labelledby="gsAiTitle">
     <div class="gs-ai-shell">
-        <div class="gs-ai-hero">
-            <div class="gs-ai-hero-content">
-                <div class="gs-ai-eyebrow">
-                    <span class="gs-ai-status-dot" aria-hidden="true"></span>
-                    GEARSHARE / SMART RECOMMENDATIONS
+        <header class="gs-ai-intro">
+            <span class="gs-ai-eyebrow">✳ AI GEAR GUIDE</span>
+            <h1 id="gsAiTitle">Find the right gear<span>.</span></h1>
+            <p>Describe what you're planning. We'll suggest up to three matching items from GearShare's catalog.</p>
+        </header>
+
+        <div class="gs-ai-request-card">
+            <form asp-controller="AiRecommendations" asp-action="Index" method="post" data-ai-form>
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly" class="gs-ai-validation" role="alert"></div>
+
+                <div class="gs-ai-field">
+                    <label asp-for="CustomerRequest" class="gs-ai-label">What do you need?</label>
+                    <textarea asp-for="CustomerRequest"
+                              class="gs-ai-textarea"
+                              rows="4"
+                              minlength="10"
+                              maxlength="500"
+                              data-ai-request
+                              aria-describedby="gsAiFieldHint gsAiCharCount"
+                              placeholder="For example: I need a camera and lighting for an indoor interview, around $100 per day."
+                              required></textarea>
+                    <div class="gs-ai-field-footer">
+                        <span id="gsAiFieldHint">Mention your project and budget for better matches.</span>
+                        <span id="gsAiCharCount" data-ai-char-count>0 / 500</span>
+                    </div>
+                    <span asp-validation-for="CustomerRequest" class="gs-ai-field-error"></span>
                 </div>
-                <h1 id="gsAiTitle">The right gear.<br /><span>Without the guesswork.</span></h1>
-                <p class="gs-ai-hero-intro">
-                    Tell us what you're creating, where you're going or what you're planning.
-                    We'll find the most relevant equipment from our actual rental catalog.
+
+                <div class="gs-ai-examples" aria-label="Example requests">
+                    <span class="gs-ai-examples-label">TRY AN EXAMPLE</span>
+                    <div class="gs-ai-example-buttons">
+                        <button type="button"
+                                data-ai-prompt="I'm filming a professional interview indoors. I need a camera, microphone and lighting for around $100 per day.">Interview</button>
+                        <button type="button"
+                                data-ai-prompt="I'm planning a camping weekend with friends and need practical outdoor equipment on a moderate budget.">Camping</button>
+                        <button type="button"
+                                data-ai-prompt="I'm presenting at an event and need projection and presentation equipment that is easy to set up.">Presentation</button>
+                    </div>
+                </div>
+
+                <div class="gs-ai-actions">
+                    <button type="submit" class="gs-ai-submit" data-ai-submit>
+                        <span data-ai-submit-label>Get recommendations</span>
+                        <span aria-hidden="true">↗</span>
+                    </button>
+                    <a asp-controller="Catalog" asp-action="Index" class="gs-ai-secondary-link">
+                        Browse catalog
+                    </a>
+                </div>
+
+                <p class="gs-ai-privacy">
+                    Your request and public catalog details are sent to Google's Gemini API.
+                    Don't include sensitive personal or payment information.
                 </p>
-                <div class="gs-ai-hero-chips" aria-label="Recommendation highlights">
-                    <span>✳ Powered by Gemini</span>
-                    <span>↗ Real catalog items</span>
-                    <span>◇ No booking commitment</span>
-                </div>
-            </div>
-            <aside class="gs-ai-hero-aside" aria-label="How it works">
-                <span class="gs-ai-aside-kicker">HOW IT WORKS</span>
-                <ol class="gs-ai-steps">
-                    <li><span>01</span><div><strong>Describe the plan</strong><small>Share your event, project or budget</small></div></li>
-                    <li><span>02</span><div><strong>Explore your matches</strong><small>Get up to three catalog-based suggestions</small></div></li>
-                    <li><span>03</span><div><strong>Choose your equipment</strong><small>Check details and rental availability</small></div></li>
-                </ol>
-            </aside>
-        </div>
-
-        <div class="gs-ai-main-grid">
-            <div class="gs-ai-request-card">
-                <div class="gs-ai-card-heading">
-                    <div>
-                        <span class="gs-ai-kicker">01 / YOUR REQUIREMENTS</span>
-                        <h2>What are you planning?</h2>
-                        <p>Give us the details. The more specific, the better the match.</p>
-                    </div>
-                    <span class="gs-ai-heading-symbol" aria-hidden="true">✳</span>
-                </div>
-
-                <form asp-controller="AiRecommendations"
-                      asp-action="Index"
-                      method="post"
-                      data-ai-form>
-                    @Html.AntiForgeryToken()
-
-                    <div asp-validation-summary="ModelOnly"
-                         class="gs-ai-validation"
-                         role="alert"></div>
-
-                    <div class="gs-ai-field">
-                        <label asp-for="CustomerRequest" class="gs-ai-label">Describe what you need <span aria-hidden="true">*</span></label>
-                        <textarea asp-for="CustomerRequest"
-                                  class="gs-ai-textarea"
-                                  rows="5"
-                                  minlength="10"
-                                  maxlength="500"
-                                  data-ai-request
-                                  aria-describedby="gsAiFieldHint gsAiCharCount"
-                                  placeholder="I'm filming an indoor interview and need a camera, audio and lighting. My budget is around $100 per day."
-                                  required></textarea>
-                        <div class="gs-ai-field-footer">
-                            <span id="gsAiFieldHint">Include your purpose, location, and daily budget if you have one.</span>
-                            <span id="gsAiCharCount" data-ai-char-count aria-live="off">0 / 500</span>
-                        </div>
-                        <span asp-validation-for="CustomerRequest" class="gs-ai-field-error"></span>
-                    </div>
-
-                    <div class="gs-ai-examples">
-                        <span class="gs-ai-examples-label">TRY AN EXAMPLE</span>
-                        <div class="gs-ai-example-buttons">
-                            <button type="button" data-ai-prompt="I'm filming a professional interview indoors. I need a camera, microphone and lighting for around $100 per day.">Indoor interview <span aria-hidden="true">↗</span></button>
-                            <button type="button" data-ai-prompt="I'm planning a camping weekend with friends and need practical outdoor equipment on a moderate budget.">Camping trip <span aria-hidden="true">↗</span></button>
-                            <button type="button" data-ai-prompt="I'm presenting at an event and need projection and presentation equipment that is easy to set up.">Presentation <span aria-hidden="true">↗</span></button>
-                        </div>
-                    </div>
-
-                    <div class="gs-ai-form-bottom">
-                        <div class="gs-ai-privacy">
-                            <span class="gs-ai-privacy-icon" aria-hidden="true">ⓘ</span>
-                            <p>Your description and public catalog details are sent to Google's Gemini API.
-                               Avoid sharing sensitive personal or payment information.</p>
-                        </div>
-                        <div class="gs-ai-actions">
-                            <button type="submit" class="gs-ai-submit" data-ai-submit>
-                                <span aria-hidden="true">✳</span>
-                                <span data-ai-submit-label>Find my gear</span>
-                                <span aria-hidden="true">↗</span>
-                            </button>
-                            <a asp-controller="Catalog" asp-action="Index" class="gs-ai-secondary-link">
-                                Browse all equipment <span aria-hidden="true">↗</span>
-                            </a>
-                        </div>
-                    </div>
-                </form>
-            </div>
-
-            <aside class="gs-ai-tip-card" aria-labelledby="gsAiTipHeading">
-                <span class="gs-ai-kicker">THE GEARSHARE WAY</span>
-                <h2 id="gsAiTipHeading">Good plans start with the right kit<span>.</span></h2>
-                <p>Skip the endless browsing. Tell us the outcome you want, and we'll narrow down the options.</p>
-                <div class="gs-ai-tip-divider"></div>
-                <div class="gs-ai-tip-line"><span>01</span> Recommendations use real catalog equipment</div>
-                <div class="gs-ai-tip-line"><span>02</span> Daily prices come from GearShare</div>
-                <div class="gs-ai-tip-line"><span>03</span> Availability is confirmed during booking</div>
-                <div class="gs-ai-tip-bottom"><span aria-hidden="true">✳</span> BUILT FOR BETTER RENTALS</div>
-            </aside>
+            </form>
         </div>
 
         @if (Model.Result is { } result)
         {
-            <section class="gs-ai-results" data-ai-results aria-labelledby="gsAiResultsTitle">
-                <div class="gs-ai-results-top">
-                    <div>
-                        <span class="gs-ai-kicker">02 / THE RESULTS</span>
-                        <h2 id="gsAiResultsTitle">Your gear matches<span>.</span></h2>
-                    </div>
+            <section class="gs-ai-results" aria-labelledby="gsAiResultsTitle" data-ai-results>
+                <div class="gs-ai-results-heading">
+                    <h2 id="gsAiResultsTitle">Your matches</h2>
                     @if (result.Success)
                     {
-                        <span class="gs-ai-results-count">
-                            @result.Recommendations.Count @(result.Recommendations.Count == 1 ? "MATCH" : "MATCHES") FOUND
+                        <span class="gs-ai-match-count">
+                            @result.Recommendations.Count @(result.Recommendations.Count == 1 ? "recommendation" : "recommendations")
                         </span>
                     }
                 </div>
@@ -132,76 +81,46 @@
                 @if (!result.Success)
                 {
                     <div class="gs-ai-message gs-ai-message--warning" role="alert">
-                        <span aria-hidden="true">!</span>
-                        <div>
-                            <strong>Recommendations unavailable</strong>
-                            <p>@result.Message</p>
-                            <small>Your catalog is still available to browse.</small>
-                        </div>
+                        <strong>Recommendations unavailable</strong>
+                        <p>@result.Message</p>
                     </div>
                 }
                 else if (result.Recommendations.Count == 0)
                 {
                     <div class="gs-ai-message" role="status">
-                        <span aria-hidden="true">◇</span>
-                        <div>
-                            <strong>No close matches this time</strong>
-                            <p>@result.Message Try a broader description or explore the equipment catalog.</p>
-                            <a asp-controller="Catalog" asp-action="Index">Browse equipment ↗</a>
-                        </div>
+                        <strong>No close matches found</strong>
+                        <p>@result.Message Try a broader description or browse the catalog.</p>
                     </div>
                 }
                 else
                 {
-                    <p class="gs-ai-results-intro">@result.Message</p>
                     <div class="gs-ai-recommendation-grid">
                         @foreach (var recommendation in result.Recommendations)
                         {
                             var equipment = recommendation.Equipment;
-
                             <article class="gs-ai-equipment-card">
-                                <div class="gs-ai-equipment-media">
-                                    @if (!string.IsNullOrWhiteSpace(equipment.ImageUrl))
-                                    {
-                                        <img src="@equipment.ImageUrl"
-                                             loading="lazy"
-                                             alt="@equipment.Name" />
-                                    }
-                                    else
-                                    {
-                                        <div class="gs-ai-image-placeholder" aria-label="No image available">
-                                            <span aria-hidden="true">▣</span>
-                                            <small>NO PRODUCT IMAGE</small>
-                                        </div>
-                                    }
-                                    <span class="gs-ai-image-tag">AI MATCH</span>
-                                </div>
-                                <div class="gs-ai-equipment-body">
-                                    <div class="gs-ai-equipment-meta">
-                                        <span class="gs-ai-category">@equipment.Category.Name</span>
-                                        <span class="gs-ai-sku">@equipment.Sku</span>
+                                @if (!string.IsNullOrWhiteSpace(equipment.ImageUrl))
+                                {
+                                    <div class="gs-ai-equipment-media">
+                                        <img src="@equipment.ImageUrl" alt="@equipment.Name" loading="lazy" />
                                     </div>
+                                }
+                                <div class="gs-ai-equipment-body">
+                                    <span class="gs-ai-category">@equipment.Category.Name</span>
                                     <h3>@equipment.Name</h3>
                                     @if (!string.IsNullOrWhiteSpace(equipment.Description))
                                     {
                                         <p class="gs-ai-description">@equipment.Description</p>
                                     }
-                                    <div class="gs-ai-reason">
-                                        <span>✳ WHY THIS FITS</span>
-                                        <p>@recommendation.Reason</p>
-                                    </div>
+                                    <p class="gs-ai-reason">@recommendation.Reason</p>
                                     <div class="gs-ai-equipment-footer">
                                         <div class="gs-ai-rate">
-                                            <small>DAILY RATE</small>
-                                            <strong>@equipment.DailyPrice.ToString("N2") <span>@equipment.Currency / day</span></strong>
+                                            <small>Per day</small>
+                                            <strong>@equipment.DailyPrice.ToString("N2") <span>@equipment.Currency</span></strong>
                                         </div>
-                                        <a asp-controller="Catalog"
-                                           asp-action="Details"
+                                        <a asp-controller="Catalog" asp-action="Details"
                                            asp-route-id="@equipment.Id"
-                                           class="gs-ai-details-link"
-                                           aria-label="View details for @equipment.Name">
-                                            View details <span aria-hidden="true">↗</span>
-                                        </a>
+                                           class="gs-ai-details-link">View equipment ↗</a>
                                     </div>
                                 </div>
                             </article>
@@ -210,8 +129,8 @@
                 }
 
                 <p class="gs-ai-disclaimer">
-                    AI recommendations may be inaccurate. Check equipment details before booking.
-                    Catalog prices are shown for reference; availability is confirmed separately.
+                    AI suggestions aren't guaranteed. Prices come from the live GearShare catalog;
+                    availability is confirmed during booking.
                 </p>
             </section>
         }
@@ -224,19 +143,18 @@
         (() => {
             const form = document.querySelector("[data-ai-form]");
             const input = form?.querySelector("[data-ai-request]");
-            const counter = document.querySelector("[data-ai-char-count]");
+            const counter = form?.querySelector("[data-ai-char-count]");
             if (!form || !input) return;
 
             const updateCount = () => {
                 if (counter) counter.textContent = input.value.length + " / 500";
             };
-
             input.addEventListener("input", updateCount);
             updateCount();
 
-            for (const example of document.querySelectorAll("[data-ai-prompt]")) {
-                example.addEventListener("click", () => {
-                    input.value = example.dataset.aiPrompt || "";
+            for (const button of form.querySelectorAll("[data-ai-prompt]")) {
+                button.addEventListener("click", () => {
+                    input.value = button.dataset.aiPrompt || "";
                     updateCount();
                     input.focus();
                     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -245,9 +163,9 @@
 
             form.addEventListener("submit", () => {
                 if (!form.checkValidity()) return;
-                const button = form.querySelector("[data-ai-submit]");
+                const submit = form.querySelector("[data-ai-submit]");
                 const label = form.querySelector("[data-ai-submit-label]");
-                if (button) button.disabled = true;
+                if (submit) submit.disabled = true;
                 if (label) label.textContent = "Finding your gear…";
             });
         })();
