@@ -1,6 +1,8 @@
 @model IReadOnlyList<GearShare.Client.Models.RentalInquiry>
 @{
     ViewData["Title"] = "My Rental Inquiries";
+    var expiredOfferIds = ViewData["ExpiredOfferIds"] as HashSet<Guid>
+        ?? new HashSet<Guid>();
 }
 <section class="gs-catalog-heading" data-inquiry-history-url="@Url.Action("HistoryStatus", "RentalBasket")">
     <span class="gs-section-kicker">Your activity</span>
@@ -42,19 +44,25 @@ else
     <div class="row g-3">
         @foreach (var inquiry in Model)
         {
-            var status = inquiry.Status ?? "";
+            // Use the same server-time expiry display as Inquiry Details.
+            // "Expired" is a display-only status; SQL status stays unchanged.
+            var status = inquiry.Status == "OfferReady" &&
+                         expiredOfferIds.Contains(inquiry.InquiryId)
+                ? "Expired"
+                : inquiry.Status ?? "";
             var statusClass = status switch
             {
                 "OfferReady" => "gs-state-ready",
                 "OfferAcceptancePending" or "WithdrawalPending" => "gs-state-pending",
                 "Withdrawn" or "OfferDeclined" or "Cancelled" => "gs-state-neutral",
-                "Rejected" or "BookingRejected" => "gs-state-danger",
+                "Rejected" or "BookingRejected" or "Expired" => "gs-state-danger",
                 "Confirmed" or "Paid" => "gs-state-success",
                 _ => "gs-state-pending"
             };
             var statusLabel = status switch
             {
                 "OfferReady" => "Offer ready",
+                "Expired" => "Offer expired",
                 "OfferAcceptancePending" => "Awaiting approval",
                 "WithdrawalPending" => "Withdrawal pending",
                 "OfferDeclined" => "Offer declined",

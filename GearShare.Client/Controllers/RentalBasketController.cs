@@ -447,6 +447,23 @@ public sealed class RentalBasketController(
             .OrderByDescending(x => x.SubmittedAtUtc)
             .ToListAsync(cancellationToken);
 
+        // Expiration is derived from server time, not an inbox status change.
+        // Keep the persisted "OfferReady" state unchanged; only its display
+        // becomes expired when the offer deadline has passed.
+        var readyIds = inquiries
+            .Where(x => x.Status == "OfferReady")
+            .Select(x => x.InquiryId)
+            .ToArray();
+
+        var expiredOfferIds = await db.RentalOffers
+            .AsNoTracking()
+            .Where(x => readyIds.Contains(x.InquiryId) &&
+                        x.ExpiresAtUtc <= DateTime.UtcNow)
+            .Select(x => x.InquiryId)
+            .ToListAsync(cancellationToken);
+
+        ViewData["ExpiredOfferIds"] = expiredOfferIds.ToHashSet();
+
         return View(inquiries);
     }
 
@@ -533,10 +550,21 @@ public sealed class RentalBasketController(
         if (customerId is null)
             return Challenge();
 
+        DateTime nowUtc = DateTime.UtcNow;
+
         var inquiries = await db.RentalInquiries.AsNoTracking()
             .Where(x => x.CustomerId == customerId)
             .OrderBy(x => x.InquiryId)
-            .Select(x => new { id = x.InquiryId, status = x.Status })
+            .Select(x => new
+            {
+                id = x.InquiryId,
+                status = x.Status == "OfferReady" &&
+                    db.RentalOffers.Any(o =>
+                        o.InquiryId == x.InquiryId &&
+                        o.ExpiresAtUtc <= nowUtc)
+                    ? "Expired"
+                    : x.Status
+            })
             .ToListAsync(cancellationToken);
 
         return Json(new { inquiries });
