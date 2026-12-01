@@ -10,7 +10,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace GearShare.Client.Controllers;
 
-[Authorize]
+[Authorize(Roles = CustomerRoles.Customer)]
 public sealed class CatalogSyncController(
     ApplicationDbContext context,
     IWebHostEnvironment environment,

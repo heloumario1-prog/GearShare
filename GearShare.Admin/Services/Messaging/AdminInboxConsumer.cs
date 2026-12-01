@@ -149,6 +149,17 @@ public sealed class AdminInboxConsumer(
                     deliveryTag: delivery.DeliveryTag,
                     multiple: false,
                     cancellationToken: stoppingToken);
+                // Push only after durable processing and ACK; never retry a broker
+                // delivery because a browser notification failed.
+                try
+                {
+                    await scope.ServiceProvider.GetRequiredService<StaffNotificationService>()
+                        .NotifyAsync(document.RootElement.GetProperty("messageId").GetGuid(), stoppingToken);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(ex, "Staff notification push failed; feed reconciliation will recover.");
+                }
             }
             catch (OperationCanceledException)
                 when (stoppingToken.IsCancellationRequested)

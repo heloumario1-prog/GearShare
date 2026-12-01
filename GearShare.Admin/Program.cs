@@ -1,5 +1,8 @@
 using GearShare.Admin.Data;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using GearShare.Admin.Services;
 using GearShare.Admin.Services.Messaging;
@@ -29,14 +32,32 @@ namespace GearShare.Admin
                 options.SignIn.RequireConfirmedAccount = true)
                 .AddRoles<IdentityRole>()
                 .AddEntityFrameworkStores<ApplicationDbContext>();
-            // Keep Client and Admin sessions independent on localhost.
-            builder.Services.ConfigureApplicationCookie(options =>
+            const string applicationName = "GearShare.Admin";
+            var dataProtection = builder.Services.AddDataProtection()
+                .SetApplicationName(applicationName);
+            var keyDirectory = builder.Configuration["DataProtection:KeyDirectory"];
+            if (!string.IsNullOrWhiteSpace(keyDirectory))
             {
-                options.Cookie.Name = "GearShare.Admin.Auth";
-            });
+                dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keyDirectory));
+            }
 
+            // Browser cookies are scoped by host and path, so localhost ports share them.
+            builder.Services.ConfigureApplicationCookie(options => options.Cookie.Name = $"{applicationName}.Auth");
+            builder.Services.ConfigureExternalCookie(options => options.Cookie.Name = $"{applicationName}.External");
+            builder.Services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorUserIdScheme,
+                options => options.Cookie.Name = $"{applicationName}.TwoFactorUserId");
+            builder.Services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorRememberMeScheme,
+                options => options.Cookie.Name = $"{applicationName}.TwoFactorRememberMe");
+            builder.Services.AddAntiforgery(options => options.Cookie.Name = $"{applicationName}.Antiforgery");
+            builder.Services.Configure<CookieTempDataProviderOptions>(
+                options => options.Cookie.Name = $"{applicationName}.TempData");
 
             builder.Services.AddControllersWithViews();
+            builder.Services.AddScoped<GearShare.Admin.Repositories.IReportingRepository, GearShare.Admin.Repositories.ReportingRepository>();
+            builder.Services.AddScoped<ReportingService>();
+            builder.Services.AddScoped<GearShare.Admin.Repositories.IDashboardRepository, GearShare.Admin.Repositories.DashboardRepository>();
+            builder.Services.AddSignalR();
+            builder.Services.AddScoped<StaffNotificationService>();
             builder.Services.AddScoped<EquipmentAvailabilityService>();
             builder.Services.AddScoped<BookingCancellationService>();
             builder.Services.AddScoped<BookingWithdrawalService>();
@@ -81,6 +102,12 @@ namespace GearShare.Admin
                 sp.GetRequiredService<RabbitMqConnectionManager>());
             builder.Services.AddHostedService<OutboxPublisher>();
             builder.Services.AddHostedService<AdminInboxConsumer>();
+
+            // /health: database must be reachable; a lost broker connection is
+            // Degraded because the Outbox keeps messages until it returns.
+            builder.Services.AddHealthChecks()
+                .AddCheck<DatabaseHealthCheck>("database")
+                .AddCheck<RabbitMqHealthCheck>("rabbitmq");
             // Recheck Identity security stamps on each authenticated request.
             // This makes disabled/deleted accounts lose existing access promptly.
             builder.Services.Configure<SecurityStampValidatorOptions>(options =>
@@ -128,6 +155,8 @@ namespace GearShare.Admin
             app.UseAuthentication();
             app.UseAuthorization();
 
+            app.MapHub<GearShare.Admin.Hubs.StaffNotificationHub>("/hubs/staff-notifications", options => options.CloseOnAuthenticationExpiration = true).RequireAuthorization();
+            app.MapHealthChecks("/health").AllowAnonymous();
             app.MapStaticAssets();
 
             app.MapControllerRoute(

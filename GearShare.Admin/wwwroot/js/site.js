@@ -9,6 +9,7 @@
         const status = document.querySelector("[data-dashboard-status]");
         const sectionSelectors = [
             "[data-dashboard-snapshot]",
+            "[data-dashboard-reservations]",
             "[data-dashboard-inventory]",
             "[data-dashboard-stock]"
         ];

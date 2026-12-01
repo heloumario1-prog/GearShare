@@ -1,4 +1,5 @@
-﻿
+﻿using GearShare.Client.Data;
+
 using GearShare.Client.Services;
 using GearShare.Client.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -6,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace GearShare.Client.Controllers;
 
-[Authorize]
+[Authorize(Roles = CustomerRoles.Customer)]
 public sealed class AiRecommendationsController(
     GeminiRecommendationService recommendationService)
     : Controller

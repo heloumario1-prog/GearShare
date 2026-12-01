@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GearShare.Client.Controllers;
 
-[Authorize]
+[Authorize(Roles = CustomerRoles.Customer)]
 public sealed class DummyPaymentsController(
     ApplicationDbContext db,
     UserManager<IdentityUser> userManager,

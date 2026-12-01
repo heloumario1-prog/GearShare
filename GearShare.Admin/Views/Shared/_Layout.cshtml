@@ -1,8 +1,11 @@
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
-    var isStaffUser = User.IsInRole("Admin") || User.IsInRole("Staff");
+    var isStaffUser = User.IsInRole("Admin") || User.IsInRole("Staff") || User.IsInRole("Manager");
     var isAuthPage = (Context.Request.Path.Value ?? "")
         .StartsWith("/Identity/Account/Login", StringComparison.OrdinalIgnoreCase);
+    var identityPage = ViewContext.RouteData.Values["page"]?.ToString();
+    var isPasswordRecovery = string.Equals(identityPage, "/Account/ForgotPassword", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(identityPage, "/Account/ResetPassword", StringComparison.OrdinalIgnoreCase);
 }
 <!doctype html>
 <html lang="en">
@@ -40,6 +43,12 @@
                     <a asp-controller="Maintenance" asp-action="Index"
                        class="gs-nav-link @(controller == "Maintenance" ? "active" : "")"
                        aria-current="@(controller == "Maintenance" ? "page" : null)"><span class="gs-nav-icon" aria-hidden="true">⚙</span>Maintenance</a>
+                    @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                    {
+                        <a asp-controller="Reports" asp-action="Index"
+                           class="gs-nav-link @(controller == "Reports" ? "active" : "")"
+                           aria-current="@(controller == "Reports" ? "page" : null)"><span class="gs-nav-icon" aria-hidden="true">▥</span>Reports</a>
+                    }
                     <p class="gs-nav-label gs-nav-label-secondary">Rentals</p>
                     <a asp-controller="Reservations" asp-action="Index"
                        class="gs-nav-link @(controller == "Reservations" ? "active" : "")"
@@ -75,10 +84,17 @@
                             <span class="gs-topbar-subtitle">@(ViewData["Title"] ?? "Overview")</span>
                         </nav>
                     </div>
-                    <div class="gs-user"><partial name="_LoginPartial" /></div>
+                    <div class="gs-user">
+                    @if (isStaffUser)
+                    {
+                        <a asp-area="" asp-controller="Notifications" asp-action="Index" class="btn btn-outline-secondary gs-bell" aria-label="Notifications">
+                            <span aria-hidden="true">🔔</span> <span id="gs-unread-count" class="badge bg-danger" hidden>0</span>
+                        </a>
+                    }
+                    <partial name="_LoginPartial" /></div>
                 </header>
             }
-            <main id="mainContent" class="gs-main @(isAuthPage ? "gs-admin-login-main" : "")" role="main">@RenderBody()</main>
+            <main id="mainContent" class="gs-main @(isAuthPage ? "gs-admin-login-main" : "") @(isPasswordRecovery ? "gs-admin-password-recovery" : "")" role="main">@RenderBody()</main>
             @if (!isAuthPage)
             {
                 <footer class="gs-footer">© @DateTime.Now.Year GearShare</footer>
@@ -88,6 +104,13 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (isStaffUser)
+    {
+        <div id="gs-notification-config" data-url="@Url.Action("Feed", "Notifications", new { area = "" })" hidden></div>
+        <div id="gs-notification-toasts" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index:1100" aria-live="polite"></div>
+        <script src="~/lib/signalr/signalr.min.js"></script>
+        <script src="~/js/notifications.js" asp-append-version="true"></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

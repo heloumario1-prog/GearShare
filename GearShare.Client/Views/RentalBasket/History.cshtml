@@ -54,20 +54,14 @@ else
             {
                 "OfferReady" => "gs-state-ready",
                 "OfferAcceptancePending" or "WithdrawalPending" => "gs-state-pending",
-                "Withdrawn" or "OfferDeclined" or "Cancelled" => "gs-state-neutral",
+                "Withdrawn" or "OfferDeclined" or "BookingCancelled" => "gs-state-neutral",
                 "Rejected" or "BookingRejected" or "Expired" => "gs-state-danger",
-                "Confirmed" or "Paid" => "gs-state-success",
+                "BookingConfirmed" or "BookingPaid" => "gs-state-success",
                 _ => "gs-state-pending"
             };
             var statusLabel = status switch
             {
-                "OfferReady" => "Offer ready",
-                "Expired" => "Offer expired",
-                "OfferAcceptancePending" => "Awaiting approval",
-                "WithdrawalPending" => "Withdrawal pending",
-                "OfferDeclined" => "Offer declined",
-                "BookingRejected" => "Booking rejected",
-                _ => status
+                _ => GearShare.Client.Services.InquiryStatusText.Label(status)
             };
             <div class="col-12" data-inquiry-id="@inquiry.InquiryId" data-inquiry-status="@status">
                 <article class="card gs-history-card @(status == "OfferReady" ? "gs-offer-ready" : "")">

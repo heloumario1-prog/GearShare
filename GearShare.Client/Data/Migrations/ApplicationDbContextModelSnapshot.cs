@@ -22,6 +22,20 @@ namespace GearShare.Client.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("GearShare.Client.Models.CustomerNotification", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uniqueidentifier");
+                    b.Property<string>("CustomerId").IsRequired().HasMaxLength(450).HasColumnType("nvarchar(450)");
+                    b.Property<Guid>("InquiryId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("Title").IsRequired().HasMaxLength(160).HasColumnType("nvarchar(160)");
+                    b.Property<string>("Message").IsRequired().HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
+                    b.Property<DateTime?>("ReadAtUtc").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("CustomerId", "ReadAtUtc", "CreatedAtUtc");
+                    b.ToTable("Notifications");
+                });
+
             modelBuilder.Entity("GearShare.Client.Models.Equipment", b =>
                 {
                     b.Property<Guid>("Id")

@@ -225,15 +225,24 @@ public sealed class StockTests(SqlFixture sql) : IClassFixture<SqlFixture>
     [InlineData("rejected")]
     [InlineData("cancelled")]
     [InlineData("maintenance")]
-    public async Task History_blocks_controller_deletion_and_database_foreign_key(string history)
+    public async Task History_is_kept_when_deactivating_and_blocks_database_deletion(string history)
     {
         var e = await Equipment();
         if (history == "maintenance") await Maintenance(e, 1, -20, -19, true);
         else await Request(e, status: Enum.Parse<ReservationStatus>(history, true));
+        // Deactivation is logical: it succeeds and keeps the row and its history.
         await using (var db = sql.Context())
         {
-            var c = Equipments(db); Assert.IsType<ViewResult>(await c.DeleteConfirmed(e.Id)); Assert.False(c.ModelState.IsValid);
+            var c = Equipments(db); Assert.IsType<RedirectToActionResult>(await c.DeleteConfirmed(e.Id));
         }
+        await using (var after = sql.Context())
+        {
+            var kept = await after.Equipment.FindAsync(e.Id);
+            Assert.NotNull(kept); Assert.False(kept!.IsActive);
+            Assert.True(await after.ReservationItems.AnyAsync(i => i.EquipmentId == e.Id)
+                || await after.EquipmentMaintenances.AnyAsync(m => m.EquipmentId == e.Id));
+        }
+        // Physical deletion is still impossible at the database level.
         await using var check = sql.Context(); check.Remove((await check.Equipment.FindAsync(e.Id))!);
         await Assert.ThrowsAsync<DbUpdateException>(() => check.SaveChangesAsync());
     }

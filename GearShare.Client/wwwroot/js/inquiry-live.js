@@ -24,6 +24,10 @@
             .filter(([id]) => !!id)
     );
 
+    let connection = null;
+    let connecting = false;
+    let nextConnectAt = 0;
+    let refreshQueued = false;
     let stopped = false;
     let pending = null;
     let timer = null;
@@ -68,7 +72,8 @@
 
     function schedule() {
         if (!stopped && !updateWaiting) {
-            timer = window.setTimeout(check, delay);
+            window.clearTimeout(timer);
+            timer = window.setTimeout(check, connection?.state === "Connected" ? 30000 : delay);
         }
     }
 
@@ -79,6 +84,7 @@
             return;
         }
 
+        ensureConnection();
         pending = new AbortController();
         const activeRequest = pending;
         const timeout = window.setTimeout(() => activeRequest.abort(), 10000);
@@ -130,11 +136,46 @@
         } finally {
             window.clearTimeout(timeout);
             if (pending === activeRequest) pending = null;
-            schedule();
+            if (refreshQueued) {
+                refreshQueued = false;
+                checkNow();
+            } else {
+                schedule();
+            }
         }
     }
 
+    function ensureConnection() {
+        if (stopped || connecting || !window.signalR || Date.now() < nextConnectAt) return;
+        if (!connection) {
+            connection = new signalR.HubConnectionBuilder()
+                .withUrl("/hubs/rentals")
+                .withAutomaticReconnect()
+                .build();
+            connection.on("RentalChanged", checkNow);
+            connection.onreconnecting(checkNow);
+            connection.onreconnected(checkNow);
+            connection.onclose(() => {
+                nextConnectAt = Date.now() + 5000;
+                checkNow();
+            });
+        }
+        if (connection.state !== "Disconnected") return;
+        connecting = true;
+        connection.start()
+            .then(checkNow)
+            .catch(() => { nextConnectAt = Date.now() + 10000; })
+            .finally(() => {
+                connecting = false;
+                if (stopped) connection.stop().catch(() => {});
+            });
+    }
+
     function checkNow() {
+        if (pending && !stopped && !updateWaiting) {
+            refreshQueued = true;
+            return;
+        }
         if (!stopped && !updateWaiting && !pending) {
             window.clearTimeout(timer);
             timer = null;
@@ -150,7 +191,9 @@
         stopped = true;
         window.clearTimeout(timer);
         pending?.abort();
+        connection?.stop().catch(() => {});
     }, { once: true });
 
+    ensureConnection();
     timer = window.setTimeout(check, 1200);
 })();

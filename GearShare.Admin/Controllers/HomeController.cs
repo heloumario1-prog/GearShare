@@ -1,4 +1,4 @@
-using GearShare.Admin.Data;
+using GearShare.Admin.Repositories;
 using GearShare.Admin.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -7,51 +7,19 @@ using System.Diagnostics;
 
 namespace GearShare.Admin.Controllers
 {
-    [Authorize(Roles = "Admin,Staff")]
+    [Authorize(Roles = "Admin,Staff,Manager")]
     public class HomeController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IDashboardRepository _context;
 
-        public HomeController(ApplicationDbContext context)
+        public HomeController(IDashboardRepository context)
         {
             _context = context;
         }
 
         public async Task<IActionResult> Index()
         {
-            var equipment = _context.Equipment.AsNoTracking();
-            var categories = _context.EquipmentCategories.AsNoTracking();
-
-            var model = new AdminDashboardViewModel
-            {
-                EquipmentCount = await equipment.CountAsync(),
-
-                ActiveEquipmentCount = await equipment
-                    .CountAsync(e => e.IsActive),
-
-                InactiveEquipmentCount = await equipment
-                    .CountAsync(e => !e.IsActive),
-
-                TotalUnitsOwned = await equipment
-                    .SumAsync(e => (long?)e.TotalQuantity) ?? 0,
-
-                CategoryCount = await categories.CountAsync(),
-
-                ActiveCategoryCount = await categories
-                    .CountAsync(c => c.IsActive),
-
-                ZeroStockEquipmentCount = await equipment
-                    .CountAsync(e => e.IsActive && e.TotalQuantity == 0),
-
-                EquipmentPreview = await equipment
-                    .Include(e => e.Category)
-                    .OrderBy(e => e.Name)
-                    .ThenBy(e => e.Id)
-                    .Take(5)
-                    .ToListAsync()
-            };
-
-            return View(model);
+            return View(await _context.ReadAsync());
         }
 
         public IActionResult Privacy()

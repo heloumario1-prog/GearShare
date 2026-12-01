@@ -183,6 +183,22 @@ public sealed class AdminInboxProcessor(
 
         await handler();
 
+        // Persist operational notice atomically with business changes and Inbox deduplication.
+        var title = envelope.MessageType switch
+        {
+            MessageTypes.RentalInquiryRequested => "Customer rental inquiry received",
+            MessageTypes.RentalOfferAccepted => "Customer accepted a rental offer",
+            MessageTypes.PaymentResultRecorded => "Customer payment result received",
+            MessageTypes.RentalCancellationRequested => "Customer cancellation request received",
+            MessageTypes.RentalReservationWithdrawalRequested => "Customer withdrawal request received",
+            _ => null
+        };
+        if (title != null)
+            context.Notifications.Add(new GearShare.Admin.Models.StaffNotification
+            {
+                Id = envelope.MessageId, Title = title, CreatedAtUtc = DateTime.UtcNow
+            });
+
         context.InboxMessages.Add(new InboxMessage
         {
             MessageId = envelope.MessageId,

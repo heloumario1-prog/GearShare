@@ -1,61 +1,42 @@
-# GearShare — Equipment Rental & Management Platform
+# GearShare — Equipment rental and operations
 
-GearShare lets customers rent cameras, projectors, camping gear, and other equipment for a specific period instead of purchasing them. Customers explore available items, reserve equipment, and manage rentals, while staff handle inventory, reservations, pickups, returns, and equipment condition.
+Two independent ASP.NET Core MVC applications with separate EF Core SQL Server databases and a shared contracts library. RabbitMQ is the only channel between them. Durable Inbox/Outbox tables and dead-letter queues support recovery, and SignalR connects each server to its own browsers.
 
-Advanced Programming university project by Mario Helou and Maher.
+| App | URL (Docker) | Users |
+| --- | --- | --- |
+| Client | http://localhost:5080 | Customers (role `Customer`) |
+| Admin & Reporting | http://localhost:5081 | Admin, Manager, Staff |
+| RabbitMQ Management | http://localhost:15673 | Monitoring queues |
 
-## Project status
+## Features
 
-Planning and repository setup. The features and structure below describe the intended implementation.
+**Client:** equipment catalogue with search and categories, rental basket, inquiries, live offers, booking confirmation, dummy payment gateway, cancellation and withdrawal requests, rental tracking, notification inbox, and an AI Gear Guide (Google Gemini).
 
-## Planned scope
+**Admin:** equipment, category and maintenance management (deactivation keeps history), reservation review and approval, pickups and returns with stock tracking, staff accounts, a live dashboard and notification inbox, and operations reports with Chart.js charts and Excel export. Manager can use staff operations and reports; Admin-only changes stay Admin-only.
 
-One equipment rental business with cameras, projectors, and camping equipment.
+## Run
 
-### Customer application
+See [docs/DOCKER_SETUP.md](docs/DOCKER_SETUP.md). In short, from the repository root:
 
-- Customer registration, login, and profile management.
-- Equipment catalogue with categories, details, prices, and rental dates.
-- Reservation requests and approval tracking.
-- Dummy payment gateway and rental history.
-- Live rental notifications.
-- AI recommendations from the available catalogue based on activity and needs.
+```powershell
+Copy-Item .env.example .env        # fill in private passwords and the seed Admin account
+./scripts/Initialize-DockerDatabases.ps1
+docker compose up -d --build
+```
 
-### Admin application
+Docker builds fetch the pinned SignalR and Chart.js files once; running containers need no CDN access. For non-Docker runs, use `scripts/Install-BrowserAssets.ps1` first (Node/npm required).
 
-- Staff login and role-based access.
-- Equipment, stock, pricing, and maintenance management.
-- Reservation approval or rejection, with availability checks to prevent overbooking.
-- Pickup and return recording, equipment inspections, and damage reports.
-- Rental, utilization, and revenue reports.
+## Architecture and messages
 
-## Architecture
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the architecture diagram, the message catalogue (17 message types with direction, routing key, exchange and queue), and the demonstration scenario. Contract details are in [GearShare.Contracts/README.md](GearShare.Contracts/README.md).
 
-- Two independent C# ASP.NET Core MVC applications.
-- A separate Entity Framework Core database for each application.
-- RabbitMQ for all communication between applications; no shared database or direct app-to-app calls.
-- A shared .NET class library for message contracts.
-- SignalR for live UI updates.
-- Reliable messaging with acknowledgements, retries, dead-letter handling, and duplicate protection.
+## Tests
 
-## Intended solution structure
+```powershell
+dotnet test GearShare.slnx           # unit, SQL-backed and HTTP tests
+cd e2e; npm install; npx playwright install chromium; npm test   # browser tests on the running stack
+```
 
-- `src/GearShare.Client/` — customer application.
-- `src/GearShare.Admin/` — staff and reporting application.
-- `src/GearShare.Contracts/` — shared message contracts.
-- `docs/` — architecture, message catalogue, setup instructions, and demo notes.
+## Audit
 
-Projects will be created together inside one Visual Studio solution.
-
-## Collaboration
-
-- `main`: stable, integrated work.
-- `develop`: integration branch for ongoing development.
-- Create short-lived feature branches from `develop`, such as `feature/mario-equipment-catalogue` or `feature/maher-reservations`.
-- Open pull requests into `develop` and have the other teammate review them.
-- Agree on shared message contracts before implementing publishers and consumers.
-- Keep credentials and API keys out of Git; use .NET User Secrets or environment variables.
-
-## Setup
-
-Application setup commands will be added when the Visual Studio solution and infrastructure are created.
+The final audit (requirements traceability matrix, functional and browser test results, security review, UI/UX changes, screenshots and final report) is in [audit/](audit/).

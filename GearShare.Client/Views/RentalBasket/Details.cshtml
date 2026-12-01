@@ -85,12 +85,8 @@
         var displayStatus = Model.Status switch
         {
             "OfferReady" when offerExpired => "Offer expired",
-            "OfferReady" => "Offer ready",
             "OfferAcceptancePending" => "Awaiting Admin approval",
-            "WithdrawalPending" => "Withdrawal pending",
-            "OfferDeclined" => "Offer declined",
-            "BookingRejected" => "Booking rejected",
-            _ => Model.Status
+            _ => GearShare.Client.Services.InquiryStatusText.Label(Model.Status)
         };
         var detailStatusClass = Model.Status switch
         {
@@ -115,7 +111,7 @@
                 <span class="gs-status-chip @detailStatusClass">@displayStatus</span>
                 @if (booking is not null)
                 {
-                    <div class="small text-muted mt-2">Booking status: <strong>@booking.Status</strong></div>
+                    <div class="small text-muted mt-2">Booking status: <strong>@GearShare.Client.Services.InquiryStatusText.Booking(booking.Status)</strong></div>
                 }
             </div>
         </div>
@@ -477,7 +473,7 @@
             </div>
             <div class="card-body">
                 <p><strong>Booking Reference:</strong> @booking.BookingId</p>
-                <p><strong>Booking Status:</strong> @booking.Status</p>
+                <p><strong>Booking Status:</strong> @GearShare.Client.Services.InquiryStatusText.Booking(booking.Status)</p>
                 <p><strong>Booking Revision:</strong> @booking.Revision</p>
                 <p>
                     <strong>Confirmed at:</strong>
@@ -685,7 +681,7 @@
                             <h5>Cancellation Request Rejected</h5>
                             <p>@cancellationRequest.RejectionReason</p>
                             <p class="mb-0">
-                                Current booking status: @booking.Status
+                                Current booking status: @GearShare.Client.Services.InquiryStatusText.Booking(booking.Status)
                             </p>
                         </div>
                     }

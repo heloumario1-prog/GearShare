@@ -133,10 +133,7 @@ public sealed class OutboxPublisher(
             {
                 message.AttemptCount++;
 
-                int delaySeconds = Math.Min(
-                    300,
-                    5 * (int)Math.Pow(
-                        2, Math.Min(message.AttemptCount - 1, 6)));
+                int delaySeconds = GearShare.Contracts.OutboxRetryPolicy.DelaySeconds(message.AttemptCount);
 
                 message.NextAttemptAtUtc =
                     DateTime.UtcNow.AddSeconds(delaySeconds);

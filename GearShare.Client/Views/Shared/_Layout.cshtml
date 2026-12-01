@@ -6,7 +6,9 @@
     var isHome = controller == "Home" && action == "Index";
     var isAccountManagement = identityPath.StartsWith("/Identity/Account/Manage", StringComparison.OrdinalIgnoreCase);
     var isAuthentication = identityPath.StartsWith("/Identity/Account/Login", StringComparison.OrdinalIgnoreCase)
-        || identityPath.StartsWith("/Identity/Account/Register", StringComparison.OrdinalIgnoreCase);
+        || identityPath.StartsWith("/Identity/Account/Register", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(ViewContext.RouteData.Values["page"]?.ToString(), "/Account/ForgotPassword", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(ViewContext.RouteData.Values["page"]?.ToString(), "/Account/ResetPassword", StringComparison.OrdinalIgnoreCase);
     var isCatalog = controller == "Catalog";
     var isAiGuide = controller == "AiRecommendations";
     var isBasket = controller == "RentalBasket" && action == "Index";
@@ -59,6 +61,12 @@
                         }
                     </ul>
                     <div class="gs-app-actions">
+                        @if (signedIn)
+                        {
+                            <a class="btn btn-outline-secondary position-relative" asp-controller="Notifications" asp-action="Index" aria-label="Notifications">
+                                <span aria-hidden="true">🔔</span> <span id="gs-unread-count" class="badge bg-danger" hidden>0</span>
+                            </a>
+                        }
                         <partial name="_LoginPartial" />
                         @if (signedIn)
                         {
@@ -125,6 +133,13 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/reference-ui.js" asp-append-version="true"></script>
+    @if (signedIn)
+    {
+        <div id="gs-notification-config" data-url="@Url.Action("Feed", "Notifications")" hidden></div>
+        <div id="gs-notification-toasts" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100; margin-bottom: 65px;" aria-live="polite"></div>
+        <script src="~/lib/signalr/signalr.min.js"></script>
+        <script src="~/js/notifications.js" asp-append-version="true"></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

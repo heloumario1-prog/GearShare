@@ -17,7 +17,7 @@ using ContractRentalStatus = GearShare.Contracts.RentalStatus;
 
 namespace GearShare.Admin.Controllers;
 
-[Authorize(Roles = "Admin,Staff")]
+[Authorize(Roles = "Admin,Staff,Manager")]
 public class RentalsController(
     ApplicationDbContext context,
     CatalogueEventService eventService) : Controller

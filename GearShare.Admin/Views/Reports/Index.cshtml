@@ -1,0 +1,94 @@
+@model GearShare.Admin.Services.OperationsReport
+@using System.Globalization
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Reports";
+    var sections = new[]
+    {
+        (Id: "status-chart", Title: "Reservations by current status", Note: "Reservations created in the period, grouped by their status today.", Kind: "doughnut", Format: "N0", Unit: "reservations", Rows: Model.Statuses),
+        (Id: "monthly-chart", Title: "Monthly accepted payments (USD)", Note: "Successful USD payments, excluding reconciliation attempts.", Kind: "bar", Format: "N2", Unit: "USD", Rows: Model.MonthlyPayments),
+        (Id: "equipment-chart", Title: "Most rented equipment", Note: "Units picked up in the period (top 20).", Kind: "horizontalBar", Format: "N0", Unit: "units", Rows: Model.Equipment)
+    };
+    var reservationTotal = Model.Statuses.Sum(s => s.Value);
+    var unitsOut = Model.Equipment.Sum(e => e.Value);
+}
+
+<div class="gs-admin-page-heading d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <span class="gs-admin-eyebrow">INSIGHTS / REPORTS</span>
+        <h1 class="h2 mb-1">Operations reports<span class="gs-title-dot">.</span></h1>
+        <p class="text-muted mb-0">
+            @Model.From.ToString("dd MMM yyyy") – @Model.To.ToString("dd MMM yyyy") (UTC days).
+            Accepted payments exclude reconciliation attempts; this is not net accounting revenue.
+        </p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Export"
+       asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")">
+        Download Excel <span aria-hidden="true">↓</span>
+    </a>
+</div>
+
+<form method="get" class="card gs-report-filter mb-4" aria-label="Report period">
+    <div class="card-body d-flex flex-wrap align-items-end gap-3">
+        <div class="gs-report-field">
+            <label for="from" class="form-label">From</label>
+            <input id="from" name="from" type="date" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control" required />
+        </div>
+        <div class="gs-report-field">
+            <label for="to" class="form-label">To</label>
+            <input id="to" name="to" type="date" value="@Model.To.ToString("yyyy-MM-dd")" class="form-control" required />
+        </div>
+        <button class="btn btn-primary">Apply period</button>
+        <small class="text-muted w-100 mb-0">Up to 366 days. The end date is included.</small>
+    </div>
+</form>
+
+<section class="gs-ops-metrics" aria-label="Report summary">
+    <div class="gs-ops-metric"><span>ACCEPTED PAYMENTS</span><strong>@Model.AcceptedPayments.ToString("N2", CultureInfo.InvariantCulture)</strong><small class="text-muted d-block">USD</small></div>
+    <div class="gs-ops-metric"><span>RESERVATIONS</span><strong>@reservationTotal.ToString("N0", CultureInfo.InvariantCulture)</strong><small class="text-muted d-block">created in period</small></div>
+    <div class="gs-ops-metric"><span>UNITS PICKED UP</span><strong>@unitsOut.ToString("N0", CultureInfo.InvariantCulture)</strong><small class="text-muted d-block">top equipment</small></div>
+    <div class="gs-ops-metric"><span>RECONCILIATION</span><strong>@Model.ReconciliationCount</strong><small class="text-muted d-block">attempts to review</small></div>
+</section>
+
+<div class="row g-4">
+@foreach (var reportSection in sections)
+{
+    var chartData = JsonSerializer.Serialize(new
+    {
+        kind = reportSection.Kind,
+        unit = reportSection.Unit,
+        labels = reportSection.Rows.Select(r => r.Label),
+        values = reportSection.Rows.Select(r => r.Value)
+    });
+    <div class="@(reportSection.Kind == "horizontalBar" ? "col-12" : "col-xl-6")">
+    <section class="card h-100" aria-labelledby="@(reportSection.Id)-title">
+        <div class="card-header">
+            <h2 id="@(reportSection.Id)-title" class="h5 mb-0">@reportSection.Title</h2>
+            <small class="text-muted">@reportSection.Note</small>
+        </div>
+        <div class="card-body">
+        @if (reportSection.Rows.Count == 0)
+        {
+            <p class="text-muted mb-0 gs-report-empty">No data in this period.</p>
+        }
+        else
+        {
+            <div class="report-chart mb-3"><canvas id="@reportSection.Id" data-report-chart="@chartData" role="img" aria-label="@reportSection.Title chart"></canvas></div>
+            <div class="table-responsive">
+            <table class="table mb-0"><caption class="visually-hidden">@reportSection.Title</caption><thead><tr><th scope="col">Label</th><th scope="col" class="text-end">Value</th></tr></thead><tbody>
+            @foreach (var row in reportSection.Rows)
+            {
+                <tr><td class="text-break">@row.Label</td><td class="text-end">@row.Value.ToString(reportSection.Format, CultureInfo.InvariantCulture)</td></tr>
+            }
+            </tbody></table>
+            </div>
+        }
+        </div>
+    </section>
+    </div>
+}
+</div>
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.js"></script>
+    <script src="~/js/reports.js" asp-append-version="true"></script>
+}

@@ -22,6 +22,23 @@ namespace GearShare.Admin.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("GearShare.Admin.Models.StaffNotification", b =>
+                {
+                    b.Property<Guid>("Id").HasColumnType("uniqueidentifier");
+                    b.Property<string>("Title").IsRequired().HasMaxLength(160).HasColumnType("nvarchar(160)");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("CreatedAtUtc");
+                    b.ToTable("Notifications");
+                });
+            modelBuilder.Entity("GearShare.Admin.Models.StaffNotificationRead", b =>
+                {
+                    b.Property<Guid>("NotificationId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("UserId").HasMaxLength(450).HasColumnType("nvarchar(450)");
+                    b.HasKey("NotificationId", "UserId");
+                    b.ToTable("NotificationReads");
+                });
+
             modelBuilder.Entity("GearShare.Admin.Models.BookingPaymentRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1071,6 +1088,12 @@ namespace GearShare.Admin.Data.Migrations
             modelBuilder.Entity("GearShare.Admin.Models.Reservation", b =>
                 {
                     b.Navigation("Items");
+                });
+modelBuilder.Entity("GearShare.Admin.Models.StaffNotificationRead", b =>
+                {
+                    b.HasOne("GearShare.Admin.Models.StaffNotification", null)
+                        .WithMany().HasForeignKey("NotificationId")
+                        .OnDelete(DeleteBehavior.Cascade).IsRequired();
                 });
 #pragma warning restore 612, 618
         }

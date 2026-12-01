@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GearShare.Client.Controllers;
 
-[Authorize]
+[Authorize(Roles = CustomerRoles.Customer)]
 public class ReservationsController(
     ApplicationDbContext context,
     UserManager<IdentityUser> userManager) : Controller

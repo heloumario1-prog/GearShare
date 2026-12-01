@@ -96,7 +96,7 @@
                                 </span>
                             </td>
                             <td>
-                                @if (account.Role == "Staff")
+                                @if (account.Role != "Admin")
                                 {
                                     <div class="d-flex flex-wrap justify-content-end gap-2">
                                         <a asp-action="Edit"
