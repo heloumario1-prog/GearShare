@@ -34,9 +34,5 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the architecture diagram, t
 
 ```powershell
 dotnet test GearShare.slnx           # unit, SQL-backed and HTTP tests
-cd e2e; npm install; npx playwright install chromium; npm test   # browser tests on the running stack
+# optional browser tests (development repository only): cd e2e; npm install; npx playwright install chromium; npm test
 ```
-
-## Audit
-
-The final audit (requirements traceability matrix, functional and browser test results, security review, UI/UX changes, screenshots and final report) is in [audit/](audit/).

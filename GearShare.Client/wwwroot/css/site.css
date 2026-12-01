@@ -1781,3 +1781,231 @@ body.gs-2026-client {
 .gs-app-footer-inner,.gs-app-navbar-inner {padding-left:16px;padding-right:16px}
 /* Category chips: same height whether active or not. */
 .gs-catalog-chip {display:inline-flex;align-items:center;min-height:44px;vertical-align:middle;margin-top:0;margin-bottom:0;transform:none}
+
+/* ==========================================================
+   UI/UX upgrade, pass 2 (2026-12-01)
+   One consistent layer on top of the earlier theme experiments.
+   ========================================================== */
+.gs-2026-client {
+    --gs-font-ui: "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    --gs-font-head: "Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    --gs-label: #b8bcc3;
+}
+/* One typeface family everywhere (Impact and unloaded web fonts mixed before). */
+body.gs-2026-client {font-family:var(--gs-font-ui)}
+.gs-2026-client :is(h1,h2,h3,h4,h5,h6,.h1,.h2,.h3,.h4,.h5,.h6,.gs-app-wordmark,.gs-app-footer-brand),
+.gs-2026-client .gs-cinema-detail-content h1,
+.gs-2026-client .gs-cinema-catalog-masthead h1 {font-family:var(--gs-font-head);letter-spacing:-.025em}
+.gs-2026-client .gs-cinema-detail-content h1 {font-weight:700;font-size:clamp(2rem,3.6vw,3rem);line-height:1.1}
+
+/* Small labels: readable size and contrast instead of 9-10px tracked caps. */
+.gs-2026-client :is(.gs-section-kicker,.gs-detail-caption,.gs-history-overline,.gs-cinema-small-title,
+    .gs-cinema-detail-visual-top,.gs-cinema-detail-visual-bottom,.gs-ui-search label,.gs-cinema-search label) {
+    font-size:.72rem!important;letter-spacing:.08em!important;color:var(--gs-label)!important;font-weight:650
+}
+
+/* Form controls: consistent padding, height and focus ring. */
+.gs-2026-client :is(.form-control,.form-select,.gs-ui-search input,.gs-cinema-search input,.gs-cinema-search select,
+    input[type=date],input[type=number],input[type=search],textarea) {
+    padding:10px 14px;min-height:46px;border-radius:10px
+}
+.gs-2026-client textarea {min-height:96px}
+.gs-2026-client :is(input,select,textarea):focus-visible {outline:3px solid #c8f542;outline-offset:2px}
+.gs-2026-client input[type=date]::-webkit-calendar-picker-indicator {filter:invert(.85);cursor:pointer}
+
+/* Product imagery: fill the frame, no floating or overlapping photos. */
+.gs-2026-client .gs-ui-thumb img,
+.gs-2026-client .gs-cinema-product-image img {object-fit:cover;padding:0}
+.gs-2026-client .gs-cinema-product-image {padding:0}
+.gs-2026-client .gs-cinema-detail-visual {display:flex;flex-direction:column;aspect-ratio:auto;min-height:0}
+.gs-2026-client .gs-cinema-detail-photo {position:static;inset:auto;flex:1 1 auto;width:100%;height:auto;min-height:320px;max-height:560px;
+    object-fit:cover;padding:0;filter:none}
+.gs-2026-client .gs-cinema-detail-no-photo {position:static;inset:auto;flex:1 1 auto;min-height:320px}
+/* Missing photo: a calm framed placeholder, not underlined caps. */
+.gs-2026-client :is(.gs-ui-placeholder,.gs-cinema-product-placeholder,.gs-cinema-detail-no-photo) {
+    display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    background:repeating-linear-gradient(135deg,#1b1d21 0 12px,#1e2125 12px 24px);color:#8d929a;text-decoration:none
+}
+.gs-2026-client :is(.gs-ui-placeholder,.gs-cinema-product-placeholder>span,.gs-cinema-detail-no-photo>span) {
+    font-size:.78rem!important;letter-spacing:.04em!important;text-transform:none!important;text-decoration:none!important
+}
+.gs-2026-client :is(.gs-ui-placeholder,.gs-cinema-product-placeholder,.gs-cinema-detail-no-photo)::before {
+    content:"";width:44px;height:34px;border:2px solid #5a5f66;border-radius:8px;
+    background:radial-gradient(circle at 50% 55%,transparent 8px,#5a5f66 8px 10px,transparent 10px)
+}
+.gs-2026-client .gs-cinema-product-placeholder strong,
+.gs-2026-client .gs-cinema-detail-no-photo strong {display:none}
+
+/* Inquiry and booking lists: dates were near-invisible. */
+.gs-2026-client .gs-history-card .fw-semibold {color:var(--gs-text,#f1efe9)!important}
+.gs-2026-client .gs-history-card {transition:border-color .15s ease}
+.gs-2026-client .gs-history-card:hover {border-color:#3b4048}
+.gs-2026-client .gs-reference {font-size:.72rem;color:#8d929a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+
+/* Links inside cards and auth pages: readable, not neon underlines. */
+.gs-2026-client.gs-identity-auth main a:not(.btn) {color:#dfe8c4;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(200,245,66,.45)}
+.gs-2026-client.gs-identity-auth main a:not(.btn):hover {color:#c8f542}
+
+/* Notification inbox */
+.gs-2026-client .gs-inbox {display:flex;flex-direction:column;gap:0;border:1px solid #2b2f35;border-radius:14px;overflow:hidden}
+.gs-2026-client .gs-inbox-item {display:flex;align-items:center;gap:16px;padding:16px 20px;background:#17191c;border-bottom:1px solid #2b2f35}
+.gs-2026-client .gs-inbox-item:last-child {border-bottom:0}
+.gs-2026-client .gs-inbox-item.is-unread {background:#1c2016}
+.gs-2026-client .gs-inbox-dot {width:10px;height:10px;border-radius:50%;flex:0 0 10px;background:transparent}
+.gs-2026-client .gs-inbox-item.is-unread .gs-inbox-dot {background:#c8f542}
+.gs-2026-client .gs-inbox-body {flex:1;min-width:0}
+.gs-2026-client .gs-inbox-body h2 {font-size:1rem;margin:0 0 2px;font-weight:650}
+.gs-2026-client .gs-inbox-body p {margin:0;color:#b8bcc3;font-size:.9rem}
+.gs-2026-client .gs-inbox-time {font-size:.78rem;color:#8d929a;white-space:nowrap}
+.gs-2026-client .gs-inbox-item form {margin:0}
+@media (max-width:575.98px){
+    .gs-2026-client .gs-inbox-item {flex-wrap:wrap;padding:14px 16px}
+    .gs-2026-client .gs-inbox-time {order:3;width:100%;padding-left:26px}
+    .gs-2026-client .gs-inbox-item form {order:4;padding-left:26px}
+}/* Identity UI's default "Use a local account to log in." subtitle and divider add noise. */
+.gs-2026-client.gs-identity-auth #account > h2,
+.gs-2026-client.gs-identity-auth #account > hr {display:none}
+.gs-2026-client.gs-identity-auth #account .form-floating > label {color:#b8bcc3}
+.gs-2026-client.gs-identity-auth #account .checkbox label,
+.gs-2026-client.gs-identity-auth #account .form-check-label {color:#d9dbe0;font-weight:500}
+.gs-2026-client.gs-identity-auth #account > div:last-child p,
+.gs-2026-client.gs-identity-auth #account p {margin:10px 0 0;font-size:.9rem}/* The product photo may stay in view on wide screens only; stacked on phones it must scroll away. */
+@media (max-width:991.98px){.gs-2026-client .gs-cinema-detail-visual {position:relative;top:auto}}
+.gs-2026-client .gs-inbox-unread {color:#c8f542}
+
+/* ==========================================================
+   Account pages (Identity UI) — pass 3
+   ========================================================== */
+/* Floating labels overlapped their placeholders and showed white label
+   chips. Use plain labels above the field instead: always readable. */
+.gs-2026-client .form-floating {display:flex;flex-direction:column-reverse;gap:6px}
+.gs-2026-client .form-floating > label {position:static!important;transform:none!important;height:auto!important;
+    padding:0!important;opacity:1!important;font-size:.85rem!important;font-weight:600;color:var(--gs-ink-soft)!important;
+    white-space:normal;overflow:visible;border:0!important;pointer-events:auto}
+.gs-2026-client .form-floating > label::after {display:none!important;content:none!important;background:transparent!important}
+.gs-2026-client .form-floating > .form-control,
+.gs-2026-client .form-floating > .form-select {height:auto!important;min-height:46px;padding:10px 14px!important}
+.gs-2026-client .form-floating > .form-control::placeholder {color:var(--gs-muted)!important;opacity:.85!important}
+/* Disabled username and the "confirmed" tick box were white. */
+.gs-2026-client .form-control:disabled,.gs-2026-client .form-control[readonly] {background:var(--gs-raised)!important;color:var(--gs-ink-soft)!important;border-color:var(--gs-line)!important;opacity:1}
+.gs-2026-client .input-group-text {background:var(--gs-raised)!important;border-color:var(--gs-line-strong)!important;color:var(--gs-accent)!important}
+.gs-2026-client .input-group > .form-floating {flex:1 1 auto}
+/* Headings: one page title, the subtitle as quiet text. */
+.gs-2026-client.gs-identity-manage .gs-page-content > h1 {font-size:clamp(1.9rem,3vw,2.4rem);margin-bottom:2px}
+.gs-2026-client.gs-identity-manage .gs-page-content > div > h2 {font-size:1rem;font-weight:500;color:var(--gs-muted);letter-spacing:0;margin-bottom:14px}
+.gs-2026-client.gs-identity-manage .gs-page-content > div > hr {display:none}
+.gs-2026-client.gs-identity-manage h3 {font-size:1.35rem;margin-bottom:14px}
+.gs-2026-client.gs-identity-manage .col-md-9 > *, .gs-2026-client.gs-identity-manage .col-md-9 .row {max-width:640px}
+.gs-2026-client.gs-identity-manage .col-md-9 [class*="col-"] {flex:1 1 100%;max-width:100%;width:100%}
+/* Buttons that sit together get space between them. */
+.gs-2026-client.gs-identity-manage .col-md-9 .btn {margin:6px 10px 6px 0;min-width:140px}
+.gs-2026-client.gs-identity-manage .col-md-9 form {display:inline-block}
+.gs-2026-client.gs-identity-manage .col-md-9 form#profile-form,
+.gs-2026-client.gs-identity-manage .col-md-9 form#email-form,
+.gs-2026-client.gs-identity-manage .col-md-9 form#change-password-form,
+.gs-2026-client.gs-identity-manage .col-md-9 form#send-code {display:block}
+.gs-2026-client.gs-identity-manage kbd {background:var(--gs-raised);color:var(--gs-text);border:1px solid var(--gs-line-strong)}
+.gs-2026-client.gs-identity-manage main a:not(.btn):not(.nav-link) {color:var(--gs-text);text-decoration:underline;text-underline-offset:3px}
+
+/* ==========================================================
+   Light theme (toggle in the header; stored per browser)
+   ========================================================== */
+.gs-theme-toggle {display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;
+    border:1px solid var(--gs-line-strong);background:transparent;color:var(--gs-text);font-size:1.05rem;line-height:1;cursor:pointer}
+.gs-theme-toggle:hover {border-color:var(--gs-accent)}
+.gs-theme-toggle .gs-theme-icon-dark {display:none}
+html[data-theme="light"] .gs-theme-toggle .gs-theme-icon-light {display:none}
+html[data-theme="light"] .gs-theme-toggle .gs-theme-icon-dark {display:inline}
+
+html[data-theme="light"] {color-scheme:light}
+html[data-theme="light"] :root, html[data-theme="light"] body.gs-2026-client {
+    --gs-bg:#f5f4f0;--gs-surface:#ffffff;--gs-raised:#efeee9;--gs-line:#e1e0da;--gs-line-strong:#cfcec7;
+    --gs-ink:#17191c;--gs-text:#17191c;--gs-ink-soft:#3b3f46;--gs-muted:#5b6068;--gs-label:#4a4f57;
+    --gs-accent:#4a7a00;--gs-on-accent:#ffffff;--gs-danger-text:#a8291c;
+    --gs-blue:#4a7a00;--gs-blue-deep:#3b6200;--gs-teal:#4a7a00;--gs-teal-dark:#3b6200;--gs-teal-tint:#eef6dc;
+    --gs-status-ok-bg:#e3f2e9;--gs-status-ok-text:#17653f;
+    --gs-status-warn-bg:#fff1cf;--gs-status-warn-text:#7a5200;
+    --gs-status-bad-bg:#fde7e4;--gs-status-bad-text:#a82a1f;
+    --gs-status-info-bg:#e6edf4;--gs-status-info-text:#2f4d6b;
+    --gs-status-neutral-bg:#ebeae6;--gs-status-neutral-text:#4a4f57
+}
+html[data-theme="light"] body.gs-2026-client {background:var(--gs-bg)!important;color:var(--gs-text)}
+html[data-theme="light"] .gs-2026-client :is(.gs-app-header,.gs-app-navbar,header.gs-client-header) {background:#ffffff!important;border-color:var(--gs-line)!important}
+html[data-theme="light"] .gs-2026-client :is(.gs-app-footer,footer) {background:var(--gs-bg)!important;border-color:var(--gs-line)!important}
+html[data-theme="light"] .gs-2026-client :is(.card,.gs-ui-card,.gs-cinema-product-card,.gs-history-card,.gs-empty-basket,
+    .gs-cinema-detail-visual,.gs-ui-search,.gs-cinema-search,.gs-cinema-catalog-filters,.gs-identity-manage .nav-pills,
+    .modal-content,.dropdown-menu,.list-group-item,.toast,.toast-header) {
+    background:var(--gs-surface)!important;border-color:var(--gs-line)!important;color:var(--gs-text)!important;box-shadow:0 1px 2px rgba(20,22,26,.04)
+}
+html[data-theme="light"] .gs-2026-client :is(.card-header,.card-footer,.gs-cinema-detail-visual-top,.gs-cinema-detail-visual-bottom) {background:var(--gs-raised)!important;border-color:var(--gs-line)!important;color:var(--gs-ink-soft)!important}
+html[data-theme="light"] .gs-2026-client :is(h1,h2,h3,h4,h5,h6,strong,b,th,dt,label,.form-label,.gs-app-wordmark,.gs-app-footer-brand) {color:var(--gs-text)}
+html[data-theme="light"] .gs-2026-client :is(p,.text-muted,small,.small,.form-text,dd) {color:var(--gs-muted)}
+html[data-theme="light"] .gs-2026-client :is(.nav-link,.gs-account-link,.gs-signout) {color:var(--gs-ink-soft)!important}
+html[data-theme="light"] .gs-2026-client :is(.nav-link.active,.nav-link:hover) {color:var(--gs-text)!important;background:var(--gs-raised)!important}
+html[data-theme="light"] .gs-2026-client :is(.form-control,.form-select,input,textarea,select) {background:#ffffff!important;color:var(--gs-text)!important;border-color:var(--gs-line-strong)!important}
+html[data-theme="light"] .gs-2026-client input[type=date]::-webkit-calendar-picker-indicator {filter:none}
+html[data-theme="light"] .gs-2026-client :is(input,textarea)::placeholder {color:#8a8f97!important}
+html[data-theme="light"] .gs-2026-client .table {--bs-table-bg:#fff;--bs-table-color:var(--gs-text);color:var(--gs-text)}
+html[data-theme="light"] .gs-2026-client .table > :not(caption) > * > * {background:#fff!important;color:var(--gs-text)!important;border-color:var(--gs-line)!important}
+html[data-theme="light"] .gs-2026-client .table thead th {background:var(--gs-raised)!important;color:var(--gs-muted)!important}
+html[data-theme="light"] .gs-2026-client :is(.btn-primary,.gs-cinema-primary-cta,.gs-app-basket.active) {background:var(--gs-accent)!important;border-color:var(--gs-accent)!important;color:#fff!important}
+html[data-theme="light"] .gs-2026-client :is(.btn-primary,.gs-cinema-primary-cta):hover {background:#3b6200!important;border-color:#3b6200!important}
+html[data-theme="light"] .gs-2026-client :is(.btn-outline-primary,.btn-outline-secondary,.gs-app-basket,.gs-cinema-outline-action,.btn-light) {
+    background:#fff!important;border:1px solid var(--gs-line-strong)!important;color:var(--gs-text)!important}
+html[data-theme="light"] .gs-2026-client :is(.btn-outline-primary,.btn-outline-secondary,.gs-app-basket):hover {background:var(--gs-raised)!important}
+html[data-theme="light"] .gs-2026-client .btn-success {background:var(--gs-status-ok-bg)!important;color:var(--gs-status-ok-text)!important;border-color:#9fcfb2!important}
+html[data-theme="light"] .gs-2026-client .gs-catalog-chip {background:#fff!important;color:var(--gs-ink-soft)!important;border-color:var(--gs-line-strong)!important}
+html[data-theme="light"] .gs-2026-client .gs-catalog-chip.is-active {background:var(--gs-accent)!important;color:#fff!important;border-color:var(--gs-accent)!important}
+html[data-theme="light"] .gs-2026-client :is(.gs-title-dot,.gs-app-wordmark span,.gs-brand-dot) {color:var(--gs-accent)!important}
+html[data-theme="light"] .gs-2026-client .gs-status-chip.gs-state-ready {background:var(--gs-teal-tint)!important;color:var(--gs-accent)!important}
+html[data-theme="light"] .gs-2026-client .gs-next-step {background:#f3f8e6!important;border-color:#b9d47d!important}
+html[data-theme="light"] .gs-2026-client .gs-next-step-note {color:var(--gs-muted)}
+html[data-theme="light"] .gs-2026-client .gs-history-card:hover {border-color:var(--gs-line-strong)!important}
+html[data-theme="light"] .gs-2026-client .gs-reference {color:var(--gs-muted)}
+html[data-theme="light"] .gs-2026-client :is(.gs-ui-placeholder,.gs-cinema-product-placeholder,.gs-cinema-detail-no-photo) {
+    background:repeating-linear-gradient(135deg,#f0efea 0 12px,#ebeae4 12px 24px)!important;color:var(--gs-muted)!important}
+html[data-theme="light"] .gs-2026-client :is(.gs-ui-thumb,.gs-cinema-product-image) {background:var(--gs-raised)!important}
+html[data-theme="light"] .gs-2026-client .gs-inbox {border-color:var(--gs-line)}
+html[data-theme="light"] .gs-2026-client .gs-inbox-item {background:#fff;border-color:var(--gs-line)}
+html[data-theme="light"] .gs-2026-client .gs-inbox-item.is-unread {background:#f4f9e8}
+html[data-theme="light"] .gs-2026-client .gs-inbox-item.is-unread .gs-inbox-dot,
+html[data-theme="light"] .gs-2026-client .gs-inbox-unread {background:transparent;color:var(--gs-accent)}
+html[data-theme="light"] .gs-2026-client .gs-inbox-item.is-unread .gs-inbox-dot {background:var(--gs-accent)}
+html[data-theme="light"] .gs-2026-client .gs-inbox-body p,
+html[data-theme="light"] .gs-2026-client .gs-inbox-time {color:var(--gs-muted)}
+html[data-theme="light"] .gs-2026-client.gs-identity-auth main a:not(.btn) {color:var(--gs-text);text-decoration-color:rgba(74,122,0,.5)}
+html[data-theme="light"] .gs-2026-client .gs-app-mobile-tabs {background:#ffffffee!important;border-color:var(--gs-line)!important}
+html[data-theme="light"] .gs-2026-client .gs-app-mobile-tabs a {color:var(--gs-ink-soft)!important}
+html[data-theme="light"] .gs-2026-client .badge.bg-secondary {background:var(--gs-raised)!important;color:var(--gs-ink-soft)!important}
+html[data-theme="light"] .gs-2026-client .gs-identity-manage .nav-pills .nav-link.active,
+html[data-theme="light"] .gs-2026-client.gs-identity-manage .nav-pills .nav-link.active {background:var(--gs-accent)!important;color:#fff!important}/* Email page: confirmed-email field is a floating label inside an input group. */
+.gs-2026-client .form-floating.input-group {flex-direction:row;flex-wrap:wrap;gap:0}
+.gs-2026-client .form-floating.input-group > label {order:0;width:100%;margin-bottom:6px}
+.gs-2026-client .form-floating.input-group > .form-control {order:1;flex:1 1 0;min-width:0;border-radius:10px 0 0 10px!important}
+.gs-2026-client .form-floating.input-group > .input-group-append {order:2;display:flex}
+.gs-2026-client .form-floating.input-group .input-group-text {height:100%;border-radius:0 10px 10px 0!important;padding:0 14px}/* Light theme: components from earlier theme layers with hard-coded light-on-dark colours. */
+html[data-theme="light"] .gs-2026-client .gs-cinema-product-info :is(h2,h3,h4,a:not(.btn)),
+html[data-theme="light"] .gs-2026-client .gs-cinema-product-details :is(h2,h3,h4) {color:var(--gs-text)!important}
+html[data-theme="light"] .gs-2026-client :is(.gs-cinema-product-view,.gs-cinema-product-add,.gs-cinema-product-add button,
+    .gs-cinema-product-bottom a,.gs-cinema-product-bottom button) {color:var(--gs-ink-soft)!important}
+html[data-theme="light"] .gs-2026-client :is(.gs-cinema-product-rate,.gs-cinema-product-rate *,.gs-product-sku) {color:var(--gs-ink-soft)!important}
+html[data-theme="light"] .gs-2026-client .gs-cinema-product-bottom {border-color:var(--gs-line-strong)!important}
+html[data-theme="light"] .gs-2026-client .gs-cinema-product-category {background:#ffffffe6!important;color:var(--gs-ink-soft)!important;border-color:var(--gs-line)!important}
+html[data-theme="light"] .gs-2026-client :is(.gs-basket-disclaimer,.gs-date-note) {background:#fbf3df!important;border-color:#d9b867!important;color:#5c4510!important}
+html[data-theme="light"] .gs-2026-client :is(.gs-basket-disclaimer,.gs-date-note) :is(strong,p,span,small) {color:#5c4510!important}
+html[data-theme="light"] .gs-2026-client .gs-estimate-row span,
+html[data-theme="light"] .gs-2026-client .gs-estimate-row {color:var(--gs-ink-soft)!important;border-color:var(--gs-line)!important}
+html[data-theme="light"] .gs-2026-client :is(.gs-cinema-detail-breadcrumb,.gs-cinema-detail-breadcrumb a,.gs-cinema-estimator-heading span,
+    .gs-cinema-estimate-total span,.gs-cinema-estimate-total small,.gs-cinema-detail-price span,.gs-cinema-detail-footer a,
+    .gs-cinema-detail-footer span,.gs-cinema-result-note,.gs-cinema-results-note) {color:var(--gs-muted)!important}
+html[data-theme="light"] .gs-2026-client .gs-cinema-estimate-total {background:var(--gs-raised)!important;border-color:var(--gs-line)!important}
+html[data-theme="light"] .gs-2026-client .gs-cinema-estimate-total strong {color:var(--gs-accent)!important}
+html[data-theme="light"] .gs-2026-client .gs-cinema-result-count {color:var(--gs-accent)!important;border-color:var(--gs-line-strong)!important}
+html[data-theme="light"] .gs-2026-client .gs-ui-thumb,
+.gs-2026-client .gs-ui-thumb {text-decoration:none!important}
+/* Category chips: active and inactive share one size. */
+.gs-2026-client .gs-catalog-chip {padding:10px 16px!important;min-height:44px!important;line-height:1.2!important;align-self:center}.gs-2026-client.gs-identity-manage .form-floating > .form-control ~ label,
+.gs-2026-client.gs-identity-manage .form-floating > .form-control:not(:placeholder-shown) ~ label,
+.gs-2026-client.gs-identity-manage .form-floating > .form-control:focus ~ label,
+.gs-2026-client.gs-identity-auth .form-floating > .form-control ~ label {color:var(--gs-ink-soft)!important}
+.gs-2026-client :has(> .gs-catalog-chip) {align-items:center}

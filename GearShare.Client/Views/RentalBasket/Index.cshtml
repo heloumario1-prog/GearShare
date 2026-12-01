@@ -50,7 +50,7 @@ else
                 <div class="card-body p-4">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h2 class="h5 mb-0">Selected equipment</h2>
-                        <span class="badge bg-secondary">@Model.Items.Count items</span>
+                        <span class="badge bg-secondary">@Model.Items.Count @(Model.Items.Count == 1 ? "item" : "items")</span>
                     </div>
                     <p class="small text-muted mb-4">Review quantities before sending your inquiry.</p>
                     @foreach (var item in Model.Items)

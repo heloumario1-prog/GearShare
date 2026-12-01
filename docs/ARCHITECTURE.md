@@ -99,6 +99,17 @@ All messages use the shared `MessageEnvelope` (messageId, correlationId, schemaV
 
 Totals: 17 message types (6 Client → Admin, 11 Admin → Client). The PDF asks for at least 4 types covering both directions.
 
+## Screenshots
+
+| Client | Admin & Reporting |
+| --- | --- |
+| ![Home](screenshots/01-client-home.png) | ![Dashboard with live rental activity](screenshots/07-admin-dashboard.png) |
+| ![Catalogue](screenshots/02-client-catalogue.png) | ![Reservations](screenshots/08-admin-reservations.png) |
+| ![Equipment details](screenshots/03-client-equipment-details.png) | ![Reservation review](screenshots/09-admin-reservation-review.png) |
+| ![Basket and inquiry form](screenshots/04-client-basket.png) | ![Reports with charts and Excel export](screenshots/10-admin-reports.png) |
+| ![Offer shown live](screenshots/05-client-live-offer.png) | ![Basket on a phone](screenshots/11-client-basket-mobile.png) |
+| ![Notification inbox](screenshots/06-client-notifications.png) | |
+
 ## Setup and migrations (summary)
 
 Full instructions: [DOCKER_SETUP.md](DOCKER_SETUP.md).
@@ -119,7 +130,7 @@ docker compose up -d --build
 | Suite | Command | What it covers |
 | --- | --- | --- |
 | Unit and integration | `dotnet test GearShare.slnx` | Contracts, Client inbox and policy rules, Admin SQL-backed stock/concurrency tests, HTTP authorization, reports, dashboard |
-| Browser end-to-end | `cd e2e; npm install; npx playwright install chromium; npm test` | Full lifecycle across both apps, live SignalR updates, notifications, cancellation, RabbitMQ outages, security, Gemini (see `audit/FUNCTIONAL_TEST_RESULTS.md` for the required environment variables) |
+| Browser end-to-end (development repository) | `cd e2e; npm install; npx playwright install chromium; npm test` | Full lifecycle across both apps, live SignalR updates, notifications, cancellation, RabbitMQ outages, security and Gemini |
 
 ## Demonstration scenario (about 5 minutes)
 
@@ -134,5 +145,5 @@ docker compose up -d --build
 - Reports group by UTC day; the rest of the app shows Lebanon time.
 - Admin notification links open the Reservations list, not the specific reservation.
 - The Client inbox retry counter is kept in memory, so it restarts at zero when the Client app restarts.
-- Containers run in `Development` (needed for the dummy payment gateway); see `audit/SECURITY_REVIEW.md` for production hardening.
+- Containers run in `Development` (needed for the dummy payment gateway). A real deployment would run in `Production` behind HTTPS with an email sender.
 - Client sign-in has no lockout, and account confirmation uses Identity's on-screen link (no email sender).

@@ -35,9 +35,11 @@ async function visit(page, url, name) {
 (async () => {
   fs.mkdirSync(outDir, { recursive: true });
   const browser = await chromium.launch();
+  const theme = process.env.GEARSHARE_CAPTURE_THEME; // 'light' or 'dark' (Client only)
+  const newPage = async () => { const ctx = await browser.newContext({ viewport: viewports.desktop }); if (theme) await ctx.addInitScript(t => { try { localStorage.setItem('gs-theme', t); } catch {} }, theme); return ctx.newPage(); };
 
   // Anonymous Client pages.
-  const anon = await (await browser.newContext({ viewport: viewports.desktop })).newPage();
+  const anon = await newPage();
   await visit(anon, `${CLIENT}/`, 'client-home-anon');
   await visit(anon, `${CLIENT}/Catalog`, 'client-catalog');
   const firstItem = await anon.locator('a[href*="/Catalog/Details/"]').first().getAttribute('href');
@@ -46,7 +48,7 @@ async function visit(page, url, name) {
   await visit(anon, `${CLIENT}/Identity/Account/Register`, 'client-register');
 
   // Signed-in customer.
-  const customer = await (await browser.newContext({ viewport: viewports.desktop })).newPage();
+  const customer = await newPage();
   let email = process.env.GEARSHARE_E2E_CUSTOMER_EMAIL;
   if (!email) {
     email = `audit-screens-${Date.now()}@gearshare.test`;
@@ -68,12 +70,28 @@ async function visit(page, url, name) {
     await customer.locator('form[action*="/RentalBasket/Add"] button[type=submit]').click();
     await visit(customer, `${CLIENT}/RentalBasket`, 'client-basket-item');
   }
+  if (firstItem && process.env.GEARSHARE_CAPTURE_INQUIRY === '1') {
+    // Submit one labelled audit inquiry so the inquiry pages have content.
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Beirut' }).format(new Date(Date.now() + 2 * 86_400_000));
+    const after = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Beirut' }).format(new Date(Date.now() + 4 * 86_400_000));
+    await customer.goto(`${CLIENT}/RentalBasket`);
+    await customer.fill('#CustomerName', 'Audit Screens');
+    await customer.fill('#StartDate', today);
+    await customer.fill('#EndDate', after);
+    await customer.click('#submitRentalInquiry');
+    await customer.getByRole('button', { name: /Accept This Exact Offer/i }).waitFor({ timeout: 60_000 }).catch(() => {});
+    await shoot(customer, 'client-inquiry-offer');
+  }
   await visit(customer, `${CLIENT}/RentalBasket/History`, 'client-inquiries');
   const inquiry = await customer.locator('a[href*="/RentalBasket/Details/"]').first().getAttribute('href').catch(() => null);
   if (inquiry) await visit(customer, `${CLIENT}${inquiry}`, 'client-inquiry-details');
   await visit(customer, `${CLIENT}/Reservations`, 'client-reservations');
   await visit(customer, `${CLIENT}/Notifications`, 'client-notifications');
   await visit(customer, `${CLIENT}/AiRecommendations`, 'client-ai');
+  for (const [p, n] of [['', 'profile'], ['/Email', 'email'], ['/ChangePassword', 'password'], ['/TwoFactorAuthentication', '2fa'], ['/PersonalData', 'personal-data']]) {
+    await visit(customer, `${CLIENT}/Identity/Account/Manage${p}`, `client-account-${n}`);
+  }
+  if (process.env.GEARSHARE_CAPTURE_CLIENT_ONLY === '1') { await browser.close(); console.log(`Saved to ${outDir}`); return; }
 
   // Admin.
   const admin = await (await browser.newContext({ viewport: viewports.desktop })).newPage();

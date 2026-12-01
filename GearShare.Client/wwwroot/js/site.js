@@ -224,3 +224,27 @@
         window.addEventListener("pagehide", () => window.clearInterval(timer), { once: true });
     }
 })();
+
+// Light/dark theme toggle (Client only). The saved choice is applied in the
+// layout <head> before paint; this wires the header button.
+(() => {
+    "use strict";
+    const root = document.documentElement;
+    function apply(theme) {
+        root.setAttribute("data-theme", theme);
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", theme === "light" ? "#f5f4f0" : "#0e0f11");
+        for (const button of document.querySelectorAll("[data-theme-toggle]")) {
+            button.setAttribute("aria-pressed", String(theme === "light"));
+            button.setAttribute("aria-label", theme === "light" ? "Switch to dark theme" : "Switch to light theme");
+        }
+    }
+    apply(root.getAttribute("data-theme") === "light" ? "light" : "dark");
+    document.addEventListener("click", event => {
+        const button = event.target.closest("[data-theme-toggle]");
+        if (!button) return;
+        const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+        apply(next);
+        try { localStorage.setItem("gs-theme", next); } catch { /* not saved; still applied */ }
+    });
+})();

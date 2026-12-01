@@ -260,7 +260,7 @@
     </div>
 
     <hr class="my-5" />
-    <h2 id="offerSection" class="h4 gs-detail-section-heading">Admin's Rental Decision</h2>
+    <h2 id="offerSection" class="visually-hidden">Your rental offer</h2>
 
     @if (Model.Status == "Rejected")
     {
@@ -302,7 +302,7 @@
                     }
                 </div>
 
-                <p><strong>Offer ID:</strong> @offer.OfferId</p>
+                <p class="gs-reference" title="@offer.OfferId">Offer reference: @offer.OfferId</p>
                 <p>
                     <strong>Expires at:</strong>
                     @RentalPickupTime.FormatLebanon(offer.ExpiresAtUtc)
@@ -386,7 +386,7 @@
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="inquiryId" value="@Model.InquiryId" />
                                 <input type="hidden" name="offerId" value="@offer.OfferId" />
-                                <button type="submit" class="btn btn-success btn-lg">
+                                <button type="submit" class="btn btn-primary btn-lg">
                                     Accept This Exact Offer
                                 </button>
                             </form>
