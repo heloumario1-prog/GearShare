@@ -473,10 +473,17 @@ body.gs-admin-2026 {margin:0;background:var(--gs-paper);color:var(--gs-text);
 .gs-admin-auth .gs-admin-login-card h2 {font:600 1rem Inter,system-ui,sans-serif;color:#d2d5d5}
 .gs-admin-auth .gs-admin-login-card hr {border-color:#4c5158}
 .gs-admin-auth .gs-admin-login-card form {border:0;background:transparent!important}
-.gs-admin-auth .gs-admin-login-card .form-floating>.form-control {min-height:54px;height:54px;background:#1f2226;color:#f4f1ea;border-color:#515760}
+.gs-admin-auth .gs-admin-login-card .form-floating>.form-control {background:#1f2226;color:#f4f1ea;border-color:#515760}
+.gs-admin-auth .gs-admin-login-card .form-floating>.form-control::placeholder,
+.gs-admin-password-recovery .form-floating>.form-control::placeholder {color:transparent}
+.gs-admin-login-card .form-floating>label,
+.gs-admin-password-recovery .form-floating>label {height:calc(3.5rem + 2px)}
 .gs-admin-auth .gs-admin-login-card .form-floating>label {
-    color:#c9cdd1!important;opacity:1;padding:14px 13px
+    color:#c9cdd1!important;opacity:1
 }
+.gs-admin-auth .gs-admin-login-card .form-floating>label::after,
+.gs-admin-password-recovery .form-floating>label::after {background:transparent!important}
+.gs-admin-password-recovery > .row > div {flex:0 0 100%;max-width:32rem}
 .gs-admin-auth .gs-admin-login-card .form-floating>.form-control:focus~label,
 .gs-admin-auth .gs-admin-login-card .form-floating>.form-control:not(:placeholder-shown)~label {
     color:#c1cbd0!important;opacity:1
