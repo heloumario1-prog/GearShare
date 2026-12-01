@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GearShare.Admin.Controllers
 {
-    [Authorize(Roles = "Admin,Staff")]
+    [Authorize(Roles = "Admin,Staff,Manager")]
     public class MaintenanceController : Controller
     {
         private readonly ApplicationDbContext _context;

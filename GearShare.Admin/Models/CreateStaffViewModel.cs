@@ -4,6 +4,8 @@ namespace GearShare.Admin.Models
 {
     public class CreateStaffViewModel
     {
+        [Required, RegularExpression("^(Staff|Manager)$")]
+        public string Role { get; set; } = "Staff";
         [Required]
         [EmailAddress]
         [StringLength(256)]

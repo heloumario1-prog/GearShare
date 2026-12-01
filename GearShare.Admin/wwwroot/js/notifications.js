@@ -50,21 +50,41 @@
         } catch { /* next reconciliation recovers */ }
         finally { busy = false; if (queued) { queued = false; refresh(); } }
     }
+    let workspaceBusy = false, workspaceQueued = false;
+    async function refreshWorkspace() {
+        if (workspaceBusy) { workspaceQueued = true; return; }
+        if (!/^\/(?:Home(?:\/Index)?|Reservations(?:\/Index)?)?\/?$/i.test(location.pathname)) return;
+        const main = document.querySelector("#mainContent");
+        if (!main || main.querySelector(".modal.show")) return;
+        workspaceBusy = true;
+        try {
+            const response = await fetch(location.href, { credentials: "same-origin", cache: "no-store" });
+            if (!response.ok || response.redirected) return;
+            const next = new DOMParser().parseFromString(await response.text(), "text/html").querySelector("#mainContent");
+            if (!next || main.querySelector(".modal.show")) return;
+            for (const selector of ["[data-dashboard-snapshot]", "[data-dashboard-inventory]", "[data-dashboard-stock]", "[data-reservation-results]"]) {
+                const oldPart = main.querySelector(selector);
+                const newPart = next.querySelector(selector);
+                if (oldPart && newPart && !oldPart.contains(document.activeElement) && oldPart.innerHTML !== newPart.innerHTML) oldPart.replaceWith(newPart);
+            }
+        } catch { /* next notification can retry */ }
+        finally { workspaceBusy = false; if (workspaceQueued) { workspaceQueued = false; refreshWorkspace(); } }
+    }
     async function connect() {
         if (stopped || connecting || !window.signalR) return;
         if (!connection) {
             connection = new signalR.HubConnectionBuilder().withUrl("/hubs/staff-notifications").withAutomaticReconnect().build();
-            connection.on("StaffNotificationChanged", refresh);
-            connection.onreconnected(refresh);
+            connection.on("StaffNotificationChanged", () => { refresh(); refreshWorkspace(); });
+            connection.onreconnected(() => { refresh(); refreshWorkspace(); });
         }
         if (connection.state !== "Disconnected") return;
         connecting = true;
-        try { await connection.start(); await refresh(); }
+        try { await connection.start(); await refresh(); await refreshWorkspace(); }
         catch { /* timer retries */ }
         finally { connecting = false; if (stopped) connection.stop().catch(() => {}); }
     }
     refresh(); connect();
-    const timer = setInterval(() => { refresh(); connect(); }, 10000);
-    window.addEventListener("online", () => { refresh(); connect(); });
+    const timer = setInterval(() => { refresh(); connect(); refreshWorkspace(); }, 10000);
+    window.addEventListener("online", () => { refresh(); connect(); refreshWorkspace(); });
     window.addEventListener("pagehide", () => { stopped = true; clearInterval(timer); connection?.stop().catch(() => {}); }, { once: true });
 })();

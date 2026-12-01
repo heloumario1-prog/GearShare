@@ -10,7 +10,7 @@ namespace GearShare.Admin.Data
             var roleManager =
                 serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 
-            string[] roleNames = { "Admin", "Staff" };
+            string[] roleNames = { "Admin", "Staff", "Manager" };
 
             foreach (var roleName in roleNames)
             {

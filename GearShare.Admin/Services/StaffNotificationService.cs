@@ -9,7 +9,7 @@ public sealed class StaffNotificationService(ApplicationDbContext db, UserManage
     public async Task NotifyAsync(Guid id, CancellationToken ct)
     {
         if (!await db.Notifications.AsNoTracking().AnyAsync(x => x.Id == id, ct)) return;
-        var recipients = (await users.GetUsersInRoleAsync("Admin")).Concat(await users.GetUsersInRoleAsync("Staff"))
+        var recipients = (await users.GetUsersInRoleAsync("Admin")).Concat(await users.GetUsersInRoleAsync("Staff")).Concat(await users.GetUsersInRoleAsync("Manager"))
             .Where(x => x.EmailConfirmed && !(x.LockoutEnabled && x.LockoutEnd > DateTimeOffset.UtcNow))
             .Select(x => x.Id).Distinct().ToList();
         if (recipients.Count > 0)

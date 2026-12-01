@@ -32,20 +32,22 @@ namespace GearShare.Admin.Controllers
         {
             var admins = await _userManager.GetUsersInRoleAsync("Admin");
             var staff = await _userManager.GetUsersInRoleAsync("Staff");
+            var managers = await _userManager.GetUsersInRoleAsync("Manager");
+            var managerIds = managers.Select(u => u.Id).ToHashSet();
 
             var adminIds = admins
                 .Select(user => user.Id)
                 .ToHashSet();
 
             var accounts = admins
-                .Concat(staff)
+                .Concat(staff).Concat(managers)
                 .GroupBy(user => user.Id)
                 .Select(group => group.First())
                 .Select(user => new StaffAccountViewModel
                 {
                     Id = user.Id,
                     Email = user.Email ?? user.UserName ?? "",
-                    Role = adminIds.Contains(user.Id) ? "Admin" : "Staff",
+                    Role = adminIds.Contains(user.Id) ? "Admin" : managerIds.Contains(user.Id) ? "Manager" : "Staff",
                     EmailConfirmed = user.EmailConfirmed,
                     IsDisabled = IsDisabled(user)
                 })
@@ -99,7 +101,7 @@ namespace GearShare.Admin.Controllers
                 return InvalidCreate(model);
             }
 
-            if (!await _roleManager.RoleExistsAsync("Staff"))
+            if (!await _roleManager.RoleExistsAsync(model.Role))
             {
                 ModelState.AddModelError(
                     string.Empty,
@@ -133,7 +135,7 @@ namespace GearShare.Admin.Controllers
 
                 var roleResult = await _userManager.AddToRoleAsync(
                     user,
-                    "Staff");
+                    model.Role);
 
                 if (!roleResult.Succeeded)
                 {
@@ -299,7 +301,7 @@ namespace GearShare.Admin.Controllers
             {
                 Id = user.Id,
                 Email = user.Email ?? user.UserName ?? "",
-                Role = "Staff",
+                Role = await _userManager.IsInRoleAsync(user, "Manager") ? "Manager" : "Staff",
                 EmailConfirmed = user.EmailConfirmed,
                 IsDisabled = IsDisabled(user)
             });
@@ -321,7 +323,7 @@ namespace GearShare.Admin.Controllers
             {
                 Id = user.Id,
                 Email = user.Email ?? user.UserName ?? "",
-                Role = "Staff",
+                Role = await _userManager.IsInRoleAsync(user, "Manager") ? "Manager" : "Staff",
                 EmailConfirmed = user.EmailConfirmed,
                 IsDisabled = IsDisabled(user)
             };
@@ -365,7 +367,7 @@ namespace GearShare.Admin.Controllers
                 return null;
             }
 
-            if (!await _userManager.IsInRoleAsync(user, "Staff"))
+            if (!await _userManager.IsInRoleAsync(user, "Staff") && !await _userManager.IsInRoleAsync(user, "Manager"))
             {
                 return null;
             }

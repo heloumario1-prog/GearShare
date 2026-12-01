@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
 namespace GearShare.Admin.Controllers;
-[Authorize(Roles = "Admin,Staff")]
+[Authorize(Roles = "Admin,Staff,Manager")]
 public sealed class NotificationsController(ApplicationDbContext db, UserManager<IdentityUser> users) : Controller
 {
     private string? UserId => users.GetUserId(User);

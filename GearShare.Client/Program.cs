@@ -36,6 +36,7 @@ namespace GearShare.Client
 
 
             builder.Services.AddControllersWithViews();
+            builder.Services.AddScoped<GearShare.Client.Repositories.IEquipmentCatalogRepository, GearShare.Client.Repositories.EquipmentCatalogRepository>();
             builder.Services.AddSignalR();
             builder.Services.AddScoped<RentalNotificationService>();
 

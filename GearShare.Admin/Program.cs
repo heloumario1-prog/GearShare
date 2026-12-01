@@ -37,6 +37,9 @@ namespace GearShare.Admin
 
 
             builder.Services.AddControllersWithViews();
+            builder.Services.AddScoped<GearShare.Admin.Repositories.IReportingRepository, GearShare.Admin.Repositories.ReportingRepository>();
+            builder.Services.AddScoped<ReportingService>();
+            builder.Services.AddScoped<GearShare.Admin.Repositories.IDashboardRepository, GearShare.Admin.Repositories.DashboardRepository>();
             builder.Services.AddSignalR();
             builder.Services.AddScoped<StaffNotificationService>();
             builder.Services.AddScoped<EquipmentAvailabilityService>();

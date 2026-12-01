@@ -12,7 +12,7 @@ using GearShare.Contracts;
 
 namespace GearShare.Admin.Controllers
 {
-    [Authorize(Roles = "Admin,Staff")]
+    [Authorize(Roles = "Admin,Staff,Manager")]
     public class ReservationsController : Controller
     {
         private readonly ApplicationDbContext _context;

@@ -1,6 +1,6 @@
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
-    var isStaffUser = User.IsInRole("Admin") || User.IsInRole("Staff");
+    var isStaffUser = User.IsInRole("Admin") || User.IsInRole("Staff") || User.IsInRole("Manager");
     var isAuthPage = (Context.Request.Path.Value ?? "")
         .StartsWith("/Identity/Account/Login", StringComparison.OrdinalIgnoreCase);
 }
@@ -40,6 +40,7 @@
                     <a asp-controller="Maintenance" asp-action="Index"
                        class="gs-nav-link @(controller == "Maintenance" ? "active" : "")"
                        aria-current="@(controller == "Maintenance" ? "page" : null)"><span class="gs-nav-icon" aria-hidden="true">⚙</span>Maintenance</a>
+                    @if (User.IsInRole("Admin") || User.IsInRole("Manager")) { <a asp-controller="Reports" asp-action="Index" class="gs-nav-link">Reports</a> }
                     <p class="gs-nav-label gs-nav-label-secondary">Rentals</p>
                     <a asp-controller="Reservations" asp-action="Index"
                        class="gs-nav-link @(controller == "Reservations" ? "active" : "")"
@@ -99,7 +100,7 @@
     {
         <div id="gs-notification-config" data-url="@Url.Action("Feed", "Notifications", new { area = "" })" hidden></div>
         <div id="gs-notification-toasts" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index:1100" aria-live="polite"></div>
-        <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@@10.0.0/dist/browser/signalr.min.js"></script>
+        <script src="~/lib/signalr/signalr.min.js"></script>
         <script src="~/js/notifications.js" asp-append-version="true"></script>
     }
     @await RenderSectionAsync("Scripts", required: false)
