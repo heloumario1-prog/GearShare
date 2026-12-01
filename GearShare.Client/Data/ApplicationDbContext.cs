@@ -35,9 +35,19 @@ namespace GearShare.Client.Data
         public DbSet<RentalFulfillment> RentalFulfillments { get; set; } = null!;
         public DbSet<RentalFulfillmentHistoryEntry> RentalFulfillmentHistory { get; set; } = null!;
         public DbSet<DeferredRentalStatusChange> DeferredRentalStatusChanges { get; set; } = null!;
+        public DbSet<CustomerNotification> Notifications { get; set; } = null!;
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+            builder.Entity<CustomerNotification>(e =>
+            {
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Id).ValueGeneratedNever();
+                e.Property(x => x.CustomerId).HasMaxLength(450).IsRequired();
+                e.Property(x => x.Title).HasMaxLength(160).IsRequired();
+                e.Property(x => x.Message).HasMaxLength(500).IsRequired();
+                e.HasIndex(x => new { x.CustomerId, x.ReadAtUtc, x.CreatedAtUtc });
+            });
 
             builder.Entity<Equipment>()
                 .HasOne(e => e.Category)

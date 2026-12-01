@@ -169,11 +169,26 @@ public sealed class CatalogInboxConsumer(
                 }
 
 
+                // Persist the notification before ACK. A retry reuses MessageId.
+                var notifications = scope.ServiceProvider.GetRequiredService<GearShare.Client.Services.RentalNotificationService>();
+                var notificationOwner = await notifications.PersistAsync(delivery.RoutingKey, delivery.Body, stoppingToken);
+
                 // ACK only after SQL transaction commits.
                 await channel.BasicAckAsync(
                     delivery.DeliveryTag,
                     multiple: false,
                     cancellationToken: stoppingToken);
+
+                // Best-effort UI notification must never affect broker acknowledgement.
+                try
+                {
+                    if (notificationOwner != null)
+                        await notifications.NotifyAsync(notificationOwner, stoppingToken);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(ex, "Rental UI notification failed; status polling will recover.");
+                }
             }
             catch (OperationCanceledException)
                 when (stoppingToken.IsCancellationRequested)

@@ -36,6 +36,8 @@ namespace GearShare.Client
 
 
             builder.Services.AddControllersWithViews();
+            builder.Services.AddSignalR();
+            builder.Services.AddScoped<RentalNotificationService>();
 
 
             builder.Services.AddScoped<RentalCancellationPolicy>();
@@ -122,6 +124,7 @@ namespace GearShare.Client
             app.UseAuthentication();
             app.UseAuthorization();
 
+            app.MapHub<GearShare.Client.Hubs.RentalNotificationHub>("/hubs/rentals").RequireAuthorization();
             app.MapStaticAssets();
             app.MapControllerRoute(
                 name: "default",
