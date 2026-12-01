@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GearShare.Client.Controllers;
 
-[Authorize]
+[Authorize(Roles = CustomerRoles.Customer)]
 public sealed class NotificationsController(ApplicationDbContext db, UserManager<IdentityUser> users) : Controller
 {
     private string? CustomerId => users.GetUserId(User);

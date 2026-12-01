@@ -9,6 +9,7 @@ namespace GearShare.Client.Services.Messaging;
 public sealed class CatalogInboxConsumer(
     IServiceScopeFactory scopeFactory,
     RabbitMqConnectionManager connectionManager,
+    ClientInboxRetryPolicy retryPolicy,
     ILogger<CatalogInboxConsumer> logger)
     : BackgroundService
 {
@@ -173,6 +174,9 @@ public sealed class CatalogInboxConsumer(
                 var notifications = scope.ServiceProvider.GetRequiredService<GearShare.Client.Services.RentalNotificationService>();
                 var notificationOwner = await notifications.PersistAsync(delivery.RoutingKey, delivery.Body, stoppingToken);
 
+                retryPolicy.Forget(
+                    ClientInboxRetryPolicy.MessageKey(delivery.Body));
+
                 // ACK only after SQL transaction commits.
                 await channel.BasicAckAsync(
                     delivery.DeliveryTag,
@@ -212,10 +216,32 @@ public sealed class CatalogInboxConsumer(
             }
             catch (Exception ex)
             {
+                string messageKey = ClientInboxRetryPolicy.MessageKey(delivery.Body);
+
+                if (retryPolicy.RecordFailure(messageKey, ex) ==
+                    InboxFailureAction.DeadLetter)
+                {
+                    logger.LogError(
+                        ex,
+                        "Client event {RoutingKey} ({MessageKey}) failed " +
+                        "{MaxAttempts} times; dead-lettering.",
+                        delivery.RoutingKey,
+                        messageKey,
+                        ClientInboxRetryPolicy.MaxProcessingAttempts);
+
+                    await channel.BasicNackAsync(
+                        delivery.DeliveryTag,
+                        multiple: false,
+                        requeue: false,
+                        cancellationToken: stoppingToken);
+                    return;
+                }
+
                 logger.LogError(
                     ex,
-                    "Failed to process {RoutingKey}; retrying.",
-                    delivery.RoutingKey);
+                    "Failed to process {RoutingKey} (attempt {Attempt}); retrying.",
+                    delivery.RoutingKey,
+                    retryPolicy.AttemptsFor(messageKey));
 
                 try
                 {

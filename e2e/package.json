@@ -1,0 +1,11 @@
+{
+  "name": "gearshare-e2e",
+  "private": true,
+  "description": "Browser end-to-end tests for the running GearShare Docker stack.",
+  "scripts": {
+    "test": "playwright test --trace off"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1"
+  }
+}

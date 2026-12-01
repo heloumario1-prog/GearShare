@@ -6,8 +6,13 @@
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let revealObserver;
 
+    // Scroll-reveal is disabled: hiding equipment cards until they scroll into
+    // view made the catalogue look empty in long pages, printouts and
+    // screenshots, and added motion without helping users.
+    const scrollReveal = false;
+
     function revealWithin(root = document) {
-        if (reducedMotion || !("IntersectionObserver" in window)) return;
+        if (!scrollReveal || reducedMotion || !("IntersectionObserver" in window)) return;
 
         if (!revealObserver) {
             revealObserver = new IntersectionObserver((entries, observer) => {

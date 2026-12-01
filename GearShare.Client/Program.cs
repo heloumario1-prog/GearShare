@@ -14,7 +14,7 @@ namespace GearShare.Client
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
@@ -30,7 +30,14 @@ namespace GearShare.Client
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
             builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
+                .AddRoles<IdentityRole>()
+                .AddUserManager<CustomerUserManager>()
                 .AddEntityFrameworkStores<ApplicationDbContext>();
+
+            // Customer pages and the rental hub require the Customer role,
+            // not only a signed-in account.
+            builder.Services.AddAuthorizationBuilder()
+                .AddPolicy(CustomerRoles.Customer, policy => policy.RequireRole(CustomerRoles.Customer));
             const string applicationName = "GearShare.Client";
             var dataProtection = builder.Services.AddDataProtection()
                 .SetApplicationName(applicationName);
@@ -108,6 +115,13 @@ namespace GearShare.Client
 
             builder.Services.AddScoped<CatalogInboxProcessor>();
 
+            // /health: database must be reachable; a lost broker connection is
+            // Degraded because the Outbox keeps messages until it returns.
+            builder.Services.AddHealthChecks()
+                .AddCheck<DatabaseHealthCheck>("database")
+                .AddCheck<RabbitMqHealthCheck>("rabbitmq");
+
+            builder.Services.AddSingleton<ClientInboxRetryPolicy>();
             builder.Services.AddHostedService<CatalogInboxConsumer>();
 
             builder.Services.AddScoped<RentalOfferInboxProcessor>();
@@ -122,6 +136,14 @@ namespace GearShare.Client
             builder.Services.AddScoped<RentalStatusInboxProcessor>();
 
             var app = builder.Build();
+
+            // Create the Customer role and give it to accounts registered before it existed.
+            using (var scope = app.Services.CreateScope())
+            {
+                await CustomerIdentitySeeder.SeedAsync(
+                    scope.ServiceProvider,
+                    scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("CustomerIdentitySeeder"));
+            }
 
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
@@ -141,7 +163,8 @@ namespace GearShare.Client
             app.UseAuthentication();
             app.UseAuthorization();
 
-            app.MapHub<GearShare.Client.Hubs.RentalNotificationHub>("/hubs/rentals").RequireAuthorization();
+            app.MapHub<GearShare.Client.Hubs.RentalNotificationHub>("/hubs/rentals").RequireAuthorization(CustomerRoles.Customer);
+            app.MapHealthChecks("/health").AllowAnonymous();
             app.MapStaticAssets();
             app.MapControllerRoute(
                 name: "default",
@@ -150,7 +173,7 @@ namespace GearShare.Client
             app.MapRazorPages()
                .WithStaticAssets();
 
-            app.Run();
+            await app.RunAsync();
         }
     }
 }

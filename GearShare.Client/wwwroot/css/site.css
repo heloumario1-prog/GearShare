@@ -1763,3 +1763,21 @@ body.gs-2026-client {
     .gs-2026-client .gs-inquiry-progress {gap:2px}
     .gs-2026-client .gs-progress-step {width:28px;height:28px}
 }
+
+/* ==========================================================
+   Final audit polish (2026-12-01)
+   ========================================================== */
+/* Earlier "padding: X 0 Y" shorthands removed the container's side gutter,
+   so content touched the screen edge on phones and .row negative margins
+   caused horizontal scrolling. Restore a 16px+ gutter at every width. */
+.gs-app-main .gs-page-content,
+.gs-app-main .gs-identity-shell {padding-left:16px;padding-right:16px}
+@media (min-width:768px){
+    .gs-app-main .gs-page-content,
+    .gs-app-main .gs-identity-shell {padding-left:24px;padding-right:24px}
+}
+/* Equipment cards are always visible (scroll-reveal disabled in site.js). */
+.gs-reveal-pending {opacity:1!important;transform:none!important}
+.gs-app-footer-inner,.gs-app-navbar-inner {padding-left:16px;padding-right:16px}
+/* Category chips: same height whether active or not. */
+.gs-catalog-chip {display:inline-flex;align-items:center;min-height:44px;vertical-align:middle;margin-top:0;margin-bottom:0;transform:none}

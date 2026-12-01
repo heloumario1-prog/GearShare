@@ -27,7 +27,7 @@
         <a asp-controller="Equipments" asp-action="Index">All equipment <span aria-hidden="true">→</span></a>
     </div>
     <div class="gs-stat">
-        <span>Units in stock</span>
+        <span>Units owned</span>
         <strong>@Model.TotalUnitsOwned</strong>
         <small>Physical inventory</small>
     </div>
@@ -41,6 +41,58 @@
         <strong>@Model.CategoryCount</strong>
         <small>@Model.ActiveCategoryCount active</small>
     </div>
+</section>
+
+@* New customer requests reach this panel without a page reload: the staff
+   SignalR hub triggers notifications.js, which swaps [data-dashboard-reservations]. *@
+<section class="card gs-dashboard-activity mb-4" aria-labelledby="rentalActivityTitle" data-dashboard-reservations>
+    <div class="card-header d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div>
+            <h2 id="rentalActivityTitle" class="h5 mb-0">Rental activity</h2>
+            <small class="text-muted">Latest customer requests · updates live</small>
+        </div>
+        <a asp-controller="Reservations" asp-action="Index" class="btn btn-outline-secondary btn-sm">All reservations</a>
+    </div>
+    <div class="gs-activity-metrics">
+        <a asp-controller="Reservations" asp-action="Index" asp-route-status="Requested" class="gs-activity-metric @(Model.PendingReviewCount > 0 ? "is-attention" : "")">
+            <span>Awaiting review</span><strong>@Model.PendingReviewCount</strong>
+        </a>
+        <div class="gs-activity-metric"><span>Awaiting payment</span><strong>@Model.AwaitingPaymentCount</strong></div>
+        <div class="gs-activity-metric @(Model.OpenCancellationRequestCount > 0 ? "is-attention" : "")"><span>Cancellation requests</span><strong>@Model.OpenCancellationRequestCount</strong></div>
+        <a asp-controller="Rentals" asp-action="Index" class="gs-activity-metric"><span>Equipment out</span><strong>@Model.ActiveRentalCount</strong></a>
+    </div>
+    @if (Model.LatestReservations.Count == 0)
+    {
+        <div class="card-body"><p class="text-muted mb-0">No customer requests yet. New requests will appear here automatically.</p></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table mb-0 align-middle">
+                <thead><tr><th scope="col">Customer</th><th scope="col">Equipment</th><th scope="col">Dates</th><th scope="col">Approval</th><th scope="col">Booking</th><th scope="col"><span class="visually-hidden">Open</span></th></tr></thead>
+                <tbody>
+                @foreach (var r in Model.LatestReservations)
+                {
+                    var (approvalLabel, approvalClass) = r.Status switch
+                    {
+                        ReservationStatus.Requested => ("Requested", "bg-warning text-dark"),
+                        ReservationStatus.Approved => ("Approved", "bg-success"),
+                        ReservationStatus.Rejected => ("Rejected", "bg-danger"),
+                        _ => (r.Status.ToString(), "bg-secondary")
+                    };
+                    <tr>
+                        <td><div class="fw-semibold text-break">@r.CustomerName</div><small class="text-muted">@r.CreatedAtUtc.ToString("dd MMM, HH:mm") UTC</small></td>
+                        <td class="text-break">@string.Join(", ", r.Items.Select(i => $"{i.EquipmentName} × {i.Quantity}"))</td>
+                        <td class="text-nowrap">@r.StartDate.ToString("dd MMM") – @r.EndDate.ToString("dd MMM")</td>
+                        <td><span class="badge @approvalClass">@approvalLabel</span></td>
+                        <td><partial name="~/Views/Reservations/_BookingStatusBadge.cshtml" model="r" /></td>
+                        <td class="text-end"><a asp-controller="Reservations" asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm @(r.Status == ReservationStatus.Requested ? "btn-primary" : "btn-outline-secondary")">Review</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
 </section>
 
 <div class="row g-4">

@@ -46,6 +46,14 @@ else
     </div>
 }
 
+@if (ViewData["HasHistory"] is true)
+{
+    <div class="alert alert-info" role="status">
+        This equipment has reservation or maintenance history.
+        GearShare never deletes equipment records, so that history stays intact.
+    </div>
+}
+
 <div class="card border-0 shadow-sm">
     <div class="card-body p-4">
 

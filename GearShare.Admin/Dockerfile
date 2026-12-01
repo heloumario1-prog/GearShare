@@ -1,7 +1,7 @@
 
 # Stage 1: Build and publish GearShare Admin
 FROM node:22-alpine AS browser-assets
-RUN npm install --prefix /assets --ignore-scripts --no-audit --no-fund @microsoft/signalr@10.0.0
+RUN npm install --prefix /assets --ignore-scripts --no-audit --no-fund @microsoft/signalr@10.0.0 chart.js@4.4.7
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
@@ -15,6 +15,7 @@ RUN dotnet restore "GearShare.Admin/GearShare.Admin.csproj"
 # Copy the complete source code
 COPY . .
 COPY --from=browser-assets /assets/node_modules/@microsoft/signalr/dist/browser/signalr.min.js /src/GearShare.Admin/wwwroot/lib/signalr/signalr.min.js
+COPY --from=browser-assets /assets/node_modules/chart.js/dist/chart.umd.js /src/GearShare.Admin/wwwroot/lib/chartjs/chart.umd.js
 
 WORKDIR /src/GearShare.Admin
 

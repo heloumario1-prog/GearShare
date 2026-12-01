@@ -62,7 +62,7 @@
             if (!response.ok || response.redirected) return;
             const next = new DOMParser().parseFromString(await response.text(), "text/html").querySelector("#mainContent");
             if (!next || main.querySelector(".modal.show")) return;
-            for (const selector of ["[data-dashboard-snapshot]", "[data-dashboard-inventory]", "[data-dashboard-stock]", "[data-reservation-results]"]) {
+            for (const selector of ["[data-dashboard-snapshot]", "[data-dashboard-reservations]", "[data-dashboard-inventory]", "[data-dashboard-stock]", "[data-reservation-results]"]) {
                 const oldPart = main.querySelector(selector);
                 const newPart = next.querySelector(selector);
                 if (oldPart && newPart && !oldPart.contains(document.activeElement) && oldPart.innerHTML !== newPart.innerHTML) oldPart.replaceWith(newPart);

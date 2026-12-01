@@ -43,7 +43,12 @@
                     <a asp-controller="Maintenance" asp-action="Index"
                        class="gs-nav-link @(controller == "Maintenance" ? "active" : "")"
                        aria-current="@(controller == "Maintenance" ? "page" : null)"><span class="gs-nav-icon" aria-hidden="true">⚙</span>Maintenance</a>
-                    @if (User.IsInRole("Admin") || User.IsInRole("Manager")) { <a asp-controller="Reports" asp-action="Index" class="gs-nav-link">Reports</a> }
+                    @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                    {
+                        <a asp-controller="Reports" asp-action="Index"
+                           class="gs-nav-link @(controller == "Reports" ? "active" : "")"
+                           aria-current="@(controller == "Reports" ? "page" : null)"><span class="gs-nav-icon" aria-hidden="true">▥</span>Reports</a>
+                    }
                     <p class="gs-nav-label gs-nav-label-secondary">Rentals</p>
                     <a asp-controller="Reservations" asp-action="Index"
                        class="gs-nav-link @(controller == "Reservations" ? "active" : "")"
@@ -82,7 +87,7 @@
                     <div class="gs-user">
                     @if (isStaffUser)
                     {
-                        <a asp-area="" asp-controller="Notifications" asp-action="Index" class="btn btn-outline-secondary" aria-label="Notifications">
+                        <a asp-area="" asp-controller="Notifications" asp-action="Index" class="btn btn-outline-secondary gs-bell" aria-label="Notifications">
                             <span aria-hidden="true">🔔</span> <span id="gs-unread-count" class="badge bg-danger" hidden>0</span>
                         </a>
                     }

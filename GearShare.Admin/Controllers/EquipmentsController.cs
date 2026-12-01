@@ -292,10 +292,9 @@ namespace GearShare.Admin.Controllers
                 return NotFound();
             }
 
-            if (await HasProtectedHistoryAsync(equipment.Id))
-            {
-                AddHistoryDeletionError();
-            }
+            // Deactivation never removes rows, so history does not block it;
+            // the page only tells the user that the history is kept.
+            ViewData["HasHistory"] = await HasProtectedHistoryAsync(equipment.Id);
 
             return View(equipment);
         }
@@ -320,14 +319,9 @@ namespace GearShare.Admin.Controllers
                 return NotFound();
             }
 
-            // Recheck on POST, regardless of what the page displayed.
-            if (await HasProtectedHistoryAsync(equipment.Id))
-            {
-                AddHistoryDeletionError();
-
-                return View("Delete", equipment);
-            }
-
+            // Equipment is only ever deactivated, never physically deleted:
+            // reservation and maintenance rows keep their foreign keys, and the
+            // database rejects a physical delete of equipment with history.
             if (!equipment.IsActive)
             {
                 TempData["Success"] = "Equipment is already inactive.";
@@ -442,16 +436,6 @@ namespace GearShare.Admin.Controllers
             // including rejected and cancelled requests.
             return await _context.ReservationItems
                 .AnyAsync(item => item.EquipmentId == equipmentId);
-        }
-
-        private void AddHistoryDeletionError()
-        {
-            ModelState.AddModelError(
-                string.Empty,
-                "This equipment has reservation or maintenance history " +
-                "and cannot be deleted. To stop offering it for new rentals, " +
-                "edit the equipment and turn off Active instead. " +
-                "Existing approved reservations remain in place.");
         }
 
         private async Task<bool> TrySaveAsync()

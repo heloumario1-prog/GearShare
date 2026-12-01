@@ -39,6 +39,21 @@ public sealed class DashboardRepository(ApplicationDbContext _context) : IDashbo
                     .ToListAsync()
             };
 
+        var reservations = _context.Reservations.AsNoTracking();
+        model.PendingReviewCount = await reservations.CountAsync(r => r.Status == ReservationStatus.Requested);
+        model.AwaitingPaymentCount = await reservations.CountAsync(r =>
+            r.Status == ReservationStatus.Approved && r.BookingStatus == GearShare.Contracts.BookingStatus.AwaitingPayment);
+        model.OpenCancellationRequestCount = await reservations.CountAsync(r =>
+            r.CancellationRequestedAtUtc != null && r.CancellationDecidedAtUtc == null);
+        model.ActiveRentalCount = await _context.Rentals.AsNoTracking()
+            .CountAsync(r => r.Status != RentalStatus.Returned);
+        model.LatestReservations = await reservations
+            .Include(r => r.Items)
+            .OrderByDescending(r => r.CreatedAtUtc)
+            .ThenBy(r => r.Id)
+            .Take(6)
+            .ToListAsync();
+
         return model;
     }
 }
