@@ -59,7 +59,9 @@ Login: Client accounts can be registered in the new Client database. Admin start
 
 ## ASP.NET Core Data Protection key volumes
 
-`client_keys` and `admin_keys` are separate named Docker volumes used for authentication/antiforgery keys. The .NET containers run as the non-root `app` user, so on a new setup these volumes may require a one-time ownership correction if you see a permission-related cryptographic error:
+`client_keys` and `admin_keys` are separate named Docker volumes that persist Data Protection keys through restarts, container recreation, and image rebuilds. Each app uses a stable Data Protection application name and its own authentication, antiforgery, and other Identity cookie names. This allows both apps to run in one browser session on different localhost ports.
+
+Fresh named volumes inherit the key directory prepared in each image for the non-root `app` user with mode `0700`. If a volume created by an older image is still root-owned, Docker preserves its existing ownership. Repair it once while keeping its keys:
 
 ```powershell
 docker compose stop client admin
@@ -71,7 +73,7 @@ docker compose run --rm --no-deps --user root --entrypoint /bin/sh admin -c "cho
 docker compose up -d --no-build client admin
 ```
 
-After switching from old/in-memory keys to persisted keys, old browser cookies may be unreadable. Use a fresh private browsing session or clear old localhost cookies. Do not erase persistent key volumes to solve this problem.
+When upgrading from a version without explicit application names, reload any open login or registration form and sign in to each app again. Previously issued confirmation and reset links may need to be requested again. If you still see an HTTP 400 after reloading, clear site cookies for `localhost` in the browser and reload the form. Clearing cookies signs out both apps. Keep the key volumes.
 
 ## Everyday commands
 

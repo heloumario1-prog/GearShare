@@ -1,5 +1,8 @@
 using GearShare.Client.Data;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using GearShare.Client.Services;
 using GearShare.Client.Services.Messaging;
@@ -28,12 +31,25 @@ namespace GearShare.Client
 
             builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
                 .AddEntityFrameworkStores<ApplicationDbContext>();
-            // Keep Client and Admin sessions independent on localhost.
-            builder.Services.ConfigureApplicationCookie(options =>
+            const string applicationName = "GearShare.Client";
+            var dataProtection = builder.Services.AddDataProtection()
+                .SetApplicationName(applicationName);
+            var keyDirectory = builder.Configuration["DataProtection:KeyDirectory"];
+            if (!string.IsNullOrWhiteSpace(keyDirectory))
             {
-                options.Cookie.Name = "GearShare.Client.Auth";
-            });
+                dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keyDirectory));
+            }
 
+            // Browser cookies are scoped by host and path, so localhost ports share them.
+            builder.Services.ConfigureApplicationCookie(options => options.Cookie.Name = $"{applicationName}.Auth");
+            builder.Services.ConfigureExternalCookie(options => options.Cookie.Name = $"{applicationName}.External");
+            builder.Services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorUserIdScheme,
+                options => options.Cookie.Name = $"{applicationName}.TwoFactorUserId");
+            builder.Services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorRememberMeScheme,
+                options => options.Cookie.Name = $"{applicationName}.TwoFactorRememberMe");
+            builder.Services.AddAntiforgery(options => options.Cookie.Name = $"{applicationName}.Antiforgery");
+            builder.Services.Configure<CookieTempDataProviderOptions>(
+                options => options.Cookie.Name = $"{applicationName}.TempData");
 
             builder.Services.AddControllersWithViews();
             builder.Services.AddScoped<GearShare.Client.Repositories.IEquipmentCatalogRepository, GearShare.Client.Repositories.EquipmentCatalogRepository>();

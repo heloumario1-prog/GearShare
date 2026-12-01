@@ -35,6 +35,9 @@ EXPOSE 8080
 
 COPY --from=build /app/publish .
 
+# Docker initializes a fresh named volume from this app-owned directory.
+RUN install -d -m 0700 -o app -g app /home/app/.aspnet/DataProtection-Keys
+
 # Use the .NET image's non-root application user
 USER $APP_UID
 
