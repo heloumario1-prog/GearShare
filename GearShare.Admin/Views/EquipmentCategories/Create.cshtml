@@ -4,13 +4,14 @@
     ViewData["Title"] = "Add category";
 }
 
-<div class="mb-4">
-    <h1 class="h2 mb-1">Add category</h1>
+<div class="gs-admin-page-heading mb-4">
+    <span class="gs-admin-eyebrow">INVENTORY / CATEGORIES</span>
+        <h1 class="h2 mb-1">Add category</h1>
     <p class="text-muted">Organize your rental equipment.</p>
 </div>
 
-<div class="row">
-    <div class="col-lg-8 col-xl-7">
+<div class="row g-4 gs-admin-editor-layout">
+    <div class="col-lg-8">
         <div class="card border-0 shadow-sm">
             <div class="card-body p-4">
                 <form asp-controller="EquipmentCategories"
@@ -31,6 +32,16 @@
                 </form>
             </div>
         </div>
+    </div>
+    <div class="col-lg-4">
+        <aside class="card gs-admin-help-card">
+            <div class="card-body p-4">
+                <span class="gs-admin-eyebrow">CATALOGUE GUIDANCE</span>
+                <h2 class="h5 mt-2">Category settings</h2>
+                <p>Use a clear category name to organize equipment and help customers filter the catalogue.</p>
+                <p class="mb-0">The Active setting controls whether the category is listed.</p>
+            </div>
+        </aside>
     </div>
 </div>
 

@@ -15,6 +15,7 @@ public sealed class AdminInboxProcessor(
     BookingAcceptanceService bookingAcceptanceService,
     BookingPaymentService bookingPaymentService,
     BookingCancellationService bookingCancellationService,
+    BookingWithdrawalService bookingWithdrawalService,
     ILogger<AdminInboxProcessor> logger)
 {
     public async Task ProcessAsync(
@@ -116,6 +117,22 @@ public sealed class AdminInboxProcessor(
                     break;
                 }
 
+            case MessageTypes.RentalReservationWithdrawalRequested:
+                {
+                    var envelope = MessagingJson
+                        .DeserializeEnvelope<RentalReservationWithdrawalRequested>(
+                            payloadJson);
+
+                    ValidateEnvelope(envelope, messageType);
+
+                    await ProcessOnceAsync(
+                        envelope,
+                        () => bookingWithdrawalService.ProcessAsync(
+                            envelope, cancellationToken),
+                        cancellationToken);
+                    break;
+                }
+
             default:
                 throw new NotSupportedException(
                     $"Unsupported message type: {messageType}");
@@ -165,6 +182,22 @@ public sealed class AdminInboxProcessor(
         }
 
         await handler();
+
+        // Persist operational notice atomically with business changes and Inbox deduplication.
+        var title = envelope.MessageType switch
+        {
+            MessageTypes.RentalInquiryRequested => "Customer rental inquiry received",
+            MessageTypes.RentalOfferAccepted => "Customer accepted a rental offer",
+            MessageTypes.PaymentResultRecorded => "Customer payment result received",
+            MessageTypes.RentalCancellationRequested => "Customer cancellation request received",
+            MessageTypes.RentalReservationWithdrawalRequested => "Customer withdrawal request received",
+            _ => null
+        };
+        if (title != null)
+            context.Notifications.Add(new GearShare.Admin.Models.StaffNotification
+            {
+                Id = envelope.MessageId, Title = title, CreatedAtUtc = DateTime.UtcNow
+            });
 
         context.InboxMessages.Add(new InboxMessage
         {

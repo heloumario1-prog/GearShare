@@ -5,7 +5,8 @@
     var hasEquipment = Model.EquipmentItems.Count > 0;
 }
 
-<h1 class="h2 mb-4">Deactivate category</h1>
+<span class="gs-admin-eyebrow">INVENTORY / CATEGORIES</span>
+        <h1 class="h2 mb-4">Deactivate category</h1>
 
 <div asp-validation-summary="All"
      class="text-danger mb-3"
@@ -20,7 +21,7 @@
 }
 else if (hasEquipment)
 {
-    <div class="alert alert-warning" role="alert">
+    <div class="alert alert-warning gs-admin-danger-notice" role="alert">
         This category contains @Model.EquipmentItems.Count equipment record(s).
         Move them to another category before using this action.
         You can also edit this category and deactivate it.
@@ -28,7 +29,7 @@ else if (hasEquipment)
 }
 else
 {
-    <div class="alert alert-warning" role="alert">
+    <div class="alert alert-warning gs-admin-danger-notice" role="alert">
         Deactivating this category marks it as inactive
         without permanently deleting its record.
 

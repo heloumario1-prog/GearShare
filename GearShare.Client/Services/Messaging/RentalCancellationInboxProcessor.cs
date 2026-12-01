@@ -78,42 +78,33 @@ public sealed class RentalCancellationInboxProcessor(
                 "Cancellation rejection correlation mismatch.");
         }
 
-        if (booking.Status is BookingStatus.Cancelled
-            or BookingStatus.Expired)
+        // A terminal booking status may arrive before this rejection event.
+        // Persist the cancellation request's outcome independently: the
+        // booking status is authoritative and must remain unchanged.
+        string normalizedReason = payload.Reason.Trim();
+
+        if (request.RejectedAtUtc.HasValue)
         {
-            // An old rejection must not undo a final Admin decision.
-            logger.LogWarning(
-                "Ignoring late cancellation rejection for {BookingId}.",
+            if (request.RejectionReason != normalizedReason)
+            {
+                throw new JsonException(
+                    "Conflicting cancellation rejection reasons.");
+            }
+
+            logger.LogInformation(
+                "Equivalent cancellation rejection ignored for {BookingId}.",
                 booking.BookingId);
         }
         else
         {
-            string normalizedReason = payload.Reason.Trim();
+            request.RejectedAtUtc =
+                envelope.OccurredAtUtc.UtcDateTime;
+            request.RejectionReason = normalizedReason;
 
-            if (request.RejectedAtUtc.HasValue)
-            {
-                if (request.RejectionReason != normalizedReason)
-                {
-                    throw new JsonException(
-                        "Conflicting cancellation rejection reasons.");
-                }
-
-                logger.LogInformation(
-                    "Equivalent rejection ignored for {BookingId}.",
-                    booking.BookingId);
-            }
-            else
-            {
-                request.RejectedAtUtc =
-                    envelope.OccurredAtUtc.UtcDateTime;
-
-                request.RejectionReason = normalizedReason;
-
-                logger.LogInformation(
-                    "Admin rejected cancellation for {BookingId}: {Reason}",
-                    booking.BookingId,
-                    normalizedReason);
-            }
+            logger.LogInformation(
+                "Admin resolved cancellation for {BookingId}: {Reason}",
+                booking.BookingId,
+                normalizedReason);
         }
 
         db.InboxMessages.Add(new InboxMessage

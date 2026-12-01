@@ -1,0 +1,166 @@
+
+name: gearshare
+
+services:
+
+  # ==========================================
+  # SQL SERVER
+  # ==========================================
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD in .env}
+
+    ports:
+      - "127.0.0.1:14333:1433"
+
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          /opt/mssql-tools18/bin/sqlcmd
+          -S localhost
+          -U sa
+          -P "$$MSSQL_SA_PASSWORD"
+          -C
+          -Q "SELECT 1"
+          -b
+          -o /dev/null
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+
+    restart: unless-stopped
+
+  # ==========================================
+  # RABBITMQ
+  # ==========================================
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: gearshare-rabbitmq
+
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Set RABBITMQ_USER in .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+
+    ports:
+      # Messaging access from Visual Studio
+      - "127.0.0.1:5673:5672"
+
+      # RabbitMQ Management Dashboard
+      - "127.0.0.1:15673:15672"
+
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+    healthcheck:
+      test:
+        - CMD
+        - rabbitmq-diagnostics
+        - -q
+        - ping
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 30s
+
+    restart: unless-stopped
+
+  # ==========================================
+  # GEARSHARE CLIENT
+  # ==========================================
+  client:
+    build:
+      context: .
+      dockerfile: GearShare.Client/Dockerfile
+
+    image: gearshare-client:dev
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+
+      # Client database
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=GearShareClient;User Id=sa;Password=${SQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=true"
+
+      # Internal RabbitMQ connection
+      RabbitMQ__HostName: rabbitmq
+      RabbitMQ__Port: "5672"
+      RabbitMQ__UserName: ${RABBITMQ_USER}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+
+      # Gemini AI recommendations
+      Gemini__ApiKey: ${GEMINI_API_KEY:-}
+      Gemini__Model: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+
+    ports:
+      - "127.0.0.1:5080:8080"
+
+    volumes:
+      # Preserve authentication and antiforgery keys
+      - client_keys:/home/app/.aspnet/DataProtection-Keys
+
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+  # ==========================================
+  # GEARSHARE ADMIN
+  # ==========================================
+  admin:
+    build:
+      context: .
+      dockerfile: GearShare.Admin/Dockerfile
+
+    image: gearshare-admin:dev
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+
+      # Admin database
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=GearShareAdmin;User Id=sa;Password=${SQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=true"
+
+      # Internal RabbitMQ connection
+      RabbitMQ__HostName: rabbitmq
+      RabbitMQ__Port: "5672"
+      RabbitMQ__UserName: ${RABBITMQ_USER}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD}
+
+      # Initial Admin account
+      SeedAdmin__Email: ${SEED_ADMIN_EMAIL:?Set SEED_ADMIN_EMAIL in .env}
+      SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:?Set SEED_ADMIN_PASSWORD in .env}
+
+    ports:
+      - "127.0.0.1:5081:8080"
+
+    volumes:
+      # Preserve Admin authentication and antiforgery keys
+      - admin_keys:/home/app/.aspnet/DataProtection-Keys
+
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+# ==========================================
+# PERSISTENT DOCKER VOLUMES
+# ==========================================
+volumes:
+  sqlserver_data:
+  rabbitmq_data:
+  client_keys:
+  admin_keys:

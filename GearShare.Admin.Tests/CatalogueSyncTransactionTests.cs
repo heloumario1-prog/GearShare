@@ -27,7 +27,9 @@ public sealed class CatalogueSyncTransactionTests(SqlFixture sql) : IClassFixtur
                 new CatalogueSyncService(db, events), events,
                 new RentalOfferService(new SimulatedSupplierAdapter(new EquipmentAvailabilityService(db), db), db),
                 new BookingAcceptanceService(db, events), new BookingPaymentService(db, events),
-                new BookingCancellationService(db, events), NullLogger<AdminInboxProcessor>.Instance);
+                new BookingCancellationService(db, events),
+                new BookingWithdrawalService(db, events),
+                NullLogger<AdminInboxProcessor>.Instance);
             await processor.ProcessAsync(MessageTypes.CatalogSyncRequested,
                 System.Text.Json.JsonSerializer.Serialize(envelope, MessagingJson.CreateOptions()));
         }

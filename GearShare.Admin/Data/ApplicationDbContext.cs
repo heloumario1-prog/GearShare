@@ -43,10 +43,26 @@ namespace GearShare.Admin.Data
         public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
         public DbSet<BookingPaymentRecord> BookingPaymentRecords => Set<BookingPaymentRecord>();
 
+        public DbSet<StaffNotification> Notifications => Set<StaffNotification>();
+        public DbSet<StaffNotificationRead> NotificationReads => Set<StaffNotificationRead>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             // Preserve Identity's configuration.
             base.OnModelCreating(builder);
+            builder.Entity<StaffNotification>(e =>
+            {
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Id).ValueGeneratedNever();
+                e.Property(x => x.Title).HasMaxLength(160).IsRequired();
+                e.HasIndex(x => x.CreatedAtUtc);
+            });
+            builder.Entity<StaffNotificationRead>(e =>
+            {
+                e.HasKey(x => new { x.NotificationId, x.UserId });
+                e.Property(x => x.UserId).HasMaxLength(450);
+                e.HasOne<StaffNotification>().WithMany().HasForeignKey(x => x.NotificationId).OnDelete(DeleteBehavior.Cascade);
+            });
             builder.Entity<InboxMessage>(entity =>
             {
                 entity.HasKey(message => message.MessageId);

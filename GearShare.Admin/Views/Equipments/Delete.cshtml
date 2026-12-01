@@ -4,8 +4,9 @@
     ViewData["Title"] = "Deactivate equipment";
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+<div class="gs-admin-page-heading d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
+        <span class="gs-admin-eyebrow">INVENTORY / EQUIPMENT</span>
         <h1 class="h2 mb-1">Deactivate equipment</h1>
 
         <p class="text-muted mb-0">
@@ -32,7 +33,7 @@
 }
 else
 {
-    <div class="alert alert-warning" role="alert">
+    <div class="alert alert-warning gs-admin-danger-notice" role="alert">
         Deactivating this equipment stops offering it for new rentals.
 
         Its inventory record, reservation history and maintenance

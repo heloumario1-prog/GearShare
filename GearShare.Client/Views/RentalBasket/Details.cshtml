@@ -41,53 +41,194 @@
     var cancellationEligibility = booking is null
         ? null
         : CancellationPolicy.Evaluate(booking, rentalFulfillment, nowUtc);
+
+    // Resolve the stage before the root element references it.
+    var hasPaid = booking?.Status == BookingStatus.Paid;
+    var hasReturned = rentalFulfillment?.Status == RentalStatus.Returned;
+    var currentStage =
+        rentalFulfillment is not null || hasPaid ? 5
+        : booking is not null ? 4
+        : Model.Status is "OfferAcceptancePending" or "WithdrawalPending"
+            or "Withdrawn" or "BookingRejected" ? 3
+        : offer is not null || Model.Status == "Rejected" ? 2
+        : 1;
 }
 
-<div class="container py-4">
-    <a asp-controller="RentalBasket"
-       asp-action="History"
-       class="btn btn-outline-secondary mb-4">
-        Back to My Inquiries
-    </a>
+
+@{
+    // The page and status endpoint use the same committed-state fingerprint.
+    // Changes to bookings, payment, cancellation, and rental fulfillment
+    // are detected even when the inquiry status text stays the same.
+    string liveVersion = InquiryLiveVersion.Calculate(
+        Model, offer, booking, rentalFulfillment, cancellationRequest, paymentAttempt,
+        publishedAtUtc, cancellationPublishedAtUtc, paymentMessagePublishedAtUtc);
+}
+
+<div class="gs-inquiry-detail"
+     data-inquiry-current-stage="@currentStage"
+     data-inquiry-offer-expired="@(Model.Status == "OfferReady" && offerExpired ? "true" : "false")"
+     data-inquiry-live-version="@liveVersion"
+     data-inquiry-live-url="@Url.Action("InquiryStatus", "RentalBasket", new { id = Model.InquiryId })">
+    <nav aria-label="Breadcrumb" class="mb-3">
+        <ol class="breadcrumb gs-breadcrumb">
+            <li class="breadcrumb-item"><a asp-controller="RentalBasket" asp-action="History">My Rental Inquiries</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Inquiry Details</li>
+        </ol>
+    </nav>
 
     @if (TempData["InquiryNotice"] is string inquiryNotice)
     {
-        <div class="alert alert-success">@inquiryNotice</div>
+        <div class="alert alert-success" role="status">@inquiryNotice</div>
     }
 
-    <h1>Rental Inquiry</h1>
-    <p class="text-muted">Reference: @Model.InquiryId</p>
+    @{
+        var displayStatus = Model.Status switch
+        {
+            "OfferReady" when offerExpired => "Offer expired",
+            "OfferReady" => "Offer ready",
+            "OfferAcceptancePending" => "Awaiting Admin approval",
+            "WithdrawalPending" => "Withdrawal pending",
+            "OfferDeclined" => "Offer declined",
+            "BookingRejected" => "Booking rejected",
+            _ => Model.Status
+        };
+        var detailStatusClass = Model.Status switch
+        {
+            "OfferReady" when offerExpired => "gs-state-danger",
+            "OfferReady" => "gs-state-ready",
+            "OfferAcceptancePending" or "WithdrawalPending" => "gs-state-pending",
+            "Rejected" or "BookingRejected" => "gs-state-danger",
+            "Withdrawn" or "OfferDeclined" => "gs-state-neutral",
+            _ => booking is not null ? "gs-state-success" : "gs-state-pending"
+        };
+    }
 
-    <div class="card mb-4">
-        <div class="card-body">
-            <h5>Request Status</h5>
-            <p><strong>Inquiry:</strong> @Model.Status</p>
-            <p>
-                <strong>RabbitMQ Publishing:</strong>
-                @if (publishedAtUtc.HasValue)
+    <section class="gs-detail-hero" aria-labelledby="inquiryTitle">
+        <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+            <div>
+                <span class="gs-section-kicker">RENTAL REQUEST</span>
+                <h1 id="inquiryTitle" class="mb-2">Inquiry details<span class="gs-title-dot">.</span></h1>
+                <div class="gs-reference" title="@Model.InquiryId">Reference: @Model.InquiryId</div>
+            </div>
+            <div class="text-lg-end">
+                <span class="gs-detail-caption d-block mb-2">CURRENT INQUIRY STATUS</span>
+                <span class="gs-status-chip @detailStatusClass">@displayStatus</span>
+                @if (booking is not null)
                 {
-                    <span class="text-success">Confirmed by broker</span>
+                    <div class="small text-muted mt-2">Booking status: <strong>@booking.Status</strong></div>
                 }
-                else
-                {
-                    <span class="text-warning">Pending Outbox publication</span>
-                }
-            </p>
-            <p><strong>Customer:</strong> @Model.CustomerName</p>
-            <p><strong>Email:</strong> @Model.CustomerEmail</p>
-            <p>
-                <strong>Rental Period:</strong>
-                @Model.StartDate.ToString("yyyy-MM-dd")
-                to @Model.EndDate.ToString("yyyy-MM-dd")
-            </p>
-            <p class="mb-0">
-                <strong>Duration:</strong>
-                @(Model.EndDate.DayNumber - Model.StartDate.DayNumber) days
-            </p>
+            </div>
         </div>
-    </div>
+        <nav class="gs-inquiry-progress gs-inquiry-stepper" aria-label="Rental stages" data-inquiry-stage-nav>
+            <a id="gs-stage-tab-1" href="#requestStatusTitle" data-inquiry-stage="1"
+               class="gs-progress-stage is-complete @(currentStage == 1 ? "is-selected" : "")"
+               aria-current="@(currentStage == 1 ? "step" : null)">
+                <span class="gs-progress-step" aria-hidden="true">1</span><span>Request</span>
+            </a>
+            <a id="gs-stage-tab-2" href="#offerSection" data-inquiry-stage="2"
+               class="gs-progress-stage @(offer is not null ? "is-complete" : "") @(currentStage == 2 ? "is-selected" : "")"
+               aria-current="@(currentStage == 2 ? "step" : null)">
+                <span class="gs-progress-step" aria-hidden="true">2</span><span>Offer</span>
+            </a>
+            <a id="gs-stage-tab-3" href="#bookingSection" data-inquiry-stage="3"
+               class="gs-progress-stage @(booking is not null ? "is-complete" : "") @(currentStage == 3 ? "is-selected" : "")"
+               aria-current="@(currentStage == 3 ? "step" : null)">
+                <span class="gs-progress-step" aria-hidden="true">3</span><span>Booking</span>
+            </a>
+            <a id="gs-stage-tab-4" href="#paymentSection" data-inquiry-stage="4"
+               class="gs-progress-stage @(hasPaid || hasReturned ? "is-complete" : "") @(currentStage == 4 ? "is-selected" : "")"
+               aria-current="@(currentStage == 4 ? "step" : null)">
+                <span class="gs-progress-step" aria-hidden="true">4</span><span>Payment</span>
+            </a>
+            <a id="gs-stage-tab-5" href="#rentalTrackingSection" data-inquiry-stage="5"
+               class="gs-progress-stage @(hasReturned ? "is-complete" : "") @(currentStage == 5 ? "is-selected" : "")"
+               aria-current="@(currentStage == 5 ? "step" : null)">
+                <span class="gs-progress-step" aria-hidden="true">5</span><span>Pickup &amp; return</span>
+            </a>
+        </nav>
+        <p class="small text-muted mt-3 mb-0">
+            Select any stage to view its details. Admin confirms each change; previous stages remain accessible.
+        </p>
+    </section>
 
-    <h4>Requested Equipment</h4>
+    <p class="small text-muted mb-3" data-inquiry-live-message role="status" aria-live="polite">
+        Live updates are enabled. Admin decisions and rental progress will appear automatically.
+    </p>
+
+    <section class="card gs-next-step mb-4" aria-labelledby="nextStepTitle">
+        <div class="card-body">
+            <div class="gs-next-step-copy">
+                <span class="gs-eyebrow">NEXT STEP</span>
+                <h2 id="nextStepTitle">
+                    @if (Model.Status == "OfferReady" && offer is not null && !offerExpired) { <text>Review your offer</text> }
+                    else if (Model.Status == "OfferReady" && offerExpired) { <text>Offer expired</text> }
+                     else if (booking?.Status == BookingStatus.AwaitingPayment && !paymentDeadlinePassed) { <text>Payment pending</text> }
+                    else if (hasReturned) { <text>Rental complete</text> }
+                    else if (hasPaid) { <text>Follow pickup and return</text> }
+                    else if (Model.Status == "OfferAcceptancePending") { <text>Await Admin confirmation</text> }
+                    else { <text>Follow your inquiry</text> }
+                </h2>
+                <p>
+                    @if (Model.Status == "OfferReady" && offer is not null && !offerExpired) { <text>Review the offered quantities and price before accepting or declining.</text> }
+                    else if (Model.Status == "OfferReady" && offerExpired) { <text>This offer is no longer valid. Please submit a new rental inquiry.</text> }
+                     else if (booking?.Status == BookingStatus.AwaitingPayment && !paymentDeadlinePassed) { <text>Follow the payment instructions below. Admin confirms the result.</text> }
+                    else if (hasReturned) { <text>Admin has confirmed the return of all equipment.</text> }
+                    else if (hasPaid) { <text>Watch for Admin-confirmed pickup and return updates.</text> }
+                    else { <text>Review your current status and the available actions below.</text> }
+                </p>
+            </div>
+            @if (Model.Status == "OfferReady" && offer is not null && !offerExpired)
+            {
+                <div class="gs-next-deadline">
+                    <span class="gs-eyebrow">OFFER TIME LEFT</span>
+                    <strong data-utc-countdown="@DateTime.SpecifyKind(offer.ExpiresAtUtc, DateTimeKind.Utc).ToString("O")">—</strong>
+                    <a class="btn btn-primary" href="#offerSection">Review offer</a>
+                </div>
+            }
+            else if (booking?.Status == BookingStatus.AwaitingPayment && !paymentDeadlinePassed)
+            {
+                <div class="gs-next-deadline">
+                    <span class="gs-eyebrow">PAYMENT DEADLINE IN</span>
+                    <strong data-utc-countdown="@DateTime.SpecifyKind(booking.PaymentDueAtUtc, DateTimeKind.Utc).ToString("O")">—</strong>
+                    <a class="btn btn-outline-primary" href="#bookingSection">Payment details</a>
+                </div>
+            }
+        </div>
+        <p class="gs-next-step-note">Countdown is indicative. Only Admin's server clock and decision determine expiry.</p>
+    </section>
+    <section class="card gs-request-summary mb-4" aria-labelledby="requestStatusTitle">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+                <div>
+                    <span class="gs-section-kicker">REQUEST OVERVIEW</span>
+                    <h2 id="requestStatusTitle" class="h5 mt-2 mb-0">Request Status</h2>
+                </div>
+                <div class="small text-muted">
+                    <strong>RabbitMQ Publishing:</strong>
+                    @if (publishedAtUtc.HasValue)
+                    {
+                        <span class="gs-message-status gs-message-success">Confirmed by broker</span>
+                    }
+                    else
+                    {
+                        <span class="gs-message-status gs-message-pending">Pending Outbox publication</span>
+                    }
+                </div>
+            </div>
+            <div class="gs-detail-facts">
+                <div><span class="gs-detail-caption">INQUIRY STATUS</span><strong>@Model.Status</strong></div>
+                <div><span class="gs-detail-caption">CUSTOMER</span><strong>@Model.CustomerName</strong></div>
+                <div><span class="gs-detail-caption">ACCOUNT EMAIL</span><strong class="gs-break-text">@Model.CustomerEmail</strong></div>
+                <div>
+                    <span class="gs-detail-caption">RENTAL PERIOD</span>
+                    <strong>@Model.StartDate.ToString("dd MMM yyyy") – @Model.EndDate.ToString("dd MMM yyyy")</strong>
+                    <span class="small text-muted">End date exclusive</span>
+                </div>
+                <div><span class="gs-detail-caption">DURATION</span><strong>@(Model.EndDate.DayNumber - Model.StartDate.DayNumber) days</strong></div>
+            </div>
+        </div>
+    </section>
+    <h2 class="h5 gs-detail-section-heading">Requested Equipment</h2>
     <div class="table-responsive">
         <table class="table">
             <thead>
@@ -123,7 +264,7 @@
     </div>
 
     <hr class="my-5" />
-    <h3>Admin's Rental Decision</h3>
+    <h2 id="offerSection" class="h4 gs-detail-section-heading">Admin's Rental Decision</h2>
 
     @if (Model.Status == "Rejected")
     {
@@ -221,42 +362,93 @@
                 }
 
                 <hr />
-                <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex justify-content-between align-items-center gs-offer-total-row">
                     <strong>Final Offered Total</strong>
-                    <h3 class="text-primary">@offer.Total.ToString("0.00") @offer.Currency</h3>
+                    <h3 class="text-primary gs-offer-exact-total">@offer.Total.ToString("0.00") @offer.Currency</h3>
                 </div>
                 <p class="text-muted">
                     Accepting the exact offer does not immediately confirm a booking.
                     Admin must issue the booking confirmation.
                 </p>
 
-                @if (Model.Status == "OfferReady" && !offerExpired)
+                @if (Model.Status == "OfferReady")
                 {
-                    <form asp-controller="RentalOffers" asp-action="Accept" method="post">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="inquiryId" value="@Model.InquiryId" />
-                        <input type="hidden" name="offerId" value="@offer.OfferId" />
-                        <button type="submit" class="btn btn-success btn-lg">
-                            Accept This Exact Offer
-                        </button>
-                    </form>
+                    @if (offerExpired)
+                    {
+                        <div class="alert alert-danger mt-3" role="status">
+                            <strong>Offer expired.</strong>
+                            This offer can no longer be accepted or declined.
+                            Submit a new inquiry for updated pricing and availability.
+                        </div>
+                        <a asp-controller="RentalBasket" asp-action="Index"
+                           class="btn btn-outline-primary mt-2">Start a new inquiry</a>
+                    }
+                    else
+                    {
+                        <div class="d-flex flex-wrap gap-2 gs-offer-actions-sticky">
+                            <form asp-controller="RentalOffers" asp-action="Accept" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="inquiryId" value="@Model.InquiryId" />
+                                <input type="hidden" name="offerId" value="@offer.OfferId" />
+                                <button type="submit" class="btn btn-success btn-lg">
+                                    Accept This Exact Offer
+                                </button>
+                            </form>
+                            <form asp-controller="RentalOffers" asp-action="Decline" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="inquiryId" value="@Model.InquiryId" />
+                                <input type="hidden" name="offerId" value="@offer.OfferId" />
+                                <button type="submit" class="btn btn-outline-danger btn-lg">
+                                    Decline Offer
+                                </button>
+                            </form>
+                        </div>
+                    }
+                }
+                else if (Model.Status == "OfferDeclined")
+                {
+                    <div class="alert alert-secondary">
+                        You declined this offer. You may submit a new inquiry.
+                    </div>
                 }
                 else if (Model.Status == "OfferAcceptancePending")
                 {
                     <div class="alert alert-info">
-                        Your acceptance is queued. Awaiting booking confirmation from Admin.
+                        Your acceptance is queued. Awaiting Admin's review.
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.BookingRejectionReason))
+                    {
+                        <div class="alert alert-warning">
+                            @Model.BookingRejectionReason
+                        </div>
+                    }
+                    <form asp-controller="RentalOffers" asp-action="Withdraw" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="inquiryId" value="@Model.InquiryId" />
+                        <input type="hidden" name="offerId" value="@offer.OfferId" />
+                        <button type="submit" class="btn btn-outline-danger">
+                            Withdraw Request Before Admin Approval
+                        </button>
+                    </form>
+                }
+                else if (Model.Status == "WithdrawalPending")
+                {
+                    <div class="alert alert-warning">
+                        Withdrawal requested. Waiting for Admin to confirm whether
+                        the reservation was still awaiting approval.
+                    </div>
+                }
+                else if (Model.Status == "Withdrawn")
+                {
+                    <div class="alert alert-secondary">
+                        Admin confirmed your request was withdrawn before approval.
                     </div>
                 }
                 else if (Model.Status == "BookingRejected")
                 {
                     <div class="alert alert-danger">
                         Admin could not confirm the accepted offer.
-                    </div>
-                }
-                else if (Model.Status == "OfferReady" && offerExpired)
-                {
-                    <div class="alert alert-danger">
-                        This offer has expired and cannot be accepted.
+                        @Model.BookingRejectionReason
                     </div>
                 }
                 else if (booking is not null)
@@ -275,7 +467,7 @@
     }
 
     <hr class="my-5" />
-    <h3>Booking Confirmation</h3>
+    <h2 id="bookingSection" class="h4 gs-detail-section-heading">Booking Confirmation</h2>
 
     @if (booking is not null)
     {
@@ -326,7 +518,7 @@
                 </div>
 
                 <hr />
-                <h4>Payment Deadline</h4>
+                <h4 id="paymentSection">Payment Deadline</h4>
                 <p class="fs-5">
                     <strong>@RentalPickupTime.FormatLebanon(booking.PaymentDueAtUtc)</strong>
                 </p>
@@ -454,15 +646,50 @@
 
                 @if (cancellationRequest is not null)
                 {
-                    @if (cancellationRequest.RejectedAtUtc.HasValue)
+                    var cancellationState =
+                        RentalCancellationPresentation.GetState(
+                            booking, cancellationRequest);
+
+                    @if (cancellationState == CancellationRequestDisplayState.BookingExpired)
+                    {
+                        <div class="alert alert-warning">
+                            <h5>Booking expired</h5>
+                            <p>
+                                The pending cancellation request was closed
+                                because the payment deadline expired.
+                            </p>
+                            @if (cancellationRequest.RejectedAtUtc.HasValue)
+                            {
+                                <p class="mb-0">Admin resolution: @cancellationRequest.RejectionReason</p>
+                            }
+                        </div>
+                    }
+                    else if (cancellationState == CancellationRequestDisplayState.PaymentFailed)
+                    {
+                        <div class="alert alert-danger">
+                            <h5>Payment failed</h5>
+                            <p>
+                                The booking was cancelled after payment
+                                failure. The cancellation request is no
+                                longer pending.
+                            </p>
+                            @if (cancellationRequest.RejectedAtUtc.HasValue)
+                            {
+                                <p class="mb-0">Admin resolution: @cancellationRequest.RejectionReason</p>
+                            }
+                        </div>
+                    }
+                    else if (cancellationState == CancellationRequestDisplayState.Rejected)
                     {
                         <div class="alert alert-danger">
                             <h5>Cancellation Request Rejected</h5>
                             <p>@cancellationRequest.RejectionReason</p>
-                            <p class="mb-0">Current booking status: @booking.Status</p>
+                            <p class="mb-0">
+                                Current booking status: @booking.Status
+                            </p>
                         </div>
                     }
-                    else if (booking.Status == BookingStatus.Cancelled)
+                    else if (cancellationState == CancellationRequestDisplayState.Approved)
                     {
                         <div class="alert alert-success">
                             <h5>Cancellation Approved</h5>
@@ -539,7 +766,7 @@
                 @if (booking.Status == BookingStatus.Paid || rentalFulfillment is not null)
                 {
                     <hr class="my-4" />
-                    <h4>Equipment Rental Tracking</h4>
+                    <h4 id="rentalTrackingSection">Equipment Rental Tracking</h4>
                     <p class="text-muted">
                         Pickup and return updates are confirmed by Admin.
                     </p>
@@ -641,3 +868,8 @@
         </div>
     }
 </div>
+
+@section Scripts {
+    <script src="~/js/inquiry-stepper.js" asp-append-version="true"></script>
+    <script src="~/js/inquiry-live.js" asp-append-version="true"></script>
+}

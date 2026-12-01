@@ -2,6 +2,7 @@
 using System.Text.Json;
 using GearShare.Client.Data;
 using GearShare.Client.Models;
+using GearShare.Client.Services;
 using GearShare.Client.Models.Messaging;
 using GearShare.Client.ViewModels;
 using GearShare.Contracts;
@@ -446,7 +447,127 @@ public sealed class RentalBasketController(
             .OrderByDescending(x => x.SubmittedAtUtc)
             .ToListAsync(cancellationToken);
 
+        // Expiration is derived from server time, not an inbox status change.
+        // Keep the persisted "OfferReady" state unchanged; only its display
+        // becomes expired when the offer deadline has passed.
+        var readyIds = inquiries
+            .Where(x => x.Status == "OfferReady")
+            .Select(x => x.InquiryId)
+            .ToArray();
+
+        var expiredOfferIds = await db.RentalOffers
+            .AsNoTracking()
+            .Where(x => readyIds.Contains(x.InquiryId) &&
+                        x.ExpiresAtUtc <= DateTime.UtcNow)
+            .Select(x => x.InquiryId)
+            .ToListAsync(cancellationToken);
+
+        ViewData["ExpiredOfferIds"] = expiredOfferIds.ToHashSet();
+
         return View(inquiries);
+    }
+
+    // Pollable, customer-scoped version of the entire inquiry lifecycle.
+    // RabbitMQ inbox handlers remain authoritative for Admin decisions.
+    [HttpGet]
+    [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+    public async Task<IActionResult> InquiryStatus(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        string? customerId = userManager.GetUserId(User);
+        if (customerId is null)
+            return Challenge();
+
+        if (id == Guid.Empty)
+            return NotFound();
+
+        var inquiry = await db.RentalInquiries.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.InquiryId == id &&
+                                       x.CustomerId == customerId,
+                                  cancellationToken);
+        if (inquiry is null)
+            return NotFound();
+
+        var offer = await db.RentalOffers.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.InquiryId == id, cancellationToken);
+
+        var booking = await db.RentalBookings.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.InquiryId == id, cancellationToken);
+
+        var fulfillment = booking is null ? null :
+            await db.RentalFulfillments.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.BookingId == booking.BookingId,
+                                     cancellationToken);
+
+        var cancellation = booking is null ? null :
+            await db.RentalCancellationRequests.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.BookingId == booking.BookingId,
+                                     cancellationToken);
+
+        var payment = booking is null ? null :
+            await db.RentalPaymentAttempts.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.BookingId == booking.BookingId,
+                                     cancellationToken);
+
+        var outboxIds = new[]
+        {
+            inquiry.OutboxMessageId,
+            cancellation?.OutboxMessageId ?? Guid.Empty,
+            payment?.OutboxMessageId ?? Guid.Empty
+        }.Where(x => x != Guid.Empty).Distinct().ToArray();
+
+        var published = await db.OutboxMessages.AsNoTracking()
+            .Where(x => outboxIds.Contains(x.MessageId))
+            .Select(x => new { x.MessageId, x.PublishedAtUtc })
+            .ToListAsync(cancellationToken);
+
+        DateTime? Published(Guid messageId) =>
+            published.FirstOrDefault(x => x.MessageId == messageId)
+                ?.PublishedAtUtc;
+
+        string version = InquiryLiveVersion.Calculate(
+            inquiry, offer, booking, fulfillment, cancellation, payment,
+            Published(inquiry.OutboxMessageId),
+            cancellation is null ? null : Published(cancellation.OutboxMessageId),
+            payment is null ? null : Published(payment.OutboxMessageId));
+
+        // Expiration can change on the server clock without a RabbitMQ event.
+        bool offerExpired = inquiry.Status == "OfferReady" &&
+                            offer is not null &&
+                            offer.ExpiresAtUtc <= DateTime.UtcNow;
+
+        return Json(new { version, offerExpired });
+    }
+
+    // A single request handles every inquiry on the history page.
+    [HttpGet]
+    [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+    public async Task<IActionResult> HistoryStatus(
+        CancellationToken cancellationToken)
+    {
+        string? customerId = userManager.GetUserId(User);
+        if (customerId is null)
+            return Challenge();
+
+        DateTime nowUtc = DateTime.UtcNow;
+
+        var inquiries = await db.RentalInquiries.AsNoTracking()
+            .Where(x => x.CustomerId == customerId)
+            .OrderBy(x => x.InquiryId)
+            .Select(x => new
+            {
+                id = x.InquiryId,
+                status = x.Status == "OfferReady" &&
+                    db.RentalOffers.Any(o =>
+                        o.InquiryId == x.InquiryId &&
+                        o.ExpiresAtUtc <= nowUtc)
+                    ? "Expired"
+                    : x.Status
+            })
+            .ToListAsync(cancellationToken);
+
+        return Json(new { inquiries });
     }
 
     [HttpGet]
@@ -491,6 +612,7 @@ public sealed class RentalBasketController(
 
         var booking = await db.RentalBookings
             .AsNoTracking()
+            .Include(x => x.Inquiry)
             .Include(x => x.Items)
             .FirstOrDefaultAsync(
                 x => x.InquiryId == inquiry.InquiryId,

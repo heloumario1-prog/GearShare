@@ -75,12 +75,14 @@ public sealed class CatalogueEventService(
         string messageType,
         string routingKey,
         TPayload payload,
-        Guid correlationId)
+        Guid correlationId,
+        DateTimeOffset? occurredAtUtc = null)
     {
         var envelope = MessageEnvelopes.Create(
             messageType,
             payload,
-            correlationId);
+            correlationId,
+            occurredAtUtc);
 
         var outboxMessage = new OutboxMessage
         {

@@ -1,188 +1,107 @@
-﻿@{
-    var currentController =
-        ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
-
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var isStaffUser = User.IsInRole("Admin") || User.IsInRole("Staff");
+    var isAuthPage = (Context.Request.Path.Value ?? "")
+        .StartsWith("/Identity/Account/Login", StringComparison.OrdinalIgnoreCase);
 }
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-    <title>@ViewData["Title"] - GearShare Admin</title>
-
-    <script type="importmap"></script>
-
-    <link rel="stylesheet"
-          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-
-    <link rel="stylesheet"
-          href="~/css/site.css"
-          asp-append-version="true" />
-
-    <link rel="stylesheet"
-          href="~/GearShare.Admin.styles.css"
-          asp-append-version="true" />
-
-    <link rel="stylesheet"
-          href="~/css/admin.css"
-          asp-append-version="true" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f3ef" />
+    <title>@ViewData["Title"] | GearShare Operations</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/GearShare.Admin.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
 </head>
-
-<body class="gs-body">
-
-    <a href="#mainContent" class="gs-skip-link">
-        Skip to content
-    </a>
-
+<body class="gs-body gs-admin-2026 @(isAuthPage ? "gs-admin-auth" : "")">
+    <a class="gs-skip-link" href="#mainContent">Skip to content</a>
     <div class="gs-shell">
-
         @if (isStaffUser)
         {
-            <aside id="adminSidebar"
-                   class="gs-sidebar collapse d-lg-flex"
-                   aria-label="Admin navigation">
-
-                <a asp-area=""
-                   asp-controller="Home"
-                   asp-action="Index"
-                   class="gs-brand">
-
-                    <span class="gs-logo" aria-hidden="true">GS</span>
-                    <span>GearShare</span>
+            <aside id="adminSidebar" class="gs-sidebar collapse d-lg-flex" aria-label="Admin navigation">
+                <a asp-controller="Home" asp-action="Index" class="gs-brand" aria-label="GearShare operations home">
+                    gearshare<span class="gs-brand-dot">.</span>
                 </a>
-
-                <p class="gs-nav-label">Workspace</p>
-
-                <nav class="nav flex-column">
-
-                    <a asp-area=""
-                       asp-controller="Home"
-                       asp-action="Index"
-                       class="gs-nav-link @(currentController == "Home" ? "active" : "")"
-                       aria-current="@(currentController == "Home" ? "page" : null)">
-                        Dashboard
-                    </a>
-
-                    <a asp-area=""
-                       asp-controller="Equipments"
-                       asp-action="Index"
-                       class="gs-nav-link @(currentController == "Equipments" ? "active" : "")"
-                       aria-current="@(currentController == "Equipments" ? "page" : null)">
-                        Equipment inventory
-                    </a>
-
-                    <a asp-area=""
-                       asp-controller="EquipmentCategories"
-                       asp-action="Index"
-                       class="gs-nav-link @(currentController == "EquipmentCategories" ? "active" : "")"
-                       aria-current="@(currentController == "EquipmentCategories" ? "page" : null)">
-                        Categories
-                    </a>
-
-                    <a asp-area=""
-                       asp-controller="Maintenance"
-                       asp-action="Index"
-                       class="gs-nav-link @(currentController == "Maintenance" ? "active" : "")"
-                       aria-current="@(currentController == "Maintenance" ? "page" : null)">
-                        Maintenance
-                    </a>
-
-                    <a asp-area=""
-                       asp-controller="Reservations"
-                       asp-action="Index"
-                       class="gs-nav-link @(currentController == "Reservations" ? "active" : "")"
-                       aria-current="@(currentController == "Reservations" ? "page" : null)">
-                        Reservations
-                    </a>
-
-                    <a asp-area=""
-                       asp-controller="Rentals"
-                       asp-action="Index"
-                       class="gs-nav-link @(currentController == "Rentals" ? "active" : "")"
-                       aria-current="@(currentController == "Rentals" ? "page" : null)">
-                        Rentals
-                    </a>
-
+                <span class="gs-sidebar-caption">Operations workspace</span>
+                <nav class="nav flex-column" aria-label="Operations sections">
+                    <p class="gs-nav-label">Workspace</p>
+                    <a asp-controller="Home" asp-action="Index"
+                       class="gs-nav-link @(controller == "Home" ? "active" : "")"
+                       aria-current="@(controller == "Home" ? "page" : null)"><span class="gs-nav-icon" aria-hidden="true">▦</span>Overview</a>
+                    <a asp-controller="Equipments" asp-action="Index"
+                       class="gs-nav-link @(controller == "Equipments" ? "active" : "")"
+                       aria-current="@(controller == "Equipments" ? "page" : null)"><span class="gs-nav-icon" aria-hidden="true">▣</span>Equipment</a>
+                    <a asp-controller="EquipmentCategories" asp-action="Index"
+                       class="gs-nav-link @(controller == "EquipmentCategories" ? "active" : "")"
+                       aria-current="@(controller == "EquipmentCategories" ? "page" : null)"><span class="gs-nav-icon" aria-hidden="true">⊞</span>Categories</a>
+                    <a asp-controller="Maintenance" asp-action="Index"
+                       class="gs-nav-link @(controller == "Maintenance" ? "active" : "")"
+                       aria-current="@(controller == "Maintenance" ? "page" : null)"><span class="gs-nav-icon" aria-hidden="true">⚙</span>Maintenance</a>
+                    <p class="gs-nav-label gs-nav-label-secondary">Rentals</p>
+                    <a asp-controller="Reservations" asp-action="Index"
+                       class="gs-nav-link @(controller == "Reservations" ? "active" : "")"
+                       aria-current="@(controller == "Reservations" ? "page" : null)"><span class="gs-nav-icon" aria-hidden="true">▤</span>Reservations</a>
+                    <a asp-controller="Rentals" asp-action="Index"
+                       class="gs-nav-link @(controller == "Rentals" ? "active" : "")"
+                       aria-current="@(controller == "Rentals" ? "page" : null)"><span class="gs-nav-icon" aria-hidden="true">↔</span>Pickups &amp; returns</a>
                     @if (User.IsInRole("Admin"))
                     {
-                        <a asp-area=""
-                           asp-controller="Staff"
-                           asp-action="Index"
-                           class="gs-nav-link @(currentController == "Staff" ? "active" : "")"
-                           aria-current="@(currentController == "Staff" ? "page" : null)">
-                            Staff accounts
-                        </a>
+                        <p class="gs-nav-label gs-nav-label-secondary">Administration</p>
+                        <a asp-controller="Staff" asp-action="Index"
+                           class="gs-nav-link @(controller == "Staff" ? "active" : "")"
+                           aria-current="@(controller == "Staff" ? "page" : null)"><span class="gs-nav-icon" aria-hidden="true">♙</span>Staff accounts</a>
                     }
-
                 </nav>
-
-                <div class="gs-sidebar-note">
-                    Equipment rental<br />
-                    Operations workspace
-                </div>
-
+                <div class="gs-sidebar-note">GearShare / Operations<br />@DateTime.Now.Year</div>
             </aside>
         }
-
         <div class="gs-workspace">
-
-            <header class="gs-topbar">
-
-                <div class="d-flex align-items-center gap-3">
-
+            @if (!isAuthPage)
+            {
+                <header class="gs-topbar">
+                    <div class="d-flex align-items-center gap-3">
+                        @if (isStaffUser)
+                        {
+                            <button class="gs-mobile-toggle d-lg-none" type="button"
+                                    data-bs-toggle="collapse" data-bs-target="#adminSidebar"
+                                    aria-controls="adminSidebar" aria-expanded="false">Menu</button>
+                        }
+                        <nav aria-label="Breadcrumb" class="gs-topbar-breadcrumb">
+                            <span class="gs-topbar-title">Workspace</span>
+                            <span class="gs-topbar-separator" aria-hidden="true">/</span>
+                            <span class="gs-topbar-subtitle">@(ViewData["Title"] ?? "Overview")</span>
+                        </nav>
+                    </div>
+                    <div class="gs-user">
                     @if (isStaffUser)
                     {
-                        <button class="gs-mobile-toggle d-lg-none"
-                                type="button"
-                                data-bs-toggle="collapse"
-                                data-bs-target="#adminSidebar"
-                                aria-controls="adminSidebar"
-                                aria-expanded="false">
-                            Menu
-                        </button>
+                        <a asp-area="" asp-controller="Notifications" asp-action="Index" class="btn btn-outline-secondary" aria-label="Notifications">
+                            <span aria-hidden="true">🔔</span> <span id="gs-unread-count" class="badge bg-danger" hidden>0</span>
+                        </a>
                     }
-
-                    <div>
-                        <div class="gs-topbar-title">
-                            GearShare Admin
-                        </div>
-
-                        <div class="gs-topbar-subtitle">
-                            @(ViewData["Title"] ?? "Operations")
-                        </div>
-                    </div>
-
-                </div>
-
-                <div class="gs-user">
-                    <partial name="_LoginPartial" />
-                </div>
-
-            </header>
-
-            <main id="mainContent" class="gs-main">
-                @RenderBody()
-            </main>
-
-            <footer class="gs-footer">
-                &copy; @DateTime.Now.Year GearShare · Operations workspace
-            </footer>
-
+                    <partial name="_LoginPartial" /></div>
+                </header>
+            }
+            <main id="mainContent" class="gs-main @(isAuthPage ? "gs-admin-login-main" : "")" role="main">@RenderBody()</main>
+            @if (!isAuthPage)
+            {
+                <footer class="gs-footer">© @DateTime.Now.Year GearShare</footer>
+            }
         </div>
-
     </div>
-
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
-
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-
-    <script src="~/js/site.js"
-            asp-append-version="true"></script>
-
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (isStaffUser)
+    {
+        <div id="gs-notification-config" data-url="@Url.Action("Feed", "Notifications", new { area = "" })" hidden></div>
+        <div id="gs-notification-toasts" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index:1100" aria-live="polite"></div>
+        <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@@10.0.0/dist/browser/signalr.min.js"></script>
+        <script src="~/js/notifications.js" asp-append-version="true"></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
-
 </body>
 </html>

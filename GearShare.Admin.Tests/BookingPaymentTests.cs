@@ -19,7 +19,7 @@ public sealed class BookingPaymentTests(SqlFixture sql) : IClassFixture<SqlFixtu
         using var client = host.Client("Staff");
         var line = Assert.Single(reservation.Items);
         string[] pages = [$"/Reservations?search={line.EquipmentSKU}", $"/Reservations/Details/{reservation.Id}"];
-        var deadline = reservation.PaymentDueAtUtc!.Value.ToUniversalTime().ToString("dd MMM yyyy HH:mm 'UTC'");
+        var deadline = LebanonTime.Format(reservation.PaymentDueAtUtc!.Value);
 
         foreach (var page in pages)
         {

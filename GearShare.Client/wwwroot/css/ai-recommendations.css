@@ -1,0 +1,88 @@
+/* Compact AI Guide. Scoped to this page; the redesigned Client shell is unchanged. */
+.gs-2026-client.gs-ai-page-active .gs-app-main .gs-page-content { max-width: none; padding: 0; }
+.gs-ai-page-active {
+    --ai-bg: #121615;
+    --ai-surface: #1b2220;
+    --ai-border: #39443f;
+    --ai-text: #f4f6ef;
+    --ai-muted: #b4bdb7;
+    --ai-lime: #c8ff3d;
+}
+.gs-ai { background: var(--ai-bg); color: var(--ai-text); padding: 36px 22px 80px; }
+.gs-ai *, .gs-ai *::before, .gs-ai *::after { box-sizing: border-box; }
+.gs-ai-shell { max-width: 1020px; margin: 0 auto; }
+.gs-ai-intro { margin: 0 0 23px; }
+.gs-ai-eyebrow { display: block; color: var(--ai-lime); font-size: 11px; font-weight: 800; letter-spacing: .13em; margin-bottom: 12px; }
+.gs-2026-client .gs-ai-intro h1 { font-size: clamp(32px, 3.8vw, 48px); line-height: 1.12; letter-spacing: -.045em; margin: 0 0 9px; font-weight: 800; color: var(--ai-text); }
+.gs-ai-intro h1 span { color: var(--ai-lime); }
+.gs-2026-client .gs-ai-intro p { color: var(--ai-muted) !important; font-size: 15px; line-height: 1.55; margin: 0; }
+.gs-ai-request-card { background: var(--ai-surface); border: 1px solid var(--ai-border); border-radius: 13px; padding: 27px 30px; }
+.gs-ai-label { display: block; font-size: 14px; font-weight: 700; color: var(--ai-text); margin-bottom: 10px; }
+.gs-2026-client .gs-ai-textarea {
+    width: 100%; min-height: 132px; padding: 14px 16px;
+    background: #111816 !important; color: var(--ai-text) !important;
+    border: 1px solid #56645b !important; border-radius: 8px;
+    resize: vertical; font-size: 14px; line-height: 1.65;
+}
+.gs-2026-client .gs-ai-textarea::placeholder { color: #a0b1a6 !important; }
+.gs-2026-client .gs-ai-textarea:focus { border-color: var(--ai-lime) !important; outline: 2px solid var(--ai-lime); outline-offset: 2px; }
+.gs-ai-field-footer { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-top: 8px; color: var(--ai-muted); font-size: 12px; }
+.gs-ai-field-footer span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gs-ai-field-error, .gs-ai-validation { display: block; color: #ffb3a7; font-size: 13px; }
+.gs-ai-validation ul { padding-left: 17px; }
+.gs-ai-field-error:not(:empty) { margin-top: 7px; }
+.gs-ai-examples { margin: 18px 0 21px; }
+.gs-ai-examples-label { color: var(--ai-muted); font-size: 10px; letter-spacing: .12em; font-weight: 750; }
+.gs-ai-example-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.gs-2026-client .gs-ai-example-buttons button {
+    background: #28332b; border: 1px solid #4a604c; border-radius: 7px;
+    color: #e9f3e6; padding: 7px 12px; min-height: 36px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.gs-2026-client .gs-ai-example-buttons button:hover { background: #344635; border-color: var(--ai-lime); }
+.gs-ai-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 15px; }
+.gs-2026-client .gs-ai-submit {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 18px; min-height: 46px; border-radius: 8px; padding: 10px 19px;
+    background: var(--ai-lime); color: #161c11; border: 1px solid var(--ai-lime);
+    font-size: 14px; font-weight: 800; cursor: pointer;
+}
+.gs-2026-client .gs-ai-submit:hover { background: #ddff93; }
+.gs-2026-client .gs-ai-submit:disabled { opacity: .7; cursor: wait; }
+.gs-2026-client .gs-ai-secondary-link { color: var(--ai-text); font-size: 13px; text-decoration: none; font-weight: 650; }
+.gs-2026-client .gs-ai-secondary-link:hover { color: var(--ai-lime); }
+.gs-2026-client .gs-ai-privacy { color: var(--ai-muted) !important; margin: 17px 0 0; padding-top: 15px; border-top: 1px solid var(--ai-border); line-height: 1.55; font-size: 12px; }
+.gs-ai-results { margin-top: 38px; }
+.gs-ai-results-heading { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: 12px; margin-bottom: 18px; }
+.gs-2026-client .gs-ai-results-heading h2 { font-size: 25px; color: var(--ai-text); margin: 0; }
+.gs-ai-match-count { color: var(--ai-muted); font-size: 12px; }
+.gs-ai-recommendation-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.gs-ai-equipment-card { display: flex; flex-direction: column; background: var(--ai-surface); border: 1px solid var(--ai-border); border-radius: 11px; min-width: 0; overflow: hidden; }
+.gs-ai-equipment-media { height: 148px; background: #26312b; }
+.gs-ai-equipment-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.gs-ai-equipment-body { display: flex; flex-direction: column; flex: 1; padding: 19px; }
+.gs-ai-category { color: var(--ai-lime); text-transform: uppercase; font-size: 10px; letter-spacing: .08em; font-weight: 800; }
+.gs-2026-client .gs-ai-equipment-body h3 { font-size: 18px; font-weight: 750; margin: 9px 0; letter-spacing: -.025em; overflow-wrap: anywhere; color: var(--ai-text); }
+.gs-2026-client .gs-ai-description { color: var(--ai-muted) !important; font-size: 12px; line-height: 1.5; margin: 0 0 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.gs-2026-client .gs-ai-reason { color: #e5eee4 !important; font-size: 13px; line-height: 1.55; margin: 0 0 18px; overflow-wrap: anywhere; }
+.gs-ai-equipment-footer { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding-top: 13px; border-top: 1px solid var(--ai-border); margin-top: auto; }
+.gs-ai-rate small { display: block; font-size: 11px; color: var(--ai-muted); }
+.gs-ai-rate strong { display: block; color: var(--ai-lime); font-size: 19px; font-weight: 800; }
+.gs-ai-rate strong span { font-size: 12px; font-weight: 500; }
+.gs-2026-client .gs-ai-details-link { color: var(--ai-text); text-decoration: none; font-size: 12px; font-weight: 750; }
+.gs-2026-client .gs-ai-details-link:hover { color: var(--ai-lime); }
+.gs-ai-message { background: var(--ai-surface); border: 1px solid var(--ai-border); border-radius: 9px; padding: 18px 20px; }
+.gs-ai-message--warning { border-color: #a97d55; }
+.gs-ai-message strong { display: block; margin-bottom: 7px; }
+.gs-2026-client .gs-ai-message p { margin: 0; color: var(--ai-muted) !important; font-size: 13px; }
+.gs-2026-client .gs-ai-disclaimer { margin: 17px 0 0; color: var(--ai-muted) !important; font-size: 12px; line-height: 1.5; }
+@media (max-width: 810px) { .gs-ai-recommendation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 610px) {
+    .gs-ai { padding: 25px 14px 65px; }
+    .gs-ai-request-card { padding: 19px 16px; }
+    .gs-ai-recommendation-grid { grid-template-columns: minmax(0, 1fr); }
+    .gs-ai-actions { align-items: stretch; }
+    .gs-2026-client .gs-ai-submit { width: 100%; }
+    .gs-2026-client .gs-ai-secondary-link { text-align: center; width: 100%; padding: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .gs-ai *, .gs-ai *::before, .gs-ai *::after { transition: none !important; animation: none !important; } }

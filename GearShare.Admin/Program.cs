@@ -29,10 +29,19 @@ namespace GearShare.Admin
                 options.SignIn.RequireConfirmedAccount = true)
                 .AddRoles<IdentityRole>()
                 .AddEntityFrameworkStores<ApplicationDbContext>();
+            // Keep Client and Admin sessions independent on localhost.
+            builder.Services.ConfigureApplicationCookie(options =>
+            {
+                options.Cookie.Name = "GearShare.Admin.Auth";
+            });
+
 
             builder.Services.AddControllersWithViews();
+            builder.Services.AddSignalR();
+            builder.Services.AddScoped<StaffNotificationService>();
             builder.Services.AddScoped<EquipmentAvailabilityService>();
             builder.Services.AddScoped<BookingCancellationService>();
+            builder.Services.AddScoped<BookingWithdrawalService>();
             builder.Services.AddScoped<SimulatedSupplierAdapter>();
             builder.Services.AddScoped<RentalOfferService>();
             builder.Services.AddScoped<BookingAcceptanceService>();
@@ -121,6 +130,7 @@ namespace GearShare.Admin
             app.UseAuthentication();
             app.UseAuthorization();
 
+            app.MapHub<GearShare.Admin.Hubs.StaffNotificationHub>("/hubs/staff-notifications", options => options.CloseOnAuthenticationExpiration = true).RequireAuthorization();
             app.MapStaticAssets();
 
             app.MapControllerRoute(

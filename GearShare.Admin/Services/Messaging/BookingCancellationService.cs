@@ -39,8 +39,19 @@ public sealed class BookingCancellationService(ApplicationDbContext context, Cat
             return "Booking is not eligible for cancellation.";
         if (!booking.ScheduledPickupAtUtc.HasValue)
             return "Contact Admin for assistance with this legacy booking.";
-        if (requestedAt > DateTimeOffset.UtcNow || booking.ScheduledPickupAtUtc.Value - requestedAt <= TimeSpan.FromHours(24))
-            return "Cancellation must be requested more than 24 hours before pickup.";
+        if (!booking.ReviewedAtUtc.HasValue)
+            return "Booking confirmation timestamp is missing.";
+
+        // Admin is authoritative. The window is 12 hours after approval
+        // for a one-day rental and 24 hours for longer rentals, but never
+        // extends past the scheduled pickup time.
+        if (requestedAt > DateTimeOffset.UtcNow ||
+            !CancellationWindowRules.CanRequest(
+                booking.ReviewedAtUtc.Value.ToUniversalTime(),
+                booking.ScheduledPickupAtUtc.Value.ToUniversalTime(),
+                booking.RentalDays,
+                requestedAt))
+            return "Cancellation window has ended (12h for one-day rentals; 24h for longer rentals, always before pickup).";
         if (await context.Rentals.AnyAsync(r => r.ReservationId == booking.Id, ct))
             return "Equipment has already been picked up.";
         return null;
